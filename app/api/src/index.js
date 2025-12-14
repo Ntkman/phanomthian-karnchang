@@ -3,12 +3,16 @@ require('dotenv').config();
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
+const employeeRoutes = require('./routes/employeeRoutes');
+const authRoutes = require('./routes/authRoutes');
 
 const app = express();
 
 // Middleware
 app.use(cors());
 app.use(express.json());
+app.use('/api/employees', employeeRoutes);
+app.use('/api/auth', authRoutes);
 
 // ดึงค่าจาก .env
 const PORT = process.env.PORT || 5000;
@@ -29,6 +33,6 @@ mongoose.connect(MONGO_URI)
   });
 
 // Route ทดสอบ
-app.get('/api/test', (req, res) => {
+app.get('/api', (req, res) => {
   res.json({ message: 'Backend OK + MongoDB Connected ✅' });
 });
