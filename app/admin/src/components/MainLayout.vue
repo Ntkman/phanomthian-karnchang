@@ -53,8 +53,9 @@
 
           <transition name="submenu">
             <div v-if="openEmployee && !isCollapsed" class="submenu">
-              <button class="submenu-item">จัดการ</button>
-              <button class="submenu-item">สร้าง</button>
+              <!-- router-link ใช้ router เดียวกับ routes ใน router.js เรียงตาม path เลย -->
+              <router-link to="/main/employee/manage" class="submenu-item" active-class="is-active">จัดการ</router-link>
+              <router-link to="/main/employee/create" class="submenu-item" active-class="is-active">สร้าง</router-link>
             </div>
           </transition>
         </div>
@@ -78,9 +79,10 @@
 
                 <transition name="submenu-inner">
                   <div v-if="openProduct" class="submenu-inner">
-                    <button class="submenu-item">New Product</button>
-                    <button class="submenu-item">Edit Product</button>
-                    <button class="submenu-item">Product Page</button>
+                    <!-- router-link ใช้ router เดียวกับ routes ใน router.js เรียงตาม path เลย -->
+                    <router-link to="/main/product/newproduct"  class="submenu-item" active-class="is-active">New Product</router-link>
+                    <router-link to="/main/employee/manage" class="submenu-item" active-class="is-active">Edit Product</router-link>
+                    <router-link to="/main/employee/manage" class="submenu-item" active-class="is-active">Product Page</router-link>
                   </div>
                 </transition>
               </div>
@@ -123,8 +125,7 @@
 
       <!-- Content -->
       <main class="content">
-        <h2>Dashboard</h2>
-        <p>พื้นที่แสดงกราฟ / การ์ดสถิติ / รายงาน</p>
+        <router-view />
       </main>
     </div>
   </div>
