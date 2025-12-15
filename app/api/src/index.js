@@ -5,9 +5,22 @@ const mongoose = require('mongoose');
 const cors = require('cors');
 const employeeRoutes = require('./routes/employeeRoutes');
 const authRoutes = require('./routes/authRoutes');
+// นำเข้า Product Route ใหม่
+const productRoutes = require('./routes/productRoutes'); 
 
 const app = express();
 
+// Middleware
+app.use(cors());
+app.use(express.json());
+// Middleware เพื่อให้เข้าถึงรูปภาพที่ถูกอัปโหลดได้จากเบราว์เซอร์
+app.use('/uploads', express.static('uploads')); 
+
+// Routes
+app.use('/api/employees', employeeRoutes);
+app.use('/api/auth', authRoutes);
+// เพิ่ม Product Route
+app.use('/api/products', productRoutes);
 // Middleware
 app.use(cors());
 app.use(express.json());
