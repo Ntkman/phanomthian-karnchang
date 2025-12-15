@@ -5,7 +5,7 @@
   // import หน้าที่ต้องการเอามาใส่
   // Employee
   import CreateEmployeePage from './views/Employee/CreateEmployee.vue';
-  import ManageEmplyeePage from './views/Employee/ManageEmplyee.vue';
+  import ManageEmplyeePage from './views/Employee/ManageEmployee.vue';
 
   // Products
   import NewProductsPage from './views/Ecommerce/Products/NewProducts.vue';
@@ -33,12 +33,20 @@
                     {
                         path: 'manage', 
                         name: 'ManagelistEmployee',
-                        component: ManageEmplyeePage
+                        component: ManageEmplyeePage,
+                        meta: {
+                            title: 'Manage Employee',
+                            breadcrumb: ['Employee', 'Manage Employee']
+                        }
                     },
                     {
                         path: 'create', 
                         name: 'CreateEmployee',
-                        component: CreateEmployeePage
+                        component: CreateEmployeePage,
+                        meta: {
+                            title: 'Create Employee',
+                            breadcrumb: ['Employee', 'Create Employee']
+                        }
                     }
                 ]
             },
