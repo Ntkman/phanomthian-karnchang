@@ -1,6 +1,6 @@
 <script setup>
 import { ref } from "vue";
-import axios from 'axios';
+import axios from "axios";
 
 const URL = window.URL || window.webkitURL;
 const steps = [
@@ -17,11 +17,11 @@ const currencies = ["USD", "EUR", "GBP", "CAD", "AUD"];
 const categories = ["Clothing", "Accessories", "Shoes", "Other"];
 const sizes = ["Small", "Medium", "Large", "XL"];
 const availableTags = [
-  'Black Friday',
-  'Expired',
-  'Out of Stock',
-  'In Stock',
-  'Sale',
+  "Black Friday",
+  "Expired",
+  "Out of Stock",
+  "In Stock",
+  "Sale",
 ];
 // Shared product data
 const product = ref({
@@ -37,7 +37,7 @@ const product = ref({
   price: "",
   currency: "USD",
   sku: "",
-  tags: ['Expired', 'Black Friday'],
+  tags: ["Expired", "Black Friday"],
   inStock: true,
 });
 
@@ -73,11 +73,11 @@ function handleTagSelection(e) {
   if (selectedTag && !product.value.tags.includes(selectedTag)) {
     product.value.tags.push(selectedTag);
   }
-  e.target.value = ''; // Reset dropdown after selection
+  e.target.value = ""; // Reset dropdown after selection
 }
 
 function removeTag(tagToRemove) {
-  product.value.tags = product.value.tags.filter(tag => tag !== tagToRemove);
+  product.value.tags = product.value.tags.filter((tag) => tag !== tagToRemove);
 }
 
 function nextStep() {
@@ -93,7 +93,7 @@ function prevStep() {
 }
 
 function resetForm() {
-    currentStep.value = 1;
+  currentStep.value = 1;
 }
 
 async function saveProduct() {
@@ -102,50 +102,48 @@ async function saveProduct() {
 
   // เพิ่มข้อมูลสินค้าทั้งหมดลงใน FormData
   for (const key in product.value) {
-    if (key === 'images') {
+    if (key === "images") {
       // จัดการกับไฟล์รูปภาพ
       product.value.images.forEach((file) => {
         // 'productImages' คือชื่อ Field ที่ Backend คาดหวัง
-        formData.append('productImages', file); 
+        formData.append("productImages", file);
       });
-    } else if (key === 'tags') {
+    } else if (key === "tags") {
       // Tags อาจจะต้องแปลงเป็น JSON string ก่อนส่ง
-      formData.append(key, JSON.stringify(product.value[key])); 
+      formData.append(key, JSON.stringify(product.value[key]));
     } else {
       formData.append(key, product.value[key]);
     }
   }
-  const API_URL = 'http://localhost:5000/api/products'; 
-  
+  const API_URL = "http://localhost:5000/api/products";
+
   try {
     const response = await axios.post(API_URL, formData, {
       headers: {
-        'Content-Type': 'multipart/form-data', // สำคัญสำหรับการส่งไฟล์
+        "Content-Type": "multipart/form-data", // สำคัญสำหรับการส่งไฟล์
       },
     });
 
     console.log("Product saved successfully:", response.data);
     showSuccessMessage.value = true;
-        setTimeout(() => {
-            showSuccessMessage.value = false; // ซ่อนข้อความ
-            resetForm(); // รีเซ็ตฟอร์ม
-        }, 5000);
+    setTimeout(() => {
+      showSuccessMessage.value = false; // ซ่อนข้อความ
+      resetForm(); // รีเซ็ตฟอร์ม
+    }, 5000);
   } catch (error) {
     console.error("Error saving product:", error.response || error);
-    alert('Failed to save product. Check console for details.');
+    alert("Failed to save product. Check console for details.");
   }
 }
 </script>
 
 <template>
   <div class="container">
-    <!-- Header -->
     <div class="header">
       <h1>Add New Product</h1>
       <p>This information will describe more about the product.</p>
     </div>
 
-    <!-- Stepper -->
     <div class="stepper">
       <div class="stepper-dots">
         <div
@@ -171,7 +169,6 @@ async function saveProduct() {
       </div>
     </div>
 
-    <!-- Product Info -->
     <div class="card" v-if="currentStep === 1">
       <h2>Product Information</h2>
       <div class="form-grid">
@@ -185,13 +182,6 @@ async function saveProduct() {
 
           <label class="top-margin">Description (optional)</label>
           <textarea v-model="product.description" rows="10"></textarea>
-          <div class="toolbar">
-            <button><strong>B</strong></button>
-            <button><em>I</em></button>
-            <button><u>U</u></button>
-            <button>S</button>
-            <button>T</button>
-          </div>
         </div>
 
         <div class="column">
@@ -212,11 +202,11 @@ async function saveProduct() {
         </div>
       </div>
       <div class="actions">
+        <div class="back-placeholder"></div>
         <button @click="nextStep" class="btn-primary">Next</button>
       </div>
     </div>
 
-    <!-- Media -->
     <div class="card" v-if="currentStep === 2">
       <h2>Media</h2>
       <label>Product Image</label>
@@ -243,7 +233,6 @@ async function saveProduct() {
         </label>
       </div>
 
-      <!-- Preview uploaded images -->
       <div class="image-preview" v-if="product.images.length">
         <div
           v-for="(img, index) in product.images"
@@ -261,7 +250,6 @@ async function saveProduct() {
       </div>
     </div>
 
-    <!-- Socials -->
     <div class="card" v-if="currentStep === 3">
       <h2>Socials</h2>
       <div class="social-fields-list">
@@ -305,7 +293,6 @@ async function saveProduct() {
       </div>
     </div>
 
-    <!-- Step 4: Placeholder -->
     <div class="card" v-if="currentStep === 4">
       <h2>Pricing</h2>
       <div class="pricing-fields-list">
@@ -323,7 +310,10 @@ async function saveProduct() {
 
           <div class="currency-field-item">
             <label class="currency-label-v2">{{ product.currency }}</label>
-            <select v-model="product.currency" class="currency-select-v2 text-input-v2 select-v2">
+            <select
+              v-model="product.currency"
+              class="currency-select-v2 text-input-v2 select-v2"
+            >
               <option v-for="c in currencies" :key="c" :value="c">
                 {{ c }}
               </option>
@@ -340,20 +330,28 @@ async function saveProduct() {
             />
           </div>
         </div>
-        
+
         <div class="tags-field-item">
           <label>Tags</label>
           <div class="tag-container">
-            <div v-for="tag in product.tags" :key="tag" class="tag-chip custom-tag">
+            <div
+              v-for="tag in product.tags"
+              :key="tag"
+              class="tag-chip custom-tag"
+            >
               {{ tag }}
-              <button class="tag-close-btn" @click="removeTag(tag)">
-                x
-              </button>
+              <button class="tag-close-btn" @click="removeTag(tag)">x</button>
             </div>
 
             <select class="tag-dropdown" @change="handleTagSelection">
               <option value="" disabled selected hidden>Add tags...</option>
-              <option v-for="tag in availableTags.filter(t => !product.tags.includes(t))" :key="tag" :value="tag">
+              <option
+                v-for="tag in availableTags.filter(
+                  (t) => !product.tags.includes(t)
+                )"
+                :key="tag"
+                :value="tag"
+              >
                 {{ tag }}
               </option>
             </select>
@@ -361,38 +359,41 @@ async function saveProduct() {
         </div>
       </div>
       <div class="actions actions-pricing">
-        <button @click="prevStep" class="btn-back btn-back-v2">Back</button
-        ><button @click="saveProduct" class="btn-primary btn-send-v2">Send</button>
+        <button @click="prevStep" class="btn-back">Back</button>
+        <button @click="saveProduct" class="btn-primary">
+          Save
+        </button>
       </div>
     </div>
-  <div class="success-overlay" v-if="showSuccessMessage">
-    <div class="success-message">
+    <div class="success-overlay" v-if="showSuccessMessage">
+      <div class="success-message">
         <svg
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="white"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            class="checkmark-icon"
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="white"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          class="checkmark-icon"
         >
-            <polyline points="20 6 9 17 4 12"></polyline>
+          <polyline points="20 6 9 17 4 12"></polyline>
         </svg>
-<h2>Product Saved!</h2>
-<p>The product data has been successfully recorded.</p>
-</div>
-</div>
-</div>
+        <h2>Product Saved!</h2>
+        <p>The product data has been successfully recorded.</p>
+      </div>
+    </div>
+  </div>
 </template>
 
 <style scoped>
 .container {
   max-width: 1000px;
-  margin: 40px auto;
+  margin: 10px auto;
   background: #f9f9f9;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   padding: 40px;
+  border-radius: 8px;
 }
 
 .header {
@@ -642,12 +643,23 @@ async function saveProduct() {
 
 /* Actions */
 .actions {
+  /* ย้ายการจัดวางจาก flex-end ไปเป็น space-between */
   text-align: right;
   margin-top: 40px;
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between; /* <--- แก้ไขตรงนี้ */
   gap: 12px;
 }
+
+/* สำหรับ Step 1 ที่มีแค่ปุ่ม Next จะยังคงชิดขวาไว้ */
+.card:nth-child(3) > .actions { 
+    justify-content: flex-end;
+}
+.card:nth-child(3) > .actions > .back-placeholder {
+    display: none;
+}
+
+
 .btn-back {
   background: #f0f0f0;
   color: #333;
@@ -675,13 +687,13 @@ async function saveProduct() {
 /* ------------------------------------- */
 
 .pricing-fields-list {
-  max-width: 90%; 
+  max-width: 90%;
   margin-bottom: 40px;
 }
 
 .price-sku-row-v2 {
   display: grid;
-  grid-template-columns: 2fr 1.5fr 2fr; 
+  grid-template-columns: 2fr 1.5fr 2fr;
   gap: 30px;
   margin-bottom: 30px;
 }
@@ -690,7 +702,7 @@ async function saveProduct() {
 .currency-field-item,
 .sku-field-item {
   padding-bottom: 8px;
-  border-bottom: 1px solid #ddd; 
+  border-bottom: 1px solid #ddd;
 }
 
 /* Label Style */
@@ -736,7 +748,6 @@ async function saveProduct() {
   background-position: right 0px center;
   background-size: 12px;
 }
-
 
 /* Tags Area Styling (สำหรับ Tag หลายตัวเลือก) */
 .tags-field-item {
@@ -796,7 +807,7 @@ async function saveProduct() {
   background-position: right 0px center;
   background-size: 12px;
   min-width: 150px;
-  flex-grow: 1; 
+  flex-grow: 1;
 }
 .tag-dropdown:focus {
   outline: none;
@@ -805,6 +816,9 @@ async function saveProduct() {
 /* Action Buttons V2 Style */
 .actions-pricing {
   margin-top: 40px;
+  /* แก้ไขให้ใช้ space-between เพื่อย้าย Back ไปซ้ายสุด */
+  display: flex;
+  justify-content: space-between; /* <--- แก้ไขตรงนี้ */
 }
 .btn-back-v2 {
   background: #f0f0f0;
@@ -831,46 +845,46 @@ async function saveProduct() {
 }
 
 .success-overlay {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background-color: rgba(0, 0, 0, 0.4); /* Dark overlay */
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 1000; /* ให้อยู่เหนือทุกองค์ประกอบ */
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.4); /* Dark overlay */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000; /* ให้อยู่เหนือทุกองค์ประกอบ */
 }
 
 .success-message {
-    background-color: white;
-    padding: 40px 60px;
-    border-radius: 12px;
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
-    text-align: center;
-    transform: scale(1);
-    transition: transform 0.3s ease-out;
+  background-color: white;
+  padding: 40px 60px;
+  border-radius: 12px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+  text-align: center;
+  transform: scale(1);
+  transition: transform 0.3s ease-out;
 }
 
 .checkmark-icon {
-    width: 60px;
-    height: 60px;
-    background-color: #000; /* สีพื้นหลังของเครื่องหมายถูก */
-    border-radius: 50%;
-    padding: 10px;
-    margin-bottom: 15px;
+  width: 60px;
+  height: 60px;
+  background-color: #000; /* สีพื้นหลังของเครื่องหมายถูก */
+  border-radius: 50%;
+  padding: 10px;
+  margin-bottom: 15px;
 }
 
 .success-message h2 {
-    font-size: 26px;
-    color: #000;
-    margin-top: 0;
-    margin-bottom: 8px;
+  font-size: 26px;
+  color: #000;
+  margin-top: 0;
+  margin-bottom: 8px;
 }
 
 .success-message p {
-    color: #666;
+  color: #666;
 }
 /* Responsive */
 @media (max-width: 768px) {
@@ -882,13 +896,24 @@ async function saveProduct() {
     padding: 20px;
   }
   .actions {
-    flex-direction: column;
+    /* จัดปุ่มในแนวตั้งสำหรับมือถือ */
+    flex-direction: column; 
     gap: 12px;
+    justify-content: flex-end; 
   }
-  .btn-back,
-  .btn-primary {
+
+  /* กำหนดลำดับปุ่มในโหมด Responsive */
+  .actions .btn-primary,
+  .actions .btn-send-v2 {
+    order: 2; /* ปุ่ม Next/Send อยู่ล่าง */
     width: 100%;
   }
+  .actions .btn-back,
+  .actions .btn-back-v2 {
+    order: 1; /* ปุ่ม Back อยู่บน */
+    width: 100%;
+  }
+
   .social-fields {
     max-width: 600px;
   }

@@ -38,10 +38,10 @@
       <nav class="nav">
 
         <!-- Dashboard -->
-        <button class="nav-item">
-          <span class="icon svg-icon" v-html="icons.dashboard"></span>
-          <span class="label" v-if="!isCollapsed">Dashboard</span>
-        </button>
+        <router-link to="/dashboard" class="nav-item">
+  <span class="icon svg-icon" v-html="icons.dashboard"></span>
+  <span class="label" v-if="!isCollapsed">Dashboard</span>
+</router-link>
 
         <!-- Employee -->
         <div class="nav-group">
