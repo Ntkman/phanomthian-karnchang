@@ -9,6 +9,7 @@
 
   // Products
   import NewProductsPage from './views/Ecommerce/Products/NewProducts.vue';
+  import ProductsListPage from './views/Ecommerce/Products/ProductsList.vue';
 
   const routes = [
     { 
@@ -49,6 +50,11 @@
                         path: 'newproduct',
                         name: 'NewProducts',
                         component: NewProductsPage
+                    },
+                    {
+                        path: 'productslist',
+                        name: 'ProductsList',
+                        component: ProductsListPage
                     },
                 ]
             },

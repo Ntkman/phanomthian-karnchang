@@ -82,7 +82,7 @@
                     <!-- router-link ใช้ router เดียวกับ routes ใน router.js เรียงตาม path เลย -->
                     <router-link to="/main/product/newproduct"  class="submenu-item" active-class="is-active">New Product</router-link>
                     <router-link to="/main/employee/manage" class="submenu-item" active-class="is-active">Edit Product</router-link>
-                    <router-link to="/main/employee/manage" class="submenu-item" active-class="is-active">Product Page</router-link>
+                    <router-link to="/main/product/productslist" class="submenu-item" active-class="is-active">Product Page</router-link>
                   </div>
                 </transition>
               </div>
