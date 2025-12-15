@@ -1,0 +1,600 @@
+<template>
+  <div class="employee-page">
+
+    <!-- Top bar actions -->
+    <div class="page-actions">
+      <button class="btn-primary">
+        New Employee
+      </button>
+
+      <div class="right-actions">
+        <button class="btn-ghost">
+          Filters ▾
+        </button>
+        <button class="btn-outline">
+          Export CSV
+        </button>
+      </div>
+    </div>
+
+    <!-- Table card -->
+    <div class="table-card">
+      <!-- table header: search -->
+      <div class="table-header">
+        <div class="table-title">
+          Employees
+          <span class="count-pill">{{ filteredEmployees.length }} people</span>
+        </div>
+
+        <div class="search-wrapper">
+          <input
+            v-model="search"
+            type="text"
+            class="search-input"
+            placeholder="Search employee..."
+          />
+        </div>
+      </div>
+
+      <!-- table -->
+      <div class="table-wrapper">
+        <table class="employee-table">
+          <thead>
+            <tr>
+              <th class="col-check">
+                <input type="checkbox" />
+              </th>
+              <th>ID</th>
+              <th>NAME</th>
+              <th>DIVISION</th>
+              <th>POSITION</th>
+              <th>STATUS</th>
+              <th>START DATE</th>
+              <th class="col-actions"></th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- ใช้ paginatedEmployees แทน filteredEmployees -->
+            <tr
+              v-for="emp in paginatedEmployees"
+              :key="emp.id"
+            >
+              <td class="col-check">
+                <input type="checkbox" />
+              </td>
+
+              <td class="mono">#{{ emp.id }}</td>
+
+              <td class="col-name">
+                <div class="user-cell">
+                  <div class="avatar" :style="{ backgroundImage: 'url(' + emp.avatar + ')' }"></div>
+                  <div class="user-meta">
+                    <div class="name">{{ emp.name }}</div>
+                    <div class="email">{{ emp.email }}</div>
+                  </div>
+                </div>
+              </td>
+
+              <td>{{ emp.division }}</td>
+              <td>{{ emp.position }}</td>
+
+              <td>
+                <span
+                  class="status-pill"
+                  :class="'status-' + emp.status"
+                >
+                  <span class="dot"></span>
+                  {{ formatStatus(emp.status) }}
+                </span>
+              </td>
+
+              <td class="mono">{{ emp.startDate }}</td>
+
+              <td class="col-actions">
+                <button class="link-btn">View</button>
+                <button class="link-btn">Edit</button>
+              </td>
+            </tr>
+
+            <tr v-if="!filteredEmployees.length">
+              <td colspan="8" class="empty-row">
+                No employees found.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- pagination bar -->
+      <div class="pagination-bar" v-if="filteredEmployees.length">
+        <div class="pagination-info">
+          Showing {{ startEntry }} to {{ endEntry }} of {{ filteredEmployees.length }} entries
+        </div>
+        <div class="pagination-buttons">
+          <button
+            class="page-btn circle"
+            @click="prevPage"
+            :disabled="page === 1"
+          >
+            ‹
+          </button>
+
+          <button
+            v-for="p in totalPages"
+            :key="p"
+            class="page-btn circle"
+            :class="{ active: p === page }"
+            @click="goToPage(p)"
+          >
+            {{ p }}
+          </button>
+
+          <button
+            class="page-btn circle"
+            @click="nextPage"
+            :disabled="page === totalPages"
+          >
+            ›
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+export default {
+  name: 'ManageEmployee',
+  data() {
+    return {
+      search: '',
+      page: 1,
+      perPage: 8,
+      employees: [],
+      loading: false,
+      error: null,
+    };
+  },
+  computed: {
+    filteredEmployees() {
+      const q = this.search.toLowerCase();
+      if (!q) return this.employees;
+      return this.employees.filter(emp =>
+        emp.name.toLowerCase().includes(q) ||
+        emp.email.toLowerCase().includes(q) ||
+        emp.division.toLowerCase().includes(q) ||
+        emp.position.toLowerCase().includes(q) ||
+        String(emp.id).toLowerCase().includes(q)
+      );
+    },
+    // ข้อมูลที่ถูก slice ตามหน้า
+    paginatedEmployees() {
+      const start = (this.page - 1) * this.perPage;
+      return this.filteredEmployees.slice(start, start + this.perPage);
+    },
+    totalPages() {
+      return Math.max(1, Math.ceil(this.filteredEmployees.length / this.perPage));
+    },
+    startEntry() {
+      if (!this.filteredEmployees.length) return 0;
+      return (this.page - 1) * this.perPage + 1;
+    },
+    endEntry() {
+      return Math.min(this.page * this.perPage, this.filteredEmployees.length);
+    }
+  },
+  watch: {
+    // เวลาเปลี่ยนคำค้น ให้กลับไปหน้า 1
+    search() {
+      this.page = 1;
+    }
+  },
+  methods: {
+    formatStatus(status) {
+      switch (status) {
+        case 'active':
+          return 'Active';
+        case 'inactive':
+          return 'Inactive';
+        case 'probation':
+          return 'Probation';
+        default:
+          return status;
+      }
+    },
+    goToPage(p) {
+      if (p >= 1 && p <= this.totalPages) {
+        this.page = p;
+      }
+    },
+    nextPage() {
+      if (this.page < this.totalPages) this.page++;
+    },
+    prevPage() {
+      if (this.page > 1) this.page--;
+    },
+    // 🔹 ฟังก์ชันดึงข้อมูลจาก API จริง
+    async fetchEmployees() {
+      try {
+        this.loading = true;
+        this.error = null;
+
+        // ปรับ URL ตาม backend ของคุณ (port / prefix)
+        const res = await fetch(
+          `${process.env.VUE_APP_API_URL}/api/employees`
+        );
+
+        if (!res.ok) {
+          throw new Error('โหลดข้อมูลพนักงานไม่สำเร็จ');
+        }
+
+        const data = await res.json();
+
+        // สมมติ backend ส่ง { employees: [...] } แบบที่เราเขียน controller ไว้
+        this.employees = (data.employees || []).map(emp => ({
+          id: emp.id,                        // จาก controller: employeeCode หรือ _id
+          name: emp.name || emp.employeeName,
+          email: emp.email,
+          division: emp.division || 'General',
+          position: emp.position || 'Staff',
+          status: emp.status || 'active',
+          avatar: emp.avatar || 'https://i.pravatar.cc/80?u=' + emp.email,
+          // แปลงวันที่ให้สวยหน่อย
+          startDate: emp.startDate
+            ? new Date(emp.startDate).toLocaleString('th-TH', {
+                year: 'numeric',
+                month: 'short',
+                day: '2-digit',
+              })
+            : '-',
+        }));
+
+        this.page = 1; // รีเซ็ตหน้าเผื่อจำนวน record เปลี่ยน
+      } catch (err) {
+        console.error(err);
+        this.error = err.message || 'เกิดข้อผิดพลาดในการโหลดข้อมูลพนักงาน';
+      } finally {
+        this.loading = false;
+      }
+    }
+  },
+  mounted() {
+    this.fetchEmployees();
+  }
+};
+</script>
+
+<style scoped>
+.employee-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* top actions */
+.page-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.right-actions {
+  display: flex;
+  gap: 10px;
+}
+
+/* buttons */
+.btn-primary {
+  padding: 10px 18px;
+  border-radius: 10px;
+  border: none;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  color: #ffffff;
+  background: linear-gradient(135deg, #1e88e5, #005bea);
+  box-shadow: 0 8px 18px rgba(0, 91, 234, 0.45);
+  transition: transform 0.08s ease, box-shadow 0.12s ease;
+}
+
+.btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px rgba(0, 91, 234, 0.6);
+}
+
+.btn-ghost,
+.btn-outline {
+  padding: 8px 14px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  background: rgba(15, 19, 38, 0.8);
+  color: #e5e7f5;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
+}
+
+.btn-outline {
+  background: transparent;
+}
+
+.btn-ghost:hover,
+.btn-outline:hover {
+  background: rgba(30, 64, 175, 0.4);
+  border-color: rgba(129, 140, 248, 0.8);
+  transform: translateY(-1px);
+}
+
+/* card */
+.table-card {
+  background: #0b1020;
+  border-radius: 14px;
+  padding: 18px 20px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+}
+
+/* header in card */
+.table-header {
+  display: flex;
+  align-items: center;
+  margin-bottom: 14px;
+  gap: 12px;
+}
+
+.table-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #e5e7f5;
+}
+
+.count-pill {
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  color: #9ca3c9;
+  background: rgba(15, 23, 42, 0.8);
+  border: 1px solid rgba(148, 163, 184, 0.3);
+}
+
+.search-wrapper {
+  margin-left: auto;
+}
+
+.search-input {
+  min-width: 220px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  background: rgba(15, 23, 42, 0.9);
+  color: #e5e7f5;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.search-input::placeholder {
+  color: #6b7280;
+}
+
+.search-input:focus {
+  border-color: #3b82f6;
+  background: #020617;
+}
+
+/* table */
+.table-wrapper {
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(31, 41, 55, 0.9);
+}
+
+.employee-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  color: #e5e7eb;
+  background: #020617;
+}
+
+.employee-table thead {
+  background: #020617;
+}
+
+.employee-table th,
+.employee-table td {
+  padding: 12px 16px;
+  text-align: left;
+  border-bottom: 1px solid rgba(31, 41, 55, 0.9);
+}
+
+.employee-table th {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #9ca3af;
+  font-weight: 500;
+}
+
+.employee-table tbody tr:hover {
+  background: rgba(15, 23, 42, 0.9);
+}
+
+/* columns */
+.col-check {
+  width: 40px;
+}
+
+.col-name {
+  min-width: 220px;
+}
+
+.col-actions {
+  width: 120px;
+  text-align: right;
+}
+
+/* checkbox */
+.col-check input[type="checkbox"] {
+  accent-color: #3b82f6;
+}
+
+/* avatar + name */
+.user-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background-size: cover;
+  background-position: center;
+  background-color: #111827;
+  border: 1px solid rgba(148, 163, 184, 0.5);
+}
+
+.user-meta .name {
+  font-weight: 500;
+  font-size: 13px;
+}
+
+.user-meta .email {
+  font-size: 11px;
+  color: #9ca3af;
+}
+
+/* status pill */
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid transparent;
+}
+
+.status-pill .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+}
+
+/* active = เขียว */
+.status-active {
+  border-color: rgba(34, 197, 94, 0.4);
+  color: #bbf7d0;
+}
+.status-active .dot {
+  background: #22c55e;
+}
+
+/* probation = เหลือง */
+.status-probation {
+  border-color: rgba(234, 179, 8, 0.5);
+  color: #facc15;
+}
+.status-probation .dot {
+  background: #facc15;
+}
+
+/* inactive = แดง */
+.status-inactive {
+  border-color: rgba(248, 113, 113, 0.5);
+  color: #fecaca;
+}
+.status-inactive .dot {
+  background: #ef4444;
+}
+
+/* mono font for id / date */
+.mono {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-size: 12px;
+}
+
+/* actions */
+.link-btn {
+  background: transparent;
+  border: none;
+  color: #60a5fa;
+  font-size: 12px;
+  cursor: pointer;
+  padding: 0 4px;
+}
+
+.link-btn:hover {
+  text-decoration: underline;
+}
+
+/* empty state */
+.empty-row {
+  text-align: center;
+  padding: 30px 0;
+  color: #6b7280;
+}
+
+/* pagination */
+.pagination-bar {
+  display: flex;
+  align-items: center;
+  margin-top: 14px;
+  font-size: 12px;
+  color: #9ca3c9;
+}
+
+.pagination-info {
+  flex: 1;
+}
+
+.pagination-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.page-btn {
+  border: none;
+  cursor: pointer;
+  background: transparent;
+  color: #9ca3c9;
+  font-size: 12px;
+  padding: 0 4px;
+}
+
+.page-btn.circle {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #020617;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.page-btn.circle:hover:not(.active):not(:disabled) {
+  background: rgba(30, 64, 175, 0.6);
+  color: #e5e7f5;
+  border-color: rgba(129, 140, 248, 0.9);
+}
+
+.page-btn.circle.active {
+  background: #111827;
+  color: #ffffff;
+  border-color: transparent;
+}
+
+.page-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+</style>

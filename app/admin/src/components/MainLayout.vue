@@ -125,6 +125,22 @@
 
       <!-- Content -->
       <main class="content">
+        <!-- header ของเนื้อหาแต่ละหน้า -->
+        <div class="page-header">
+          <div class="breadcrumb" v-if="breadcrumb.length">
+            <span
+              v-for="(item, index) in breadcrumb"
+              :key="index"
+              class="breadcrumb-item"
+            >
+              <span v-if="index > 0" class="breadcrumb-sep"> / </span>
+              {{ item }}
+            </span>
+          </div>
+          <h1 class="page-title">{{ pageTitle }}</h1>
+        </div>
+
+        <!-- เนื้อหาจริงของแต่ละหน้า -->
         <router-view />
       </main>
     </div>
@@ -175,6 +191,14 @@ export default {
         </svg>`
       }
     };
+  },
+  computed: {
+    pageTitle() {
+      return this.$route.meta.title || 'Dashboard';
+    },
+    breadcrumb() {
+      return this.$route.meta.breadcrumb || [];
+    }
   },
   methods: {
     toggleSidebar() {
@@ -341,6 +365,9 @@ export default {
 .profile-item.logout:hover {
   background: rgba(248, 113, 113, 0.2);
 }
+.profile-wrapper {
+  position: relative;
+}
 
 /* ---------------- BODY ---------------- */
 .body {
@@ -351,11 +378,12 @@ export default {
 /* ---------------- SIDEBAR ---------------- */
 .sidebar {
   width: 240px;
-  height: 100%;
-  background: linear-gradient(200deg, #1e88e5, #005bea);
-  transition: width 0.3s ease;
+  /* height: 100%;  <-- ลบออก */
+  min-height: calc(100vh - 56px - 40px); /* 100vh - topbar(56) - margin(40) */
   margin: 20px 12px;
   padding: 20px 12px;
+  background: linear-gradient(200deg, #1e88e5, #005bea);
+  transition: width 0.3s ease;
   display: flex;
   flex-direction: column;
   border-radius: 5px;
@@ -534,4 +562,28 @@ export default {
   background: #0f1326;
 }
 
+/* Page header */
+.page-header {
+  margin-bottom: 20px;
+}
+
+.breadcrumb {
+  font-size: 13px;
+  color: #9ca3c9;
+  margin-bottom: 4px;
+}
+
+.breadcrumb-item {
+  display: inline-block;
+}
+
+.breadcrumb-sep {
+  margin: 0 4px;
+  opacity: 0.7;
+}
+
+.page-title {
+  font-size: 22px;
+  font-weight: 600;
+}
 </style>

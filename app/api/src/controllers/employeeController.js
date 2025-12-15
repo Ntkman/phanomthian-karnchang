@@ -10,47 +10,85 @@ exports.createEmployee = async (req, res) => {
       email,
       username,
       password,
+      division,
+      position,
+      avatar,
+      startDate,
+      status,
       role,
     } = req.body;
 
-    // เช็คค่าว่างง่าย ๆ ก่อน
+    // ===== ตรวจค่าว่างพื้นฐาน =====
     if (!employeeName || !email || !username || !password || !phoneNumber) {
       return res.status(400).json({ message: 'กรุณากรอกข้อมูลให้ครบ' });
     }
 
-    // กัน email / username ซ้ำ
+    // ===== กัน email / username / phoneNumber ซ้ำ =====
     const exists = await Employee.findOne({
-      $or: [{ email }, { username }],
+      $or: [{ email }, { username }, { phoneNumber }],
     });
 
     if (exists) {
-      return res
-        .status(400)
-        .json({ message: 'email หรือ username นี้มีในระบบแล้ว' });
+      return res.status(400).json({
+        message: 'email, username หรือเบอร์โทรนี้มีในระบบแล้ว',
+      });
     }
 
+    // ===== สร้าง instance ใหม่ตาม model =====
     const employee = new Employee({
       employeeName,
       age,
       phoneNumber,
       email,
       username,
-      password, // เดี๋ยว pre('save') จะ hash ให้เอง
+      password,            // pre('save') จะ hash ให้เอง
+      division: division || 'General',
+      position: position || 'Staff',
+      avatar: avatar || '', // ถ้าไม่มีตอนนี้ อนาคตอาจตั้ง default รูป
+      startDate: startDate || Date.now(),
+      status: status || 'active',
       role: role || 'employee', // กันกรณีไม่ได้ส่งมา = employee
+      // employeeCode ไม่ต้องเซ็ต เพราะ model ทำ default ให้แล้ว
     });
 
     await employee.save();
 
-    // ไม่ส่ง password กลับไป
+    // ไม่ส่ง password กลับ
     const empSafe = employee.toObject();
     delete empSafe.password;
 
-    res.status(201).json({
+    return res.status(201).json({
       message: 'สร้างบัญชีพนักงานสำเร็จ',
       employee: empSafe,
     });
   } catch (err) {
     console.error('createEmployee error:', err);
-    res.status(500).json({ message: 'เกิดข้อผิดพลาดในระบบ', error: err.message });
+    return res
+      .status(500)
+      .json({ message: 'เกิดข้อผิดพลาดในระบบ', error: err.message });
+  }
+};
+
+// GET /api/employees
+exports.getEmployees = async (req, res) => {
+  try {
+    const employees = await Employee.find().sort({ createdAt: -1 });
+
+    // ถ้าอยากส่งกลับให้ frontend ใช้งานง่าย ๆ ตามตาราง
+    const mapped = employees.map(emp => ({
+      id: emp.employeeCode || emp._id,          // ใช้ employeeCode ถ้ามี ไม่งั้นใช้ _id
+      name: emp.employeeName,
+      email: emp.email,
+      division: emp.division,
+      position: emp.position,
+      status: emp.status,
+      startDate: emp.startDate,                 // ส่ง Date ไป ให้ front format เอง
+      avatar: emp.avatar || '',                 // อาจตั้ง default รูปในฝั่ง front
+    }));
+
+    res.json({ employees: mapped });
+  } catch (err) {
+    console.error('getEmployees error:', err);
+    res.status(500).json({ message: 'ดึงข้อมูลพนักงานไม่สำเร็จ', error: err.message });
   }
 };
