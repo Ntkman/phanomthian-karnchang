@@ -2,9 +2,9 @@
 const express = require('express');
 const multer = require('multer');
 const productController = require('../controllers/productController');
-
+const app = express();
 const router = express.Router();
-
+app.use('/uploads', express.static('uploads'));
 // ------------------------------------------
 // การตั้งค่า Multer สำหรับบันทึกไฟล์
 // ------------------------------------------
