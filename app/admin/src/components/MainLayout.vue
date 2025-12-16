@@ -434,6 +434,7 @@ position: fixed;
   cursor: pointer;
   font-size: 14px;
   transition: background 0.18s ease, transform 0.08s ease;
+  text-decoration: none;
 }
 
 .nav-item:hover {
@@ -513,6 +514,7 @@ position: fixed;
   cursor: pointer;
   opacity: 0.9;
   transition: opacity 0.15s ease, transform 0.08s ease;
+  text-decoration: none;
 }
 
 .submenu-item:hover {
