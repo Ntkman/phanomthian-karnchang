@@ -3,9 +3,12 @@
 
     <!-- Top bar actions -->
     <div class="page-actions">
-      <button class="btn-primary">
+      <router-link
+        :to="{ name: 'CreateEmployee' }"
+        class="btn-primary"
+      >
         New Employee
-      </button>
+      </router-link>
 
       <div class="right-actions">
         <button class="btn-ghost">
@@ -296,6 +299,7 @@ export default {
   background: linear-gradient(135deg, #1e88e5, #005bea);
   box-shadow: 0 8px 18px rgba(0, 91, 234, 0.45);
   transition: transform 0.08s ease, box-shadow 0.12s ease;
+  text-decoration: none;
 }
 
 .btn-primary:hover {

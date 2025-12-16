@@ -39,9 +39,9 @@
 
         <!-- Dashboard -->
         <router-link to="/dashboard" class="nav-item">
-  <span class="icon svg-icon" v-html="icons.dashboard"></span>
-  <span class="label" v-if="!isCollapsed">Dashboard</span>
-</router-link>
+          <span class="icon svg-icon" v-html="icons.dashboard"></span>
+          <span class="label" v-if="!isCollapsed">Dashboard</span>
+        </router-link>
 
         <!-- Employee -->
         <div class="nav-group">
@@ -428,6 +428,7 @@ export default {
   cursor: pointer;
   font-size: 14px;
   transition: background 0.18s ease, transform 0.08s ease;
+  text-decoration: none;
 }
 
 .nav-item:hover {
@@ -507,6 +508,7 @@ export default {
   cursor: pointer;
   opacity: 0.9;
   transition: opacity 0.15s ease, transform 0.08s ease;
+  text-decoration: none;
 }
 
 .submenu-item:hover {
