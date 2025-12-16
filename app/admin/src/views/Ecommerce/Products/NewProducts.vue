@@ -6,7 +6,7 @@ const URL = window.URL || window.webkitURL;
 const steps = [
   { id: 1, label: "1. PRODUCT INFO" },
   { id: 2, label: "2. MEDIA" },
-  { id: 3, label: "3. PRICING & STOCK" }, // แก้ไขชื่อ Step
+  { id: 3, label: "3. PRICING & STOCK" },
 ];
 
 const currentStep = ref(1);
