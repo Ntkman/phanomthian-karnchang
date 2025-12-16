@@ -114,11 +114,11 @@
 
           <transition name="submenu">
             <div v-if="openStock && !isCollapsed" class="submenu">
-              <button class="submenu-item">ภาพรวมสต๊อก</button>
-              <button class="submenu-item">รับสินค้าเข้า</button>
-              <button class="submenu-item">เบิกสินค้าออก</button>
-              <button class="submenu-item">ปรับสต๊อก</button>
-              <button class="submenu-item">ประวัติการเคลื่อนไหวสต๊อก</button>
+              <router-link to="/main/stock/stock-overview"  class="submenu-item" active-class="is-active">ภาพรวมสต๊อก</router-link>
+              <router-link to="/main/stock/stock-in"  class="submenu-item" active-class="is-active">รับสินค้าเข้า</router-link>
+              <router-link to="/main/stock/stock-out"  class="submenu-item" active-class="is-active">เบิกสินค้าออก</router-link>
+              <router-link to="/main/stock/stock-adjustment"  class="submenu-item" active-class="is-active">ปรับสต๊อก</router-link>
+              <router-link to="/main/stock/stock-history"  class="submenu-item" active-class="is-active">ประวัติการเคลื่อนไหวสต๊อก</router-link>
             </div>
           </transition>
         </div>

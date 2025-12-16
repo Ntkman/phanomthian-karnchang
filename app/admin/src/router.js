@@ -122,7 +122,7 @@ import StockAdjustment from './views/Stock/StockAdjustment.vue';
                         name: 'stock-adjustment',
                         component: StockAdjustment,
                         meta: {
-                            title: 'StockAdjustment',
+                            title: 'Stock Adjustment',
                             breadcrumb: ['stock', 'Stock-Adjustment']
                         }
                     },
