@@ -146,6 +146,8 @@
 </template>
 
 <script>
+import api from '@/services/api';
+
 export default {
   name: 'ManageEmployee',
   data() {
@@ -216,46 +218,33 @@ export default {
     prevPage() {
       if (this.page > 1) this.page--;
     },
-    // 🔹 ฟังก์ชันดึงข้อมูลจาก API จริง
+    // ✅ ใช้ api.js
     async fetchEmployees() {
       try {
         this.loading = true;
         this.error = null;
 
-        // ปรับ URL ตาม backend ของคุณ (port / prefix)
-        const res = await fetch(
-          `${process.env.VUE_APP_API_URL}/api/employees`
-        );
+        const res = await api.get('/employees');
+        const data = res.data;
 
-        if (!res.ok) {
-          throw new Error('โหลดข้อมูลพนักงานไม่สำเร็จ');
-        }
-
-        const data = await res.json();
-
-        // สมมติ backend ส่ง { employees: [...] } แบบที่เราเขียน controller ไว้
         this.employees = (data.employees || []).map(emp => ({
-          id: emp.id,                        // จาก controller: employeeCode หรือ _id
-          name: emp.name || emp.employeeName,
+          id: emp.employeeCode || emp._id,
+          name: emp.employeeName,
           email: emp.email,
           division: emp.division || 'General',
           position: emp.position || 'Staff',
           status: emp.status || 'active',
           avatar: emp.avatar || 'https://i.pravatar.cc/80?u=' + emp.email,
-          // แปลงวันที่ให้สวยหน่อย
           startDate: emp.startDate
-            ? new Date(emp.startDate).toLocaleString('th-TH', {
-                year: 'numeric',
-                month: 'short',
-                day: '2-digit',
-              })
+            ? new Date(emp.startDate).toLocaleDateString('th-TH')
             : '-',
         }));
 
-        this.page = 1; // รีเซ็ตหน้าเผื่อจำนวน record เปลี่ยน
+        this.page = 1;
       } catch (err) {
-        console.error(err);
-        this.error = err.message || 'เกิดข้อผิดพลาดในการโหลดข้อมูลพนักงาน';
+        this.error =
+          err.response?.data?.message ||
+          'เกิดข้อผิดพลาดในการโหลดข้อมูลพนักงาน';
       } finally {
         this.loading = false;
       }

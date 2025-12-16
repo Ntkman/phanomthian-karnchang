@@ -50,9 +50,9 @@
 </template>
 
 <script>
-import axios from "axios";
 import { useRouter } from "vue-router";
 import { ref } from "vue";
+import api from "@/services/api"; // ✅ ใช้ api.js แทน axios
 
 export default {
   setup() {
@@ -66,16 +66,17 @@ export default {
       try {
         errorMsg.value = "";
 
-        const res = await axios.post("http://localhost:5000/api/auth/login", {
+        // ✅ ใช้ api แทน axios
+        const res = await api.post("/auth/login", {
           username: username.value,
           password: password.value,
         });
 
+        // เก็บ token และ user
         localStorage.setItem("token", res.data.token);
-        localStorage.setItem("userRole", res.data.user.role);
+        localStorage.setItem("user", JSON.stringify(res.data.user));
 
         router.push("/main");
-
       } catch (err) {
         errorMsg.value =
           err.response?.data?.message || "เข้าสู่ระบบไม่สำเร็จ";

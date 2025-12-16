@@ -66,6 +66,8 @@
 </template>
 
 <script>
+import api from '@/services/api';
+
 export default {
   name: 'CreateEmployee',
   data() {
@@ -92,19 +94,12 @@ export default {
       this.loading = true;
 
       try {
-        const res = await fetch(
-          `${process.env.VUE_APP_API_URL}/api/employees`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(this.form)
-          }
-        );
-
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.message || 'Create failed');
+        // ✅ ใช้ api.js (token จะถูกแนบให้อัตโนมัติ)
+        await api.post('/employees', this.form);
 
         this.success = true;
+
+        // reset form
         this.form = {
           employeeName: '',
           age: null,
@@ -116,7 +111,9 @@ export default {
           status: 'active'
         };
       } catch (err) {
-        this.error = err.message;
+        this.error =
+          err.response?.data?.message ||
+          'ไม่สามารถสร้างพนักงานได้';
       } finally {
         this.loading = false;
       }
