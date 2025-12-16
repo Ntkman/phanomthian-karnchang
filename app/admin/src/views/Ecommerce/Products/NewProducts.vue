@@ -6,35 +6,55 @@ const URL = window.URL || window.webkitURL;
 const steps = [
   { id: 1, label: "1. PRODUCT INFO" },
   { id: 2, label: "2. MEDIA" },
-  { id: 3, label: "3. PRICING" },
+  { id: 3, label: "3. PRICING & STOCK" },
 ];
 
 const currentStep = ref(1);
 const showSuccessMessage = ref(false);
 
-const currencies = ["USD", "EUR", "GBP", "CAD", "AUD"];
-const categories = ["Clothing", "Accessories", "Shoes", "Other"];
-const sizes = ["Small", "Medium", "Large", "XL"];
-const availableTags = [
-  "Black Friday",
-  "Expired",
-  "Out of Stock",
-  "In Stock",
-  "Sale",
+const currencies = ["THB", "USD", "EUR", "GBP", "CAD", "AUD"];
+
+const productBrands = [
+  "Shell",
+  "Castrol",
+  "Michelin",
+  "Bridgestone",
+  "Bosch",
+  "Denso",
+  "Liqui Moly",
+  "Other", // เผื่อกรณีแบรนด์ไม่อยู่ในลิสต์
 ];
 
+// *** แก้ไขหมวดหมู่ให้ตรงกับ Mongoose Schema ***
+const categories = [
+  "Engine Oil & Chemicals",
+  "Tires & Suspension",
+  "Brake Parts",
+  "Filters & Consumables",
+  "Tools",
+  "Other",
+];
+
+const availableTags = [
+  "New Arrival",
+  "Best Seller",
+  "Clearance",
+  "Discounted",
+  "High Margin",
+  "Low Stock",
+];
+
+// *** แก้ไข Model ให้ตรงกับ Mongoose Schema ***
 const product = ref({
-  name: "",
-  description: "",
-  weight: "",
-  category: "",
-  size: "",
+  productName: "", // ตรงกับ Schema
+  productBrand: "Other", // ตรงกับ Schema
+  description: "", // ตรงกับ Schema
+  category: "Other", // ตรงกับ Schema
   images: [],
-  price: "",
-  currency: "USD",
-  sku: "",
-  tags: ["Expired", "Black Friday"],
-  inStock: true,
+  price: 0, // ตรงกับ Schema
+  currency: "THB",
+  // sku ถูก Mongoose สร้างอัตโนมัติ ไม่ต้องใส่ค่าใน Model
+  tags: ["New Arrival"],
 });
 
 const isDragging = ref(false);
@@ -76,6 +96,13 @@ function removeTag(tagToRemove) {
 }
 
 function nextStep() {
+  // เพิ่ม Validation ก่อนไป Step ถัดไป
+  if (currentStep.value === 1) {
+    if (!product.value.productName || !product.value.category) {
+      alert("กรุณากรอกชื่อสินค้าและเลือกหมวดหมู่ก่อน!");
+      return;
+    }
+  }
   if (currentStep.value < steps.length) {
     currentStep.value++;
   }
@@ -89,23 +116,46 @@ function prevStep() {
 
 function resetForm() {
   currentStep.value = 1;
+  // รีเซ็ตค่าใน product
+  product.value = {
+    productName: "",
+    productBrand: "Other",
+    description: "",
+    category: "Other",
+    images: [],
+    price: 0,
+    currency: "THB",
+    tags: ["New Arrival"],
+  };
 }
 
 async function saveProduct() {
+  // Basic Validation for Step 3
+  if (product.value.price <= 0) {
+    alert("กรุณาระบุราคาและจำนวนสต็อกที่ถูกต้อง");
+    return;
+  }
+
   const formData = new FormData();
 
+  // *** แก้ไขการ append FormData ให้ตรงกับ Controller และ Schema ***
   for (const key in product.value) {
     if (key === "images") {
+      // ส่งรูปภาพในชื่อ 'productImages' ตาม Controller ที่แก้ไข
       product.value.images.forEach((file) => {
         formData.append("productImages", file);
       });
     } else if (key === "tags") {
-      formData.append(key, JSON.stringify(product.value[key]));
+      // Tags ต้องแปลงเป็น JSON string ก่อนส่ง
+      formData.append(key, product.value[key].join(","));
     } else {
+      // ส่งฟิลด์ที่เหลือทั้งหมดด้วยชื่อที่ถูกต้อง (productName, productBrand, ฯลฯ)
       formData.append(key, product.value[key]);
     }
   }
-  // API_URL ถูกใช้ในการสาธิตเท่านั้น
+  // SKU ไม่ต้องส่ง เพราะ Mongoose จะสร้างอัตโนมัติ
+  // ------------------------------------------------------------------
+
   const API_URL = "http://localhost:5000/api/products";
 
   try {
@@ -120,13 +170,17 @@ async function saveProduct() {
     setTimeout(() => {
       showSuccessMessage.value = false;
       resetForm();
-    }, 5000);
+    }, 3000);
   } catch (error) {
     console.error("Error saving product:", error.response || error);
-    alert("Failed to save product. Check console for details.");
+    // แสดงข้อความ error ที่ละเอียดขึ้น
+    const errorMessage =
+      error.response?.data?.message || "Failed to save product.";
+    alert(`การบันทึกสินค้าล้มเหลว: ${errorMessage}`);
   }
 }
 </script>
+
 <template>
   <div class="container">
     <div class="header">
@@ -157,31 +211,36 @@ async function saveProduct() {
         ></div>
       </div>
     </div>
+
     <div class="card" v-if="currentStep === 1">
       <h2>Product Information</h2>
       <div class="form-grid">
         <div class="column">
-          <label>Name</label>
+          <label>Product Name</label>
           <input
-            v-model="product.name"
+            v-model="product.productName"
             type="text"
-            placeholder="Product name"
+            placeholder="Product name (เช่น น้ำมันเครื่องสังเคราะห์ 5W-30)"
           />
-          <label class="top-margin">Description (optional)</label>
-          <textarea v-model="product.description" rows="10"></textarea>
+          <label class="top-margin">Product Brand (ยี่ห้อ)</label>
+          <select v-model="product.productBrand">
+            <option v-for="brand in productBrands" :key="brand" :value="brand">
+              {{ brand }}
+            </option>
+          </select>
+          <label class="top-margin">Description (คำอธิบาย)</label>
+          <textarea
+            v-model="product.description"
+            rows="5"
+            placeholder="คำอธิบายโดยละเอียด"
+          ></textarea>
         </div>
         <div class="column">
-          <label>Weight</label>
-          <input v-model="product.weight" type="text" />
-          <label class="top-margin">Category</label>
+          <label>Category (หมวดหมู่) *</label>
           <select v-model="product.category">
             <option v-for="cat in categories" :key="cat" :value="cat">
               {{ cat }}
             </option>
-          </select>
-          <label class="top-margin">Size</label>
-          <select v-model="product.size">
-            <option v-for="sz in sizes" :key="sz" :value="sz">{{ sz }}</option>
           </select>
         </div>
       </div>
@@ -229,22 +288,24 @@ async function saveProduct() {
         <button @click="nextStep" class="btn-primary">Next</button>
       </div>
     </div>
+
     <div class="card" v-if="currentStep === 3">
-      <h2>Pricing</h2>
+      <h2>Pricing & Tags</h2>
       <div class="pricing-fields-list">
         <div class="price-sku-row-v2">
           <div class="price-field-item">
-            <label>Price</label>
+            <label>Price (ราคา) *</label>
             <input
               v-model="product.price"
               type="number"
               step="0.01"
               class="price-input-v2 text-input-v2"
-              placeholder=""
+              placeholder="0.00"
+              min="0"
             />
           </div>
           <div class="currency-field-item">
-            <label class="currency-label-v2">{{ product.currency }}</label>
+            <label class="currency-label-v2">Currency</label>
             <select
               v-model="product.currency"
               class="currency-select-v2 text-input-v2 select-v2"
@@ -255,12 +316,12 @@ async function saveProduct() {
             </select>
           </div>
           <div class="sku-field-item">
-            <label>SKU</label>
+            <label>SKU (รหัสสินค้า)</label>
             <input
-              v-model="product.sku"
               type="text"
               class="sku-input-v2 text-input-v2"
-              placeholder=""
+              value="Auto-Generated"
+              disabled
             />
           </div>
         </div>
@@ -292,9 +353,10 @@ async function saveProduct() {
       </div>
       <div class="actions actions-pricing">
         <button @click="prevStep" class="btn-back">Back</button>
-        <button @click="saveProduct" class="btn-primary">Save</button>
+        <button @click="saveProduct" class="btn-primary">Save Product</button>
       </div>
     </div>
+
     <div class="success-overlay" v-if="showSuccessMessage">
       <div class="success-message">
         <svg
