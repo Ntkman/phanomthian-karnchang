@@ -44,7 +44,7 @@
               <label class="filter-checkbox-label">
                 <input type="checkbox" v-model="filterOptions.inStock" />
                 <span class="checkmark"></span>
-                มีสินค้าพร้อมจำหน่าย
+                <span class="checkmark-text">มีสินค้าพร้อมจำหน่าย</span>
               </label>
             </div>
 
@@ -77,7 +77,7 @@
                     v-model="filterOptions.selectedBrands"
                   />
                   <span class="checkmark"></span>
-                  {{ brand }}
+                  <span class="checkmark-text">{{ brand }}</span>
                 </label>
               </div>
             </div>
@@ -135,7 +135,7 @@ const icons = {
   // เครื่องมือค้นหา
   search:
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>',
-};
+  };
 
 // Mock Data สำหรับอุปกรณ์รถยนต์
 const mockCategories = [
@@ -512,6 +512,9 @@ export default {
   border: 1px solid #ccc;
   border-radius: 3px;
 }
+.checkmark-text{
+  color:#0056b3;
+}
 .filter-checkbox-label input:checked ~ .checkmark {
   background-color: #007bff;
   border-color: #007bff;
@@ -578,6 +581,7 @@ export default {
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
   transition: box-shadow 0.2s;
   padding: 15px;
+  height: 350px;
 }
 
 .product-card:hover {
@@ -605,6 +609,7 @@ export default {
   font-weight: 600;
   margin: 0 0 5px 0;
   min-height: 40px;
+  color: #0056b3;
 }
 
 .product-specs {
