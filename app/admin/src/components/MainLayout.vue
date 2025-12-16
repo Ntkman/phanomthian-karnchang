@@ -114,8 +114,11 @@
 
           <transition name="submenu">
             <div v-if="openStock && !isCollapsed" class="submenu">
-              <button class="submenu-item">สั่งสินค้า</button>
-              <button class="submenu-item">เบิกสินค้า</button>
+              <button class="submenu-item">ภาพรวมสต๊อก</button>
+              <button class="submenu-item">รับสินค้าเข้า</button>
+              <button class="submenu-item">เบิกสินค้าออก</button>
+              <button class="submenu-item">ปรับสต๊อก</button>
+              <button class="submenu-item">ประวัติการเคลื่อนไหวสต๊อก</button>
             </div>
           </transition>
         </div>
