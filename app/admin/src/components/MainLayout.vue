@@ -38,10 +38,10 @@
       <nav class="nav">
 
         <!-- Dashboard -->
-        <router-link to="/dashboard" class="nav-item">
-  <span class="icon svg-icon" v-html="icons.dashboard"></span>
-  <span class="label" v-if="!isCollapsed">Dashboard</span>
-</router-link>
+        <router-link to="/main" class="nav-item">
+            <span class="icon svg-icon" v-html="icons.dashboard"></span>
+            <span class="label" v-if="!isCollapsed">Dashboard</span>
+        </router-link>
 
         <!-- Employee -->
         <div class="nav-group">
@@ -256,13 +256,18 @@ export default {
 
 /* ---------------- TOPBAR ---------------- */
 .topbar {
-  height: 56px;
-  display: flex;
-  align-items: center;
-  padding: 0 18px;
-  backdrop-filter: blur(12px);
-  background: rgba(17, 20, 40, 0.7);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+position: fixed;
+ top: 0;
+ left: 0;
+ right: 0;
+ height: 56px;
+ display: flex;
+ align-items: center;
+ padding: 0 18px;
+ backdrop-filter: blur(12px);
+ background: rgba(17, 20, 40, 0.7);
+ border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+ z-index: 100;
 }
 
 .burger {
@@ -371,15 +376,16 @@ export default {
 
 /* ---------------- BODY ---------------- */
 .body {
-  flex: 1;
-  display: flex;
+ flex: 1;
+ display: flex;
+ padding-top: 56px; 
+ min-height: 0;
 }
 
 /* ---------------- SIDEBAR ---------------- */
 .sidebar {
   width: 240px;
-  /* height: 100%;  <-- ลบออก */
-  min-height: calc(100vh - 56px - 40px); /* 100vh - topbar(56) - margin(40) */
+  min-height: calc(100vh - 56px - 40px);
   margin: 20px 12px;
   padding: 20px 12px;
   background: linear-gradient(200deg, #1e88e5, #005bea);
