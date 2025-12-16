@@ -1,7 +1,7 @@
   import { createRouter, createWebHistory } from 'vue-router'
   import LoginPage from './components/LoginPage.vue'
   import MainLayout from './components/MainLayout.vue'
-  import DashboardPage from './components/Dashboard.vue';
+  import DashboardPage from './components/DashboardPage.vue';
   // import หน้าที่ต้องการเอามาใส่
   // Employee
   import CreateEmployeePage from './views/Employee/CreateEmployee.vue';
@@ -24,7 +24,7 @@
         children: [
             {
                 path: '',
-                name: 'Mainlayout' ,
+                name: 'Dashboard' ,
                 redirect: { name: 'Main' }
             },
             {
