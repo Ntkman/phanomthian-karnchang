@@ -9,6 +9,11 @@
   // Products
   import NewProductsPage from './views/Ecommerce/Products/NewProducts.vue';
   import ProductsListPage from './views/Ecommerce/Products/ProductsList.vue';
+import StockOverview from './views/Stock/StockOverview.vue';
+import StockIn from './views/Stock/StockIn.vue';
+import StockHistory from './views/Stock/StockHistory.vue';
+import StockOut from './views/Stock/StockOut.vue';
+import StockAdjustment from './views/Stock/StockAdjustment.vue';
 
   const routes = [
     { 
@@ -73,6 +78,56 @@
                     },
                 ]
             },
+            {
+                path: 'stock',
+                children: [
+                    {
+                        path: 'stock-overview',
+                        name: 'stock-overview',
+                        component: StockOverview,
+                        meta: {
+                            title: 'Stock Overview',
+                            breadcrumb: ['stock', 'Stock Overview']
+                        }
+                    },
+                    {
+                        path: 'stock-in',
+                        name: 'stock-in',
+                        component: StockIn,
+                        meta: {
+                            title: 'Stock In',
+                            breadcrumb: ['stock', 'Stock In']
+                        }
+                    },
+                    {
+                        path: 'stock-out',
+                        name: 'stock-out',
+                        component: StockOut,
+                        meta: {
+                            title: 'Stock Out',
+                            breadcrumb: ['stock', 'Stock Out']
+                        }
+                    },
+                    {
+                        path: 'stock-history',
+                        name: 'stock-history',
+                        component: StockHistory,
+                        meta: {
+                            title: 'Stock History',
+                            breadcrumb: ['stock', 'Stock History']
+                        }
+                    },
+                    {
+                        path: 'stock-adjustment',
+                        name: 'stock-adjustment',
+                        component: StockAdjustment,
+                        meta: {
+                            title: 'Stock Adjustment',
+                            breadcrumb: ['stock', 'Stock-Adjustment']
+                        }
+                    },
+                ]
+            }
         ]
     },
 ];
