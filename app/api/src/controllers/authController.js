@@ -28,6 +28,13 @@ exports.login = async (req, res) => {
       return res.status(400).json({ message: 'ไม่พบผู้ใช้นี้' });
     }
 
+    // ⭐ เช็คสถานะพนักงาน
+    if (user.status !== 'active') {
+      return res.status(403).json({
+        message: 'บัญชีนี้ถูกระงับการใช้งาน'
+      });
+    }
+
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
       return res.status(400).json({ message: 'รหัสผ่านไม่ถูกต้อง' });
