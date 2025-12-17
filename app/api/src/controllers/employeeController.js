@@ -76,7 +76,7 @@ exports.getEmployees = async (req, res) => {
 
     // ถ้าอยากส่งกลับให้ frontend ใช้งานง่าย ๆ ตามตาราง
     const mapped = employees.map(emp => ({
-      id: emp.employeeCode || emp._id,          // ใช้ employeeCode ถ้ามี ไม่งั้นใช้ _id
+      employeeCode: emp.employeeCode,          // ใช้ employeeCode ถ้ามี ไม่งั้นใช้ _id
       name: emp.employeeName,
       email: emp.email,
       division: emp.division,
@@ -90,5 +90,47 @@ exports.getEmployees = async (req, res) => {
   } catch (err) {
     console.error('getEmployees error:', err);
     res.status(500).json({ message: 'ดึงข้อมูลพนักงานไม่สำเร็จ', error: err.message });
+  }
+};
+
+exports.getEmployeeByCode = async (req, res) => {
+  try {
+    const { employeeCode } = req.params;
+
+    const employee = await Employee.findOne({ employeeCode }).select('-password');
+
+    if (!employee) {
+      return res.status(404).json({ message: 'ไม่พบพนักงาน' });
+    }
+
+    res.json({ employee });
+  } catch (err) {
+    console.error('getEmployeeByCode error:', err);
+    res.status(500).json({ message: 'เกิดข้อผิดพลาด', error: err.message });
+  }
+};
+
+// PUT /api/employees/:employeeCode
+exports.updateEmployee = async (req, res) => {
+  try {
+    const { employeeCode } = req.params;
+
+    const updated = await Employee.findOneAndUpdate(
+      { employeeCode },
+      req.body,
+      { new: true, runValidators: true }
+    ).select('-password');
+
+    if (!updated) {
+      return res.status(404).json({ message: 'ไม่พบพนักงาน' });
+    }
+
+    res.json({
+      message: 'อัปเดตข้อมูลพนักงานสำเร็จ',
+      employee: updated,
+    });
+  } catch (err) {
+    console.error('updateEmployee error:', err);
+    res.status(500).json({ message: 'อัปเดตไม่สำเร็จ', error: err.message });
   }
 };
