@@ -4,9 +4,9 @@ const { Product } = require('../models/product.model');
 exports.createProduct = async (req, res) => {
   try {
     const imagesData = req.files ? req.files.map(file => ({
-      url: file.path,
-      public_id: file.filename || `local-upload-${Date.now()}`
-    })) : [];
+      url: `/uploads/${file.filename}`,
+      public_id: file.filename || `local-upload-${Date.now()}`
+    })) : [];
 
     const {
       productName,
@@ -68,23 +68,66 @@ exports.createProduct = async (req, res) => {
 };
 
 exports.getAllProducts = async (req, res) => {
-try {
-// 1. ดึง Query Parameter 'category' ออกมา
-const { category } = req.query;
-// 2. สร้าง Object เงื่อนไขสำหรับ Mongoose Query
-//    ถ้ามี category ใน URL จะใช้ { category: '...' } เป็นเงื่อนไข
-//    ถ้าไม่มี category จะใช้ {} (ดึงทั้งหมด)
-const query = {};
-if (category) {
-query.category = category;
-}
-// 3. ใช้เงื่อนไข (query) ในการค้นหา
-const products = await Product.find(query); 
-// 4. ส่งข้อมูลกลับ
-res.status(200).json(products);
-} catch (error) {
-console.error('Error finding product:', error);
-// 5. แก้ไขข้อความ Error ให้สื่อสารมากขึ้น
-res.status(500).json({ message: 'Server error while fetching products.' }); 
-}
+  try {
+    // 1. ดึง Query Parameter 'category' ออกมา
+    const { category } = req.query;
+    // 2. สร้าง Object เงื่อนไขสำหรับ Mongoose Query
+    //    ถ้ามี category ใน URL จะใช้ { category: '...' } เป็นเงื่อนไข
+    //    ถ้าไม่มี category จะใช้ {} (ดึงทั้งหมด)
+    const query = {};
+    if (category) {
+      query.category = category;
+    }
+    // 3. ใช้เงื่อนไข (query) ในการค้นหา
+    const products = await Product.find(query);
+    // 4. ส่งข้อมูลกลับ
+    res.status(200).json(products);
+  } catch (error) {
+    console.error('Error finding product:', error);
+    // 5. แก้ไขข้อความ Error ให้สื่อสารมากขึ้น
+    res.status(500).json({ message: 'Server error while fetching products.' });
+  }
+};
+
+exports.getProductById = async (req, res) => {
+  try {
+    const { id } = req.params; // ดึง ID จาก URL parameter
+    const product = await Product.findById(id);
+    if (!product) {
+      return res.status(404).json({ message: 'ไม่พบสินค้า' });
+    }
+    res.status(200).json(product);
+  } catch (error) {
+    console.error('Error fetching product detail:', error);
+    // ตรวจสอบ Mongoose CastError หาก ID ไม่ถูกต้อง
+    if (error.name === 'CastError') {
+      return res.status(400).json({ message: 'รูปแบบ ID สินค้าไม่ถูกต้อง' });
+    }
+    res.status(500).json({ message: 'เกิดข้อผิดพลาดในการดึงรายละเอียดสินค้า' });
+  }
+};
+
+exports.deleteProduct = async (req, res) => {
+    try {
+        const { id } = req.params; // รับค่า ID จาก URL Parameter
+
+        // ลบสินค้าออกจากฐานข้อมูล
+        const product = await Product.findByIdAndDelete(id);
+
+        if (!product) {
+            // หากไม่พบสินค้าด้วย ID นั้น
+            return res.status(404).json({ message: 'Product not found' });
+        }
+
+        // ตอบกลับว่าลบสำเร็จ (สถานะ 200 OK หรือ 204 No Content)
+        res.status(200).json({ 
+             message: 'Product successfully deleted',
+             deletedProduct: product
+        });
+
+    } catch (error) {
+        console.error('Error in deleteProduct:', error);
+        // ตอบกลับด้วยสถานะ 500 Internal Server Error หากเกิดข้อผิดพลาด DB
+        res.status(500).json({ message: 'Internal server error during deletion', error: error.message });
+    }
 };

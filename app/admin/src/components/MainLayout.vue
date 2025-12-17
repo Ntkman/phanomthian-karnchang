@@ -1,6 +1,5 @@
 <template>
   <div class="main-layout">
-    
     <!-- Topbar -->
     <header class="topbar">
       <button class="burger" @click="toggleSidebar">
@@ -14,117 +13,140 @@
 
         <!-- ตรงนี้คือโปรไฟล์ + เมนู -->
         <div class="profile-wrapper">
-          <button class="avatar" @click="toggleProfileMenu">
-            A
-          </button>
+          <button class="avatar" @click="toggleProfileMenu">A</button>
 
           <!-- Popup เมนูโปรไฟล์ -->
           <div v-if="showProfileMenu" class="profile-menu">
-            <button class="profile-item" @click="goToSettings">
-              Settings
-            </button>
-            <button class="profile-item logout" @click="logout">
-              Logout
-            </button>
+            <button class="profile-item" @click="goToSettings">Settings</button>
+            <button class="profile-item logout" @click="logout">Logout</button>
           </div>
         </div>
       </div>
     </header>
 
     <div class="body">
-
-    <!-- Sidebar -->
-    <aside :class="['sidebar', { collapsed: isCollapsed }]">
-      <nav class="nav">
-
-        <!-- Dashboard -->
-        <router-link to="/main" class="nav-item">
+      <!-- Sidebar -->
+      <aside :class="['sidebar', { collapsed: isCollapsed }]">
+        <nav class="nav">
+          <!-- Dashboard -->
+          <router-link to="/main" class="nav-item">
             <span class="icon svg-icon" v-html="icons.dashboard"></span>
             <span class="label" v-if="!isCollapsed">Dashboard</span>
-        </router-link>
+          </router-link>
 
-        <!-- Employee -->
-        <div class="nav-group">
-          <button class="nav-item nav-parent" @click="toggleEmployee">
-            <span class="icon svg-icon" v-html="icons.employee"></span>
-            <span class="label" v-if="!isCollapsed">Employee</span>
-            <span class="chevron" v-if="!isCollapsed" :class="{ open: openEmployee }">▾</span>
-          </button>
+          <!-- Employee -->
+          <div class="nav-group">
+            <button class="nav-item nav-parent" @click="toggleEmployee">
+              <span class="icon svg-icon" v-html="icons.employee"></span>
+              <span class="label" v-if="!isCollapsed">Employee</span>
+              <span
+                class="chevron"
+                v-if="!isCollapsed"
+                :class="{ open: openEmployee }"
+                >▾</span
+              >
+            </button>
 
-          <transition name="submenu">
-            <div v-if="openEmployee && !isCollapsed" class="submenu">
-              <!-- router-link ใช้ router เดียวกับ routes ใน router.js เรียงตาม path เลย -->
-              <router-link to="/main/employee/manage" class="submenu-item" active-class="is-active">จัดการ</router-link>
-              <router-link to="/main/employee/create" class="submenu-item" active-class="is-active">สร้าง</router-link>
-            </div>
-          </transition>
-        </div>
-
-        <!-- Ecommerce -->
-        <div class="nav-group">
-          <button class="nav-item nav-parent" @click="toggleEcommerce">
-            <span class="icon svg-icon" v-html="icons.ecommerce"></span>
-            <span class="label" v-if="!isCollapsed">Ecommerce</span>
-            <span class="chevron" v-if="!isCollapsed" :class="{ open: openEcommerce }">▾</span>
-          </button>
-
-          <transition name="submenu">
-            <div v-if="openEcommerce && !isCollapsed" class="submenu">
-
-              <div class="submenu-group">
-                <button class="submenu-parent" @click.stop="toggleProduct">
-                  <span>Product</span>
-                  <span class="chevron" :class="{ open: openProduct }">▾</span>
-                </button>
-
-                <transition name="submenu-inner">
-                  <div v-if="openProduct" class="submenu-inner">
-                    <!-- router-link ใช้ router เดียวกับ routes ใน router.js เรียงตาม path เลย -->
-                    <router-link to="/main/product/newproduct"  class="submenu-item" active-class="is-active">New Product</router-link>
-                    <router-link to="/main/employee/manage" class="submenu-item" active-class="is-active">Edit Product</router-link>
-                    <router-link to="/main/product/productslist" class="submenu-item" active-class="is-active">Product Page</router-link>
-                  </div>
-                </transition>
+            <transition name="submenu">
+              <div v-if="openEmployee && !isCollapsed" class="submenu">
+                <!-- router-link ใช้ router เดียวกับ routes ใน router.js เรียงตาม path เลย -->
+                <router-link
+                  to="/main/employee/manage"
+                  class="submenu-item"
+                  active-class="is-active"
+                  >จัดการ</router-link
+                >
+                <router-link
+                  to="/main/employee/create"
+                  class="submenu-item"
+                  active-class="is-active"
+                  >สร้าง</router-link
+                >
               </div>
+            </transition>
+          </div>
 
-              <div class="submenu-group">
-                <button class="submenu-parent" @click.stop="toggleOrder">
-                  <span>Order</span>
-                  <span class="chevron" :class="{ open: openOrder }">▾</span>
-                </button>
+          <!-- Ecommerce -->
+          <div class="nav-group">
+            <button class="nav-item nav-parent" @click="toggleProduct">
+              <span class="icon svg-icon" v-html="icons.ecommerce"></span>
+              <span class="label" v-if="!isCollapsed">Product</span>
+              <span
+                class="chevron"
+                v-if="!isCollapsed"
+                :class="{ open: openProduct }"
+                >▾</span
+              >
+            </button>
 
-                <transition name="submenu-inner">
-                  <div v-if="openOrder" class="submenu-inner">
-                    <button class="submenu-item">Order list</button>
-                  </div>
-                </transition>
+            <transition name="submenu">
+              <div v-if="openProduct && !isCollapsed" class="submenu">
+                <router-link
+                  to="/main/product/newproduct"
+                  class="submenu-item"
+                  active-class="is-active"
+                  >เพิ่มสินค้าใหม่</router-link
+                >
+                <router-link
+                  to="/main/product/productslist"
+                  class="submenu-item"
+                  active-class="is-active"
+                  >ภาพรวมอะไหร่</router-link
+                >
               </div>
+            </transition>
+          </div>
 
-            </div>
-          </transition>
-        </div>
+          <!-- Stock -->
+          <div class="nav-group">
+            <button class="nav-item nav-parent" @click="toggleStock">
+              <span class="icon svg-icon" v-html="icons.stock"></span>
+              <span class="label" v-if="!isCollapsed">Stock</span>
+              <span
+                class="chevron"
+                v-if="!isCollapsed"
+                :class="{ open: openStock }"
+                >▾</span
+              >
+            </button>
 
-        <!-- Stock -->
-        <div class="nav-group">
-          <button class="nav-item nav-parent" @click="toggleStock">
-            <span class="icon svg-icon" v-html="icons.stock"></span>
-            <span class="label" v-if="!isCollapsed">Stock</span>
-            <span class="chevron" v-if="!isCollapsed" :class="{ open: openStock }">▾</span>
-          </button>
-
-          <transition name="submenu">
-            <div v-if="openStock && !isCollapsed" class="submenu">
-              <router-link to="/main/stock/stock-overview"  class="submenu-item" active-class="is-active">ภาพรวมสต๊อก</router-link>
-              <router-link to="/main/stock/stock-in"  class="submenu-item" active-class="is-active">รับสินค้าเข้า</router-link>
-              <router-link to="/main/stock/stock-out"  class="submenu-item" active-class="is-active">เบิกสินค้าออก</router-link>
-              <router-link to="/main/stock/stock-adjustment"  class="submenu-item" active-class="is-active">ปรับสต๊อก</router-link>
-              <router-link to="/main/stock/stock-history"  class="submenu-item" active-class="is-active">ประวัติการเคลื่อนไหวสต๊อก</router-link>
-            </div>
-          </transition>
-        </div>
-
-      </nav>
-    </aside>
+            <transition name="submenu">
+              <div v-if="openStock && !isCollapsed" class="submenu">
+                <router-link
+                  to="/main/stock/stock-overview"
+                  class="submenu-item"
+                  active-class="is-active"
+                  >ภาพรวมสต๊อก</router-link
+                >
+                <router-link
+                  to="/main/stock/stock-in"
+                  class="submenu-item"
+                  active-class="is-active"
+                  >รับสินค้าเข้า</router-link
+                >
+                <router-link
+                  to="/main/stock/stock-out"
+                  class="submenu-item"
+                  active-class="is-active"
+                  >เบิกสินค้าออก</router-link
+                >
+                <router-link
+                  to="/main/stock/stock-adjustment"
+                  class="submenu-item"
+                  active-class="is-active"
+                  >ปรับสต๊อก</router-link
+                >
+                <router-link
+                  to="/main/stock/stock-history"
+                  class="submenu-item"
+                  active-class="is-active"
+                  >ประวัติการเคลื่อนไหวสต๊อก</router-link
+                >
+              </div>
+            </transition>
+          </div>
+        </nav>
+      </aside>
 
       <!-- Content -->
       <main class="content">
@@ -152,7 +174,7 @@
 
 <script>
 export default {
-  name: 'MainLayout',
+  name: "MainLayout",
   data() {
     return {
       isCollapsed: false,
@@ -191,17 +213,17 @@ export default {
         stock: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
           <style>.cls-1{fill:#ffffff;}</style>
           <path class="cls-1" d="M49.33,21H46V18a6,6,0,0,0-6-6H8a6,6,0,0,0-6,6V42a6,6,0,0,0,6,6h2.68a7,7,0,1,0,12.64,0H37.68a7,7,0,1,0,12.64,0H56a6,6,0,0,0,6-6V33C62,26.38,56.32,21,49.33,21ZM6,42V18a2,2,0,0,1,2-2H40a2,2,0,0,1,2,2V44H8A2,2,0,0,1,6,42Zm14,9a3,3,0,1,1-3-3A3,3,0,0,1,20,51Zm27,0a3,3,0,1,1-3-3A3,3,0,0,1,47,51Zm11-9a2,2,0,0,1-2,2H46V25h3.33C54.11,25,58,28.59,58,33Z"></path>
-        </svg>`
-      }
+        </svg>`,
+      },
     };
   },
   computed: {
     pageTitle() {
-      return this.$route.meta.title || 'Dashboard';
+      return this.$route.meta.title || "Dashboard";
     },
     breadcrumb() {
       return this.$route.meta.breadcrumb || [];
-    }
+    },
   },
   methods: {
     toggleSidebar() {
@@ -216,37 +238,46 @@ export default {
       this.showProfileMenu = false;
       // ยังไม่มีหน้า settings ก็แค่ comment ไว้ก่อน หรือสร้าง route ภายหลัง
       // this.$router.push('/settings');
-      alert('ยังไม่ได้ทำหน้า Settings เลย 😅');
+      alert("ยังไม่ได้ทำหน้า Settings เลย 😅");
     },
 
     logout() {
       // ลบ token ที่เก็บไว้ (สมมติใช้ชื่อ 'token')
-      localStorage.removeItem('token');
-      localStorage.removeItem('user'); // ถ้าคุณเก็บ user ไว้ด้วย ก็ลบได้
+      localStorage.removeItem("token");
+      localStorage.removeItem("user"); // ถ้าคุณเก็บ user ไว้ด้วย ก็ลบได้
 
       this.showProfileMenu = false;
 
       // ส่งกลับไปหน้า Login
-      this.$router.push('/');
+      this.$router.push("/");
     },
-    toggleEmployee() { this.openEmployee = !this.openEmployee; },
-    toggleEcommerce() { this.openEcommerce = !this.openEcommerce; },
-    toggleProduct() { this.openProduct = !this.openProduct; },
-    toggleOrder() { this.openOrder = !this.openOrder; },
-    toggleStock() { this.openStock = !this.openStock; },
+    toggleEmployee() {
+      this.openEmployee = !this.openEmployee;
+    },
+    toggleEcommerce() {
+      this.openEcommerce = !this.openEcommerce;
+    },
+    toggleProduct() {
+      this.openProduct = !this.openProduct;
+    },
+    toggleOrder() {
+      this.openOrder = !this.openOrder;
+    },
+    toggleStock() {
+      this.openStock = !this.openStock;
+    },
   },
   mounted() {
     // ป้องกันคนเข้า /main ตรง ๆ โดยไม่ Login
-    const token = localStorage.getItem('token'); // ถ้าชื่อ key ของคุณต่างออกไป แก้ตรงนี้
+    const token = localStorage.getItem("token"); // ถ้าชื่อ key ของคุณต่างออกไป แก้ตรงนี้
     if (!token) {
-      this.$router.push('/');
+      this.$router.push("/");
     }
-  }
+  },
 };
 </script>
 
 <style scoped>
-
 /* Layout พื้นหลัง */
 .main-layout {
   height: 100vh;
@@ -254,23 +285,23 @@ export default {
   flex-direction: column;
   background: #0f1326;
   color: #e4e7f5;
-  font-family: 'Inter', sans-serif;
+  font-family: "Inter", sans-serif;
 }
 
 /* ---------------- TOPBAR ---------------- */
 .topbar {
-position: fixed;
- top: 0;
- left: 0;
- right: 0;
- height: 56px;
- display: flex;
- align-items: center;
- padding: 0 18px;
- backdrop-filter: blur(12px);
- background: rgba(17, 20, 40, 0.7);
- border-bottom: 1px solid rgba(255, 255, 255, 0.05);
- z-index: 100;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  padding: 0 18px;
+  backdrop-filter: blur(12px);
+  background: rgba(17, 20, 40, 0.7);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  z-index: 100;
 }
 
 .burger {
@@ -346,7 +377,7 @@ position: fixed;
   min-width: 140px;
   background: #0f172a;
   border-radius: 10px;
-  box-shadow: 0 12px 30px rgba(0,0,0,0.4);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
   padding: 6px 0;
   z-index: 20;
 }
@@ -379,10 +410,10 @@ position: fixed;
 
 /* ---------------- BODY ---------------- */
 .body {
- flex: 1;
- display: flex;
- padding-top: 56px; 
- min-height: 0;
+  flex: 1;
+  display: flex;
+  padding-top: 56px;
+  min-height: 0;
 }
 
 /* ---------------- SIDEBAR ---------------- */
@@ -433,7 +464,7 @@ position: fixed;
   display: flex;
   align-items: center;
   justify-content: flex-start; /* ให้ icon + text ชิดซ้าย */
-  gap: 8px;                    /* เว้นระยะ icon กับ label นิดนึง */
+  gap: 8px; /* เว้นระยะ icon กับ label นิดนึง */
   cursor: pointer;
   font-size: 14px;
   transition: background 0.18s ease, transform 0.08s ease;
@@ -563,7 +594,6 @@ position: fixed;
 .nav-item.active {
   background: rgba(255, 255, 255, 0.25);
 }
-
 
 /* ---------------- MAIN CONTENT ---------------- */
 .content {

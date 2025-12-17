@@ -3,7 +3,7 @@ require('dotenv').config();
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
-
+const path = require('path');
 // Routes
 const employeeRoutes = require('./routes/employeeRoutes');
 const authRoutes = require('./routes/authRoutes');
@@ -17,7 +17,7 @@ app.use(express.json());
 
 // ให้ browser เข้าถึงรูปที่ upload
 app.use('/uploads', express.static('uploads'));
-
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 /* ================= ROUTES ================= */
 app.use('/api/auth', authRoutes);
 app.use('/api/employees', employeeRoutes);
