@@ -155,7 +155,6 @@ productSchema.pre('save', async function(next) {
 // ==========================================================
 const Product = mongoose.model('Product', productSchema);
 
-module.exports = Product;
 
 module.exports = {
   Product: mongoose.model('Product', productSchema),

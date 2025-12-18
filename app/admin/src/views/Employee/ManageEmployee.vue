@@ -58,15 +58,12 @@
           </thead>
           <tbody>
             <!-- ใช้ paginatedEmployees แทน filteredEmployees -->
-            <tr
-              v-for="emp in paginatedEmployees"
-              :key="emp.id"
-            >
+            <tr v-for="emp in paginatedEmployees" :key="emp.employeeCode">
               <td class="col-check">
                 <input type="checkbox" />
               </td>
 
-              <td class="mono">#{{ emp.id }}</td>
+              <td class="mono">#{{ emp.employeeCode }}</td>
 
               <td class="col-name">
                 <div class="user-cell">
@@ -94,8 +91,19 @@
               <td class="mono">{{ emp.startDate }}</td>
 
               <td class="col-actions">
-                <button class="link-btn">View</button>
-                <button class="link-btn">Edit</button>
+                  <router-link
+                    :to="{ name: 'ViewEmployee', params: { employeeCode: emp.employeeCode } }"
+                    class="link-btn"
+                  >
+                    View
+                  </router-link>
+
+                  <router-link
+                    :to="{ name: 'EditEmployee', params: { employeeCode: emp.employeeCode } }"
+                    class="link-btn"
+                  >
+                    Edit
+                  </router-link>
               </td>
             </tr>
 
@@ -228,7 +236,7 @@ export default {
         const data = res.data;
 
         this.employees = (data.employees || []).map(emp => ({
-          id: emp.employeeCode || emp._id,
+          employeeCode: emp.employeeCode,
           name: emp.employeeName,
           email: emp.email,
           division: emp.division || 'General',

@@ -53,6 +53,24 @@ const routes = [
                             title: 'Create Employee',
                             breadcrumb: ['Employee', 'Create Employee']
                         }
+                    },
+                    {
+                        path: 'view/:employeeCode',               
+                        name: 'ViewEmployee',
+                        component: () => import('./views/Employee/ViewEmployee.vue'),
+                        meta: {
+                            title: 'View Employee',
+                            breadcrumb: ['Employee', 'Manage Employee', 'View']
+                        }
+                        },
+                        {
+                        path: 'edit/:employeeCode',               
+                        name: 'EditEmployee',
+                        component: () => import('./views/Employee/EditEmployee.vue'),
+                        meta: {
+                            title: 'Edit Employee',
+                            breadcrumb: ['Employee', 'Manage Employee', 'Edit']
+                        }
                     }
                 ]
             },
