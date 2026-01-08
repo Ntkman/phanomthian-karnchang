@@ -1,9 +1,4 @@
 const mongoose = require('mongoose');
-
-// ---------------------------------------------------------
-// 1. ตัวย่อหมวดหมู่ (Category Abbreviation Mapping)
-//    ใช้ในการสร้าง Prefix ของ SKU
-// ---------------------------------------------------------
 const CATEGORY_ABBREVIATIONS = {
   'Engine Oil & Chemicals': 'ENG',
   'Tires & Suspension': 'TYR',
@@ -58,7 +53,6 @@ const productSchema = new mongoose.Schema({
     type: String,
     required: [true, 'หมวดหมู่สินค้าจำเป็นต้องระบุ'],
     // ใช้ Object.keys() เพื่อให้แน่ใจว่าค่าที่ยอมรับได้ตรงกับ Keys ใน Mapping
-    enum: Object.keys(CATEGORY_ABBREVIATIONS), 
     default: 'Other',
   },
   
@@ -112,7 +106,10 @@ const productSchema = new mongoose.Schema({
   timestamps: true 
 });
 
-
+const brandSchema = new mongoose.Schema({
+  name: String,
+  category: String // เก็บชื่อหมวดหมู่ที่ยี่ห้อนี้สังกัดอยู่
+});
 // ==========================================================
 // 4. PRE-SAVE HOOK: สร้างรหัส SKU อัตโนมัติก่อนบันทึก
 // ==========================================================
@@ -126,26 +123,23 @@ productSchema.pre('save', async function(next) {
 
     // สร้าง SKU เฉพาะเมื่อเป็นสินค้าใหม่
     if (product.isNew) {
-        let unique = false;
-        let attemptSKU = '';
+        // ค้นหาตัวย่อจาก Category Model ใน DB (ถ้ามี)
+        const CategoryModel = mongoose.model('Category');
+        const foundCategory = await CategoryModel.findOne({ name: product.category });
         
-        // Loop จนกว่าจะได้ SKU ที่ไม่ซ้ำกันในฐานข้อมูล
+        const prefix = foundCategory ? foundCategory.abbreviation : 'OTH';
+        
+        let unique = false;
         while (!unique) {
-            // สร้าง SKU โดยใช้ category เป็น Prefix
-            attemptSKU = generateSKU(product.category); 
-            
-            // ตรวจสอบความซ้ำซ้อนในฐานข้อมูล
-            // product.constructor อ้างอิงถึง Product Model
+            const randomPart = Math.random().toString(36).substring(2, 8).toUpperCase();
+            const attemptSKU = `${prefix}-${randomPart}`;
             const exists = await product.constructor.findOne({ sku: attemptSKU });
-
             if (!exists) {
-                unique = true; // พบ SKU ที่ไม่ซ้ำ
+                product.sku = attemptSKU;
+                unique = true;
             }
         }
-
-        product.sku = attemptSKU;
     }
-    
     next();
 });
 

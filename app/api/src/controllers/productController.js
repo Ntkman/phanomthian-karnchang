@@ -107,6 +107,60 @@ exports.getProductById = async (req, res) => {
   }
 };
 
+exports.updateProduct = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const updateData = req.body;
+
+    // 1. ตรวจสอบว่ามีสินค้าจริงหรือไม่
+    const existingProduct = await Product.findById(id);
+    if (!existingProduct) {
+      return res.status(404).json({ message: 'ไม่พบสินค้าที่ต้องการแก้ไข' });
+    }
+
+    // 2. จัดการข้อมูล Tags (ถ้ามีการส่งมาเป็น String เหมือนตอน Create)
+    if (typeof updateData.tags === 'string') {
+      updateData.tags = updateData.tags
+        .split(',')
+        .map(tag => tag.trim())
+        .filter(tag => tag.length > 0);
+    }
+
+    // 3. ทำการอัปเดตข้อมูล
+    // หมายเหตุ: การใช้ findByIdAndUpdate จะไม่ trigger pre('save') hook 
+    // ซึ่งดีแล้ว เพราะ SKU ไม่ควรเปลี่ยนหลังจากสร้างสินค้าไปแล้ว
+    const updatedProduct = await Product.findByIdAndUpdate(
+      id,
+      { $set: updateData },
+      { 
+        new: true,           // คืนค่าข้อมูลตัวที่อัปเดตแล้วกลับมา
+        runValidators: true  // ตรวจสอบความถูกต้องของข้อมูลตาม Schema
+      }
+    );
+
+    res.status(200).json({
+      message: 'อัปเดตข้อมูลสินค้าสำเร็จ',
+      product: updatedProduct
+    });
+
+  } catch (error) {
+    console.error('Error updating product:', error);
+
+    if (error.name === 'ValidationError') {
+      return res.status(400).json({
+        message: 'ข้อมูลไม่ถูกต้อง',
+        details: error.message
+      });
+    }
+
+    if (error.name === 'CastError') {
+      return res.status(400).json({ message: 'รูปแบบ ID สินค้าไม่ถูกต้อง' });
+    }
+
+    res.status(500).json({ message: 'เกิดข้อผิดพลาดในการอัปเดตข้อมูลสินค้า' });
+  }
+};
+
 exports.deleteProduct = async (req, res) => {
     try {
         const { id } = req.params; // รับค่า ID จาก URL Parameter

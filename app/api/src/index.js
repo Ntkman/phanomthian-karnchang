@@ -8,7 +8,8 @@ const path = require('path');
 const employeeRoutes = require('./routes/employeeRoutes');
 const authRoutes = require('./routes/authRoutes');
 const productRoutes = require('./routes/productRoutes');
-
+const categoryRoutes = require('./routes/categoryRoutes');
+const brandRoutes = require("./routes/brandRoutes");
 const app = express();
 
 /* ================= MIDDLEWARE ================= */
@@ -16,13 +17,13 @@ app.use(cors());
 app.use(express.json());
 
 // ให้ browser เข้าถึงรูปที่ upload
-app.use('/uploads', express.static('uploads'));
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 /* ================= ROUTES ================= */
 app.use('/api/auth', authRoutes);
 app.use('/api/employees', employeeRoutes);
 app.use('/api/products', productRoutes);
-
+app.use('/api/categories', categoryRoutes);
+app.use("/api/brands", brandRoutes);
 /* ================= CONFIG ================= */
 const PORT = process.env.PORT || 5000;
 const MONGO_URI = process.env.MONGO_URI;

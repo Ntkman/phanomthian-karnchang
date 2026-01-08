@@ -1,15 +1,6 @@
 <script>
 import axios from "axios"; // นำเข้า axios
 
-const mockCategories = [
-  "Engine Oil & Chemicals",
-  "Tires & Suspension",
-  "Brake Parts",
-  "Filters & Consumables",
-  "Tools",
-  "Other",
-];
-
 const mockProductBrands = [
   "Shell",
   "Castrol",
@@ -52,7 +43,7 @@ export default {
       brands: mockProductBrands.sort(),
       filterOptions: {
         minPrice: 0,
-        maxPrice: 9999,
+        maxPrice: 10000000,
         selectedBrands: [],
       },
       availableTags: [
@@ -112,7 +103,7 @@ export default {
     },
 
     maxPriceDisplay() {
-      return this.filterOptions.maxPrice === 9999
+      return this.filterOptions.maxPrice === 10000000
         ? "Max"
         : this.filterOptions.maxPrice;
     },
@@ -120,43 +111,125 @@ export default {
 
   methods: {
     // *** ดึงรายการหมวดหมู่ (Category List) ***
+    async addNewCategory() {
+      const name = prompt("ชื่อหมวดหมู่ใหม่:");
+      if (name && name.trim()) {
+        try {
+          this.isLoading = true;
+          // ส่งข้อมูลไปยัง API ของคุณ
+          await axios.post(`${SERVER_BASE_URL}/api/categories`, {
+            name: name.trim(),
+          });
+
+          // เมื่อเพิ่มสำเร็จ ให้ดึงข้อมูลใหม่เพื่อให้รายการอัปเดต
+          await this.fetchCategories();
+        } catch (error) {
+          console.error("Error adding category:", error);
+          alert("ไม่สามารถเพิ่มหมวดหมู่ได้");
+        } finally {
+          this.isLoading = false;
+        }
+      }
+    },
+    async deleteCategory(category, event) {
+      // ใช้ event.stopPropagation() เพื่อไม่ให้ไปคลิกเลือกหมวดหมู่ตอนกดลบ
+      event.stopPropagation();
+
+      if (
+        confirm(
+          `คุณต้องการลบหมวดหมู่ "${category.name}" ใช่หรือไม่? \n(คำเตือน: โปรดตรวจสอบว่าไม่มีสินค้าค้างอยู่ในหมวดนี้)`
+        )
+      ) {
+        try {
+          this.isLoading = true;
+          // เรียก API Delete (สมมติว่าใช้ชื่อหมวดหมู่หรือ ID ในการลบ)
+          await axios.delete(
+            `${SERVER_BASE_URL}/api/categories/${category.name}`
+          );
+
+          alert("ลบหมวดหมู่สำเร็จ");
+          await this.fetchCategories(); // โหลดรายการใหม่
+        } catch (error) {
+          console.error("Error deleting category:", error);
+          alert(error.response?.data?.message || "ไม่สามารถลบหมวดหมู่ได้");
+        } finally {
+          this.isLoading = false;
+        }
+      }
+    },
     async fetchCategories() {
       this.isLoading = true;
-      const catData = mockCategories;
-      const iconMap = {
-        "Engine Oil & Chemicals": this.icons.oil,
-        "Tires & Suspension": this.icons.tire,
-        "Brake Parts": this.icons.brake,
-        "Filters & Consumables": this.icons.search,
-        Tools: this.icons.search,
-        Other: this.icons.search,
-      };
+      try {
+        const baseNames = [
+          "Engine Oil & Chemicals",
+          "Tires & Suspension",
+          "Brake Parts",
+          "Filters & Consumables",
+          "Tools",
+        ];
+        // แยก "Other" ออกมาเพื่อเอาไว้รั้งท้าย
+        const lastItem = "Other";
 
-      this.categories = catData.map((catName, index) => ({
-        name: catName,
-        id: index + 1,
-        icon: iconMap[catName] || this.icons.search,
-      }));
+        const iconMap = {
+          "Engine Oil & Chemicals": this.icons.oil,
+          "Tires & Suspension": this.icons.tire,
+          "Brake Parts": this.icons.brake,
+          "Filters & Consumables": this.icons.search,
+          Tools: this.icons.search,
+          Other: this.icons.search,
+        };
 
-      this.isLoading = false;
+        let dynamicCategories = [];
+        try {
+          const response = await axios.get(`${SERVER_BASE_URL}/api/categories`);
+          dynamicCategories = response.data.map((c) =>
+            typeof c === "string" ? c : c.name
+          );
+        } catch (e) {
+          console.log("No extra categories found.");
+        }
+
+        // กรองเอาชื่อที่ไม่ซ้ำ และไม่รวม 'Other' มาไว้ตรงกลาง
+        const middleNames = Array.from(
+          new Set([...baseNames, ...dynamicCategories])
+        ).filter((name) => name !== lastItem);
+
+        // รวมร่าง: [รายการหลัก + รายการใหม่] + [Other]
+        const finalNames = [...middleNames, lastItem];
+
+        this.categories = finalNames.map((name, index) => ({
+          name: name,
+          id: index + 1,
+          icon: iconMap[name] || this.icons.search,
+        }));
+      } finally {
+        this.isLoading = false;
+      }
     },
     // *** ดึงรายการสินค้าเมื่อเลือกหมวดหมู่ ***
     async fetchProductsByCategory(categoryName) {
       this.isLoading = true;
-      this.currentCategoryProducts = [];
       try {
-        const response = await axios.get(
+        // ดึงสินค้า
+        const resProducts = await axios.get(
           `${SERVER_BASE_URL}${API_PRODUCTS_ENDPOINT}?category=${categoryName}`
         );
-        console.log("Products received:", response.data);
-        this.currentCategoryProducts = response.data;
-        const productBrands = new Set(
-          response.data.map((p) => p.productBrand).filter((b) => b)
+        this.currentCategoryProducts = resProducts.data;
+
+        // ดึงยี่ห้อที่บันทึกไว้ใน DB ตามหมวดหมู่
+        const resBrands = await axios.get(
+          `${SERVER_BASE_URL}/api/brands?category=${categoryName}`
         );
+
+        // รวมยี่ห้อจาก DB และยี่ห้อที่มีอยู่ในสินค้า (ป้องกันกรณียี่ห้อในสินค้าไม่มีในตาราง brands)
+        const productBrands = new Set([
+          ...resBrands.data.map((b) => b.name),
+          ...resProducts.data.map((p) => p.productBrand).filter((b) => b),
+        ]);
+
         this.brands = Array.from(productBrands).sort();
       } catch (error) {
-        console.error(`Error fetching products for ${categoryName}:`, error);
-        this.currentCategoryProducts = [];
+        console.error("Error:", error);
       } finally {
         this.isLoading = false;
       }
@@ -178,11 +251,13 @@ export default {
       }
     },
     // ***  การเลือกหมวดหมู่ใหม่ ***
-    selectCategory(category) {
+    async selectCategory(category) {
       this.selectedCategory = category;
       this.selectedProduct = null;
       this.resetFilters();
-      this.fetchProductsByCategory(category.name);
+
+      // เรียกใช้ฟังก์ชันดึงข้อมูล
+      await this.fetchDataBySubCategory(category.name);
     },
 
     selectProduct(product) {
@@ -274,26 +349,120 @@ export default {
     cancelEdit() {
       this.isEditing = false;
     },
+    async fetchDataBySubCategory(categoryName) {
+      this.isLoading = true;
+      try {
+        // 1. ดึงสินค้าในหมวดหมู่นี้
+        const productRes = await axios.get(
+          `${SERVER_BASE_URL}${API_PRODUCTS_ENDPOINT}?category=${categoryName}`
+        );
+        this.currentCategoryProducts = productRes.data;
 
+        // 2. ดึงยี่ห้อที่ถูกบันทึกไว้ในหมวดหมู่นี้ (จากตาราง Brand ใน DB)
+        const brandRes = await axios.get(
+          `${SERVER_BASE_URL}/api/brands?category=${categoryName}`
+        );
+
+        // อัปเดตรายการยี่ห้อในแถบ Filter ให้ตรงกับหมวดหมู่ที่เลือก
+        this.brands = brandRes.data.map((b) => b.name);
+
+        // (Optional) หากในสินค้ามียี่ห้อที่ไม่ได้บันทึกไว้ในตาราง Brand ให้เอามาแสดงด้วย
+        const extraBrands = productRes.data
+          .map((p) => p.productBrand)
+          .filter((b) => b && !this.brands.includes(b));
+
+        this.brands = [...this.brands, ...new Set(extraBrands)].sort();
+      } catch (error) {
+        console.error("Error loading category data:", error);
+      } finally {
+        this.isLoading = false;
+      }
+    },
+    async addNewBrand() {
+      const newBrand = prompt("กรุณาระบุชื่อยี่ห้อสินค้าใหม่:");
+
+      if (newBrand && newBrand.trim()) {
+        const brandName = newBrand.trim();
+
+        // 1. ตรวจสอบเบื้องต้นว่ามีใน List หรือยัง
+        if (this.brands.includes(brandName)) {
+          alert("ยี่ห้อนี้มีอยู่ในระบบแล้ว");
+          return;
+        }
+
+        try {
+          this.isLoading = true;
+          // 2. ส่งข้อมูลไปยัง Backend
+          // ส่งทั้งชื่อยี่ห้อ และ หมวดหมู่ที่กำลังเลือกอยู่
+          await axios.post(`${SERVER_BASE_URL}/api/brands`, {
+            name: brandName,
+            category: this.selectedCategory.name,
+          });
+
+          // 3. อัปเดต UI (เพิ่มเข้า Array ทันทีหรือจะดึงใหม่จาก DB ก็ได้)
+          this.brands.push(brandName);
+          this.brands.sort();
+
+          alert(
+            `เพิ่มยี่ห้อ "${brandName}" ในหมวด "${this.selectedCategory.name}" สำเร็จ`
+          );
+        } catch (error) {
+          console.error("Error adding brand:", error);
+          alert("ไม่สามารถบันทึกยี่ห้อลงฐานข้อมูลได้");
+        } finally {
+          this.isLoading = false;
+        }
+      }
+    },
+    async deleteBrand(brandName) {
+      if (
+        confirm(
+          `คุณต้องการลบยี่ห้อ "${brandName}" ออกจากหมวดหมู่นี้ใช่หรือไม่?`
+        )
+      ) {
+        try {
+          this.isLoading = true;
+          // ส่ง Delete request โดยระบุยี่ห้อและหมวดหมู่ (เพื่อความแม่นยำ)
+          await axios.delete(`${SERVER_BASE_URL}/api/brands`, {
+            data: {
+              name: brandName,
+              category: this.selectedCategory.name,
+            },
+          });
+
+          // อัปเดต UI ทันที
+          this.brands = this.brands.filter((b) => b !== brandName);
+          alert("ลบยี่ห้อสำเร็จ");
+        } catch (error) {
+          console.error("Error deleting brand:", error);
+          alert("ไม่สามารถลบยี่ห้อได้");
+        } finally {
+          this.isLoading = false;
+        }
+      }
+    },
     // *** ฟังก์ชันบันทึกการแก้ไข (ส่งไป Backend) ***
     async updateProduct() {
       this.isLoading = true;
       try {
         const productId = this.editFormData._id;
+        const payload = {
+          ...this.editFormData,
+          price: Number(this.editFormData.price),
+        };
 
-        // ส่ง editFormData ทั้งก้อนไปยัง API
         const response = await axios.put(
           `${SERVER_BASE_URL}${API_PRODUCTS_ENDPOINT}/${productId}`,
-          this.editFormData
+          payload
         );
 
         alert("อัปเดตข้อมูลสำเร็จ");
 
-        // อัปเดต UI
-        this.selectedProduct = response.data;
+        // แก้ไขบรรทัดนี้: ดึง response.data.product แทน response.data ทั้งหมด
+        this.selectedProduct = response.data.product;
+
         this.isEditing = false;
 
-        // โหลดรายการใหม่เพื่อให้หน้า List อัปเดตด้วย
         if (this.selectedCategory) {
           this.fetchProductsByCategory(this.selectedCategory.name);
         }
@@ -332,7 +501,6 @@ export default {
     <div class="page-content">
       <section v-if="!isCategorySelected" class="category-section">
         <h3 class="section-title">
-          📦 หมวดหมู่สินค้า อุปกรณ์รถยนต์
           <span v-if="isLoading" class="loading-text">(กำลังโหลด...)</span>
         </h3>
         <div v-if="categories.length > 0" class="category-grid">
@@ -341,10 +509,31 @@ export default {
             :key="category.name"
             class="category-card"
             @click="selectCategory(category)"
+            style="position: relative"
           >
-            <span class="category-icon" v-html="category.icon"></span>
+            <span
+              v-if="category.name !== 'Other'"
+              class="delete-cat-badge"
+              @click="deleteCategory(category, $event)"
+              >×</span
+            >
 
+            <span class="category-icon" v-html="category.icon"></span>
             <span class="category-name">{{ category.name }}</span>
+          </button>
+          <button class="category-card add-btn-dashed" @click="addNewCategory">
+            <div class="category-icon add-icon">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+            </div>
+            <span class="category-name">เพิ่มหมวดหมู่</span>
           </button>
         </div>
         <p v-else-if="!isLoading">ไม่พบหมวดหมู่สินค้าในระบบ</p>
@@ -395,21 +584,33 @@ export default {
             <div class="filter-group">
               <h4>ยี่ห้อ (Brand)</h4>
               <p v-if="brands.length === 0 && !isLoading">ไม่มีข้อมูลยี่ห้อ</p>
-              <label
+              <div
                 v-for="brand in brands"
                 :key="brand"
-                class="filter-checkbox-label"
+                class="brand-filter-item"
               >
-                {{ brand }}
-                <input
-                  type="checkbox"
-                  :value="brand"
-                  :checked="filterOptions.selectedBrands.includes(brand)"
-                  @change="toggleBrandFilter(brand)"
-                />
-                <span class="checkmark"></span>
-              </label>
+                <label class="filter-checkbox-label">
+                  {{ brand }}
+                  <input
+                    type="checkbox"
+                    :value="brand"
+                    :checked="filterOptions.selectedBrands.includes(brand)"
+                    @change="toggleBrandFilter(brand)"
+                  />
+                  <span class="checkmark"></span>
+                </label>
+                <button
+                  v-if="brand !== 'Other'"
+                  @click="deleteBrand(brand)"
+                  class="btn-delete-small"
+                >
+                  🗑️
+                </button>
+              </div>
             </div>
+            <button @click="addNewBrand" class="add-brand-button">
+              ➕ เพิ่มยี่ห้อใหม่
+            </button>
             <button @click="resetFilters" class="filter-reset-button">
               🔄 ล้างตัวกรอง
             </button>
@@ -538,7 +739,7 @@ export default {
                     :key="tag"
                     class="tag-chip"
                     style="
-                    color: #000;
+                      color: #000;
                       background: #e0e0e0;
                       padding: 4px 10px;
                       border-radius: 16px;
@@ -905,6 +1106,29 @@ export default {
   cursor: pointer;
   font-size: 0.9em;
   user-select: none;
+  color: #000000; /* เปลี่ยนจากเดิม หรือเพิ่มบรรทัดนี้เป็นสีดำเข้ม */
+  font-weight: 500; /* เพิ่มความชัดเจนของตัวอักษร */
+}
+
+/* หากต้องการให้ข้อความข้างๆ Checkbox เด่นขึ้น */
+.checkmark-text {
+  color: #000000; 
+}
+
+/* เพิ่มเติม: ปรับแต่งให้ปุ่มลบยี่ห้อ (ถังขยะ) ดูสะอาดตาขึ้น */
+.btn-delete-small {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 14px; /* ขยายขนาดเล็กน้อยให้กดง่าย */
+  opacity: 0.4;
+  transition: 0.2s;
+  padding: 0 5px;
+}
+
+.btn-delete-small:hover {
+  opacity: 1;
+  color: #dc3545; /* เปลี่ยนเป็นสีแดงเมื่อชี้ */
 }
 .filter-checkbox-label input {
   position: absolute;
@@ -1350,5 +1574,109 @@ export default {
 
 .edit-product-section .btn-confirm-delete:disabled {
   background-color: #94d3a2;
+}
+/* ปุ่มเพิ่มแบบเส้นประ */
+.add-btn-dashed {
+  border: 2px dashed #3498db !important; /* สีฟ้าและเป็นเส้นประ */
+  background-color: #f0f7ff !important;
+  cursor: pointer;
+  transition: transform 0.2s, background-color 0.2s;
+}
+
+.add-btn-dashed:hover {
+  background-color: #e1effe !important;
+  transform: translateY(-5px);
+}
+
+.add-icon {
+  color: #3498db;
+}
+
+/* ปรับ category-grid ให้แสดงผลสวยงาม */
+.category-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 20px;
+  padding: 20px;
+}
+.add-brand-button {
+  width: 100%;
+  padding: 10px;
+  margin-bottom: 8px; /* เว้นระยะห่างจากปุ่มล้างตัวกรอง */
+  background-color: #f8f9fa;
+  border: 1px dashed #6c757d;
+  color: #495057;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.add-brand-button:hover {
+  background-color: #e9ecef;
+  border-color: #333;
+  color: #000;
+}
+
+/* ปรับปรุงปุ่มล้างตัวกรองเดิมเล็กน้อย */
+.filter-reset-button {
+  width: 100%;
+  padding: 10px;
+  background-color: #eee;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  color: #666;
+  font-weight: 500;
+}
+
+.filter-reset-button:hover {
+  background-color: #ddd;
+}
+
+/* ปุ่มลบหมวดหมู่บน Card */
+.delete-cat-badge {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  background: rgba(220, 53, 69, 0.8);
+  color: white;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+.delete-cat-badge:hover {
+  background: #dc3545;
+  transform: scale(1.2);
+}
+
+/* ปุ่มลบยี่ห้อใน List */
+.brand-filter-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.btn-delete-small {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 12px;
+  opacity: 0.5;
+  transition: 0.2s;
+}
+.btn-delete-small:hover {
+  opacity: 1;
+  transform: scale(1.1);
 }
 </style>

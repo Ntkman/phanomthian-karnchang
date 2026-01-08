@@ -1,7 +1,7 @@
 <script setup>
-import { ref } from "vue";
+import { ref, onMounted, watch } from "vue";
 import axios from "axios";
-
+const SERVER_BASE_URL = "http://localhost:5000";
 const URL = window.URL || window.webkitURL;
 const steps = [
   { id: 1, label: "1. PRODUCT INFO" },
@@ -14,26 +14,17 @@ const showSuccessMessage = ref(false);
 
 const currencies = ["THB", "USD", "EUR", "GBP", "CAD", "AUD"];
 
-const productBrands = [
-  "Shell",
-  "Castrol",
-  "Michelin",
-  "Bridgestone",
-  "Bosch",
-  "Denso",
-  "Liqui Moly",
-  "Other", // เผื่อกรณีแบรนด์ไม่อยู่ในลิสต์
-];
+const productBrands = ref([]);
 
 // *** แก้ไขหมวดหมู่ให้ตรงกับ Mongoose Schema ***
-const categories = [
+const categories = ref([
   "Engine Oil & Chemicals",
   "Tires & Suspension",
   "Brake Parts",
   "Filters & Consumables",
   "Tools",
   "Other",
-];
+]);
 
 const availableTags = [
   "New Arrival",
@@ -116,8 +107,9 @@ function prevStep() {
 
 function resetForm() {
   currentStep.value = 1;
-  // รีเซ็ตค่าใน product
-  product.value = {
+  // แทนที่จะเขียน product.value = { ... }
+  // ให้เข้าถึงทีละ property หรือมั่นใจว่า Object ใหม่มีโครงสร้างครบ
+  Object.assign(product.value, {
     productName: "",
     productBrand: "Other",
     description: "",
@@ -126,9 +118,64 @@ function resetForm() {
     price: 0,
     currency: "THB",
     tags: ["New Arrival"],
-  };
+  });
 }
+watch(
+  () => product.value?.category, // ใช้ Optional Chaining (?.) เพื่อป้องกัน null
+  (newCategory) => {
+    if (newCategory) { // ตรวจสอบว่ามีค่าหมวดหมู่ส่งมาจริงๆ
+      console.log("Category changed to:", newCategory);
+      product.value.productBrand = "Other";
+      fetchBrandsByCategory(newCategory);
+    }
+  },
+  { immediate: false } // มั่นใจว่าจะไม่รันจนกว่าจะมีการเปลี่ยนค่าจริงๆ
+);
+async function fetchBrandsByCategory(categoryName) {
+  if (!categoryName || categoryName === "Other") {
+    productBrands.value = ["Other"];
+    return;
+  }
 
+  try {
+    const response = await axios.get(
+      `${SERVER_BASE_URL}/api/brands?category=${categoryName}`
+    );
+    // ดึงชื่อยี่ห้อออกมาจาก Object ที่ Backend ส่งมา
+    const brandsFromDB = response.data.map((b) => b.name);
+
+    // รวมกับคำว่า "Other" และกำจัดชื่อที่ซ้ำกัน
+    const combined = Array.from(new Set([...brandsFromDB, "Other"]));
+    productBrands.value = combined.sort();
+  } catch (error) {
+    console.error("Error fetching brands:", error);
+    productBrands.value = ["Other"]; // กรณี Error ให้มีตัวเลือกพื้นฐาน
+  }
+}
+async function fetchCategories() {
+  try {
+    const response = await axios.get(`${SERVER_BASE_URL}/api/categories`);
+    // สมมติว่า Backend ส่งกลับมาเป็น Array ของ String เช่น ["Oil", "Tires"]
+    // หรือ Array ของ Object เช่น [{name: "Oil"}]
+    const dynamicCategories = response.data.map((c) =>
+      typeof c === "string" ? c : c.name
+    );
+
+    // นำมารวมกับค่าเริ่มต้น (ใช้ Set เพื่อไม่ให้ชื่อซ้ำ)
+    const combined = Array.from(
+      new Set([...categories.value, ...dynamicCategories])
+    );
+
+    // เรียงลำดับให้ "Other" อยู่ท้ายสุดเสมอ
+    const filtered = combined.filter((name) => name !== "Other");
+    categories.value = [...filtered, "Other"];
+  } catch (error) {
+    console.error("Error fetching categories:", error);
+  }
+}
+onMounted(() => {
+  fetchCategories();
+});
 async function saveProduct() {
   // Basic Validation for Step 3
   if (product.value.price <= 0) {
@@ -223,11 +270,14 @@ async function saveProduct() {
             placeholder="Product name (เช่น น้ำมันเครื่องสังเคราะห์ 5W-30)"
           />
           <label class="top-margin">Product Brand (ยี่ห้อ)</label>
-          <select v-model="product.productBrand">
+          <select v-model="product.productBrand" :disabled="!product.category">
             <option v-for="brand in productBrands" :key="brand" :value="brand">
               {{ brand }}
             </option>
           </select>
+          <p v-if="!product.category" style="font-size: 12px; color: #666">
+            * กรุณาเลือกหมวดหมู่ก่อนเพื่อดูรายชื่อยี่ห้อ
+          </p>
           <label class="top-margin">Description (คำอธิบาย)</label>
           <textarea
             v-model="product.description"
@@ -237,11 +287,13 @@ async function saveProduct() {
         </div>
         <div class="column">
           <label>Category (หมวดหมู่) *</label>
-          <select v-model="product.category">
-            <option v-for="cat in categories" :key="cat" :value="cat">
-              {{ cat }}
-            </option>
-          </select>
+          <div style="display: flex; gap: 8px">
+            <select v-model="product.category" style="flex: 1">
+              <option v-for="cat in categories" :key="cat" :value="cat">
+                {{ cat }}
+              </option>
+            </select>
+          </div>
         </div>
       </div>
       <div class="actions">
