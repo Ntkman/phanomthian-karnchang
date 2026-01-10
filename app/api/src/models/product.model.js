@@ -1,9 +1,9 @@
 const mongoose = require('mongoose');
 const CATEGORY_ABBREVIATIONS = {
-  'Engine Oil & Chemicals': 'ENG',
-  'Tires & Suspension': 'TYR',
+  'Engine Oil': 'ENG',
+  'Tires': 'TYR',
   'Brake Parts': 'BRK',
-  'Filters & Consumables': 'FIL',
+  'Filters': 'FIL',
   'Tools': 'TOL',
   'Other': 'OTH',
 };
@@ -147,8 +147,6 @@ productSchema.pre('save', async function(next) {
 // 5. EXPORT MODEL
 // ==========================================================
 const Product = mongoose.model('Product', productSchema);
-
-module.exports = Product;
 
 module.exports = {
   Product: mongoose.model('Product', productSchema),

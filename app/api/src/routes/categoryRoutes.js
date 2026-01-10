@@ -1,12 +1,41 @@
 const express = require('express');
 const router = express.Router();
 const Category = require('../models/Category');
-
+const { Product } = require('../models/product.model');
 // GET all categories
 router.get('/', async (req, res) => {
   try {
     const categories = await Category.find().sort({ name: 1 });
     res.json(categories);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+router.put('/:oldName', async (req, res) => {
+  try {
+    const oldName = decodeURIComponent(req.params.oldName);
+    const newName = req.body.name;
+
+    // 1. อัปเดตชื่อในตาราง Category เองก่อน
+    const category = await Category.findOneAndUpdate(
+      { name: oldName },
+      { name: newName },
+      { new: true }
+    );
+
+    if (!category) return res.status(404).json({ message: "หาหมวดหมู่เดิมไม่เจอ" });
+
+    // 2. 🚩 จุดสำคัญ: อัปเดตสินค้าทุกชิ้นที่เคยใช้ชื่อเก่า ให้ใช้ชื่อใหม่
+    await Product.updateMany(
+      { category: oldName }, 
+      { $set: { category: newName } }
+    );
+    
+    // 3. (แถม) อัปเดตใน Brand ด้วย (ถ้ามีเก็บ category)
+    // await Brand.updateMany({ category: oldName }, { $set: { category: newName } });
+
+    res.json({ message: "Update Successful", data: category });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }

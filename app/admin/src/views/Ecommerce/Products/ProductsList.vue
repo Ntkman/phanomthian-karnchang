@@ -1,17 +1,6 @@
 <script>
 import axios from "axios"; // นำเข้า axios
 
-const mockProductBrands = [
-  "Shell",
-  "Castrol",
-  "Michelin",
-  "Bridgestone",
-  "Bosch",
-  "Denso",
-  "Liqui Moly",
-  "Other",
-];
-
 const icons = {
   battery:
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="10" width="18" height="10" rx="2" ry="2"></rect><line x1="12" y1="21" x2="12" y2="24"></line><line x1="8" y1="7" x2="8" y2="10"></line><line x1="16" y1="7" x2="16" y2="10"></line></svg>',
@@ -40,12 +29,17 @@ export default {
       currentCategoryProducts: [],
       editFormData: {},
       sortCriteria: "price_asc",
-      brands: mockProductBrands.sort(),
+      brands: [],
       filterOptions: {
         minPrice: 0,
         maxPrice: 10000000,
         selectedBrands: [],
       },
+      cart: [],
+      showCartModal: false,
+      isSubmitting: false,
+      orderStatus: null,
+      currentOrderId: null,
     };
   },
 
@@ -99,6 +93,15 @@ export default {
         ? "Max"
         : this.filterOptions.maxPrice;
     },
+    cartTotal() {
+      return this.cart.reduce(
+        (total, item) => total + item.price * item.quantity,
+        0
+      );
+    },
+    cartCount() {
+      return this.cart.length;
+    },
   },
 
   methods: {
@@ -150,54 +153,50 @@ export default {
       }
     },
     async fetchCategories() {
-      this.isLoading = true;
-      try {
-        const baseNames = [
-          "Engine Oil & Chemicals",
-          "Tires & Suspension",
-          "Brake Parts",
-          "Filters & Consumables",
-          "Tools",
-        ];
-        // แยก "Other" ออกมาเพื่อเอาไว้รั้งท้าย
-        const lastItem = "Other";
+  this.isLoading = true;
+  try {
+    // 1. ดึงข้อมูลจาก Database มาก่อน
+    let dynamicCategories = [];
+    try {
+      const response = await axios.get(`${SERVER_BASE_URL}/api/categories`);
+      // ดึงมาเฉพาะชื่อ (รองรับทั้ง Array String หรือ Array Object)
+      dynamicCategories = response.data.map((c) =>
+        typeof c === "string" ? c : c.name
+      );
+    } catch (err) {
+      console.warn("ไม่สามารถดึงข้อมูลจาก DB ได้ หรือ DB ว่างเปล่า");
+    }
 
-        const iconMap = {
-          "Engine Oil & Chemicals": this.icons.oil,
-          "Tires & Suspension": this.icons.tire,
-          "Brake Parts": this.icons.brake,
-          "Filters & Consumables": this.icons.search,
-          Tools: this.icons.search,
-          Other: this.icons.search,
-        };
+    // 2. กรองเอาชื่อ "Other" ออกจากรายการที่ดึงมา (ถ้ามี) เพื่อป้องกันการซ้ำซ้อน
+    const filteredDB = dynamicCategories.filter(
+      (name) => name.toLowerCase() !== "other"
+    );
 
-        let dynamicCategories = [];
-        try {
-          const response = await axios.get(`${SERVER_BASE_URL}/api/categories`);
-          dynamicCategories = response.data.map((c) =>
-            typeof c === "string" ? c : c.name
-          );
-        } catch (e) {
-          console.log("No extra categories found.");
-        }
+    // 3. รวมร่าง: [รายการจาก DB] + [Other (Hardcoded)]
+    // วิธีนี้จะทำให้ Other อยู่ท้ายสุดเสมอ และมีให้เห็นแน่นอน
+    const finalNames = [...filteredDB, "Other"];
 
-        // กรองเอาชื่อที่ไม่ซ้ำ และไม่รวม 'Other' มาไว้ตรงกลาง
-        const middleNames = Array.from(
-          new Set([...baseNames, ...dynamicCategories])
-        ).filter((name) => name !== lastItem);
+    // 4. กำหนด Icon (Mapping ชื่อกับ Icon)
+    const iconMap = {
+      "Engine Oil": this.icons.oil,
+      "Tires": this.icons.tire,
+      "Brake Parts": this.icons.brake,
+      "Other": this.icons.search,
+    };
 
-        // รวมร่าง: [รายการหลัก + รายการใหม่] + [Other]
-        const finalNames = [...middleNames, lastItem];
+    // 5. นำข้อมูลใส่ตัวแปร categories เพื่อแสดงผล
+    this.categories = finalNames.map((name, index) => ({
+      name: name,
+      id: index + 1,
+      icon: iconMap[name] || this.icons.search, // ถ้าชื่อไม่ตรงใน Map ให้ใช้ Icon แว่นขยาย
+    }));
 
-        this.categories = finalNames.map((name, index) => ({
-          name: name,
-          id: index + 1,
-          icon: iconMap[name] || this.icons.search,
-        }));
-      } finally {
-        this.isLoading = false;
-      }
-    },
+  } catch (error) {
+    console.error("Fetch Categories Error:", error);
+  } finally {
+    this.isLoading = false;
+  }
+},
     // *** ดึงรายการสินค้าเมื่อเลือกหมวดหมู่ ***
     async fetchProductsByCategory(categoryName) {
       this.isLoading = true;
@@ -344,28 +343,33 @@ export default {
     async fetchDataBySubCategory(categoryName) {
       this.isLoading = true;
       try {
-        // 1. ดึงสินค้าในหมวดหมู่นี้
+        // 1. ดึงข้อมูลสินค้าทั้งหมดในหมวดหมู่นี้
         const productRes = await axios.get(
           `${SERVER_BASE_URL}${API_PRODUCTS_ENDPOINT}?category=${categoryName}`
         );
         this.currentCategoryProducts = productRes.data;
 
-        // 2. ดึงยี่ห้อที่ถูกบันทึกไว้ในหมวดหมู่นี้ (จากตาราง Brand ใน DB)
+        // 2. ดึงรายชื่อยี่ห้อที่บันทึกไว้ใน Database (ตาราง brands)
         const brandRes = await axios.get(
           `${SERVER_BASE_URL}/api/brands?category=${categoryName}`
         );
 
-        // อัปเดตรายการยี่ห้อในแถบ Filter ให้ตรงกับหมวดหมู่ที่เลือก
-        this.brands = brandRes.data.map((b) => b.name);
+        // ดึงชื่อยี่ห้อจาก Brand API (สมมติว่าเป็น Array ของ Object { name: '...' })
+        const brandsFromDB = brandRes.data.map((b) => b.name);
 
-        // (Optional) หากในสินค้ามียี่ห้อที่ไม่ได้บันทึกไว้ในตาราง Brand ให้เอามาแสดงด้วย
-        const extraBrands = productRes.data
+        // 3. ดึงชื่อยี่ห้อที่ "มีอยู่จริง" ในรายการสินค้า (เผื่อกรณีไม่มีในตาราง brands)
+        const brandsInProducts = productRes.data
           .map((p) => p.productBrand)
-          .filter((b) => b && !this.brands.includes(b));
+          .filter((b) => b); // กรองค่าว่างออก
 
-        this.brands = [...this.brands, ...new Set(extraBrands)].sort();
+        // 4. รวมข้อมูลเข้าด้วยกันและกำจัดตัวซ้ำด้วย Set
+        const finalBrandList = new Set([...brandsFromDB, ...brandsInProducts]);
+
+        // แปลงกลับเป็น Array และเรียงลำดับ A-Z
+        this.brands = Array.from(finalBrandList).sort();
       } catch (error) {
         console.error("Error loading category data:", error);
+        this.brands = []; // ถ้า error ให้เป็น Array ว่างเพื่อไม่ให้ UI พัง
       } finally {
         this.isLoading = false;
       }
@@ -414,7 +418,7 @@ export default {
       ) {
         try {
           this.isLoading = true;
-          // ส่ง Delete request โดยระบุยี่ห้อและหมวดหมู่ (เพื่อความแม่นยำ)
+          // ส่งคำขอลบไปยัง API โดยระบุชื่อยี่ห้อและหมวดหมู่
           await axios.delete(`${SERVER_BASE_URL}/api/brands`, {
             data: {
               name: brandName,
@@ -422,12 +426,14 @@ export default {
             },
           });
 
-          // อัปเดต UI ทันที
+          // ลบออกจากรายการที่แสดงผลอยู่บนหน้าจอทันที
           this.brands = this.brands.filter((b) => b !== brandName);
           alert("ลบยี่ห้อสำเร็จ");
         } catch (error) {
           console.error("Error deleting brand:", error);
-          alert("ไม่สามารถลบยี่ห้อได้");
+          alert(
+            "ไม่สามารถลบยี่ห้อได้ (ยี่ห้อนี้อาจถูกใช้อยู่ในสินค้าบางรายการ)"
+          );
         } finally {
           this.isLoading = false;
         }
@@ -465,6 +471,146 @@ export default {
         this.isLoading = false;
       }
     },
+    addToCart(product) {
+      // --- เพิ่มส่วนนี้: รีเซ็ตสถานะเมื่อมีการเพิ่มของใหม่ ---
+      if (
+        this.orderStatus === "confirmed" ||
+        this.orderStatus === "cancelled"
+      ) {
+        this.orderStatus = null;
+        this.currentOrderId = null;
+      }
+      // ----------------------------------------------
+
+      const existingItem = this.cart.find((item) => item._id === product._id);
+      if (existingItem) {
+        existingItem.quantity++;
+      } else {
+        this.cart.push({
+          _id: product._id,
+          productName: product.productName,
+          price: product.price,
+          quantity: 1,
+          image: product.images?.[0]?.url,
+        });
+      }
+      alert("เพิ่มสินค้าลงตะกร้าแล้ว");
+    },
+
+    // 2. ฟังก์ชันส่งคำขอสั่งซื้อ (หัวใจหลักที่ทำให้ไปขึ้นหน้า Request)
+    async submitOrder() {
+      if (this.cart.length === 0) return;
+
+      this.isSubmitting = true;
+      this.orderStatus = "submitting"; // กำลังส่งข้อมูลไปยัง Server
+
+      try {
+        const orderPayload = {
+          items: this.cart,
+          totalAmount: this.cartTotal,
+          status: "pending",
+          createdAt: new Date(),
+        };
+
+        const response = await axios.post(
+          `${SERVER_BASE_URL}/api/orders`,
+          orderPayload
+        );
+
+        // บันทึก ID ที่ได้จาก Backend และตั้งสถานะเป็นรอยืนยัน
+        this.currentOrderId = response.data._id;
+        this.orderStatus = "pending";
+
+        // เริ่มระบบตรวจสอบสถานะ (Polling) เพื่อดูว่าเจ้าของร้านกดยัง
+        this.startPollingStatus();
+      } catch (error) {
+        console.error("Order Error:", error);
+        alert("ไม่สามารถส่งคำสั่งซื้อได้");
+        this.orderStatus = null;
+      } finally {
+        this.isSubmitting = false;
+      }
+    },
+async editCategory(category, event) {
+  event.stopPropagation();
+
+  const newName = prompt(
+    `แก้ไขชื่อหมวดหมู่ "${category.name}" เป็น:`,
+    category.name
+  );
+
+  // ตรวจสอบว่าชื่อใหม่ไม่ว่าง และไม่ซ้ำกับชื่อเดิม
+  if (newName && newName.trim() && newName.trim() !== category.name) {
+    try {
+      this.isLoading = true;
+      
+      const encodedOldName = encodeURIComponent(category.name);
+      
+      // 1. ส่งข้อมูลไปแก้ไข
+      const response = await axios.put(
+        `${SERVER_BASE_URL}/api/categories/${encodedOldName}`,
+        { name: newName.trim() }
+      );
+
+      // 2. ตรวจสอบ Response (ถ้า Backend ตอบกลับมาสำเร็จ)
+      if (response.status === 200 || response.status === 201) {
+        alert("แก้ไขหมวดหมู่สำเร็จ");
+        
+        // 3. 🚩 สำคัญ: อัปเดตข้อมูลในหน้าจอทันทีโดยไม่ต้อง Refresh
+        await this.fetchCategories(); 
+        
+        // ถ้ากำลังเลือกหมวดหมู่นั้นอยู่ ให้เปลี่ยนชื่อที่เลือกด้วย
+        if (this.selectedCategory && this.selectedCategory.name === category.name) {
+          this.selectedCategory.name = newName.trim();
+        }
+      }
+    } catch (error) {
+      console.error("Error updating category:", error);
+      
+      // 🚩 ถ้าชื่อเปลี่ยนไปแล้วแต่ยัง Error ให้เช็คว่าเกิดจาก fetchCategories หรือไม่
+      if (error.response?.status === 404) {
+         // กรณีนี้อาจเกิดจากชื่อใน DB เปลี่ยนไปแล้วแต่ Frontend ยังจำชื่อเก่าอยู่
+         await this.fetchCategories();
+      } else {
+         alert(error.response?.data?.message || "เกิดข้อผิดพลาดในการเชื่อมต่อ");
+      }
+    } finally {
+      this.isLoading = false;
+    }
+  }
+},
+    // ฟังก์ชันตรวจสอบสถานะจาก Backend ทุกๆ 3 วินาที
+    startPollingStatus() {
+      const timer = setInterval(async () => {
+        if (!this.currentOrderId || !this.showCartModal) {
+          clearInterval(timer);
+          return;
+        }
+
+        try {
+          const res = await axios.get(
+            `${SERVER_BASE_URL}/api/orders/${this.currentOrderId}`
+          );
+          const latestStatus = res.data.status;
+
+          if (latestStatus !== "pending") {
+            this.orderStatus = latestStatus; // เปลี่ยนเป็น confirmed หรือ cancelled
+            clearInterval(timer); // หยุดเช็คเมื่อสถานะเปลี่ยนแล้ว
+
+            if (latestStatus === "confirmed") {
+              this.cart = []; // ล้างตะกร้าเฉพาะเมื่อยืนยันสำเร็จ
+            }
+          }
+        } catch (err) {
+          console.error("Polling error:", err);
+        }
+      }, 3000);
+    },
+    removeFromCart(index) {
+      if (confirm("ต้องการลบรายการนี้ออกจากตะกร้าใช่หรือไม่?")) {
+        this.cart.splice(index, 1);
+      }
+    },
   },
   mounted() {
     this.fetchCategories();
@@ -474,7 +620,15 @@ export default {
 
 <template>
   <div class="product-page">
+    <div class="product-page"></div>
     <div class="page-content">
+      <div class="cart-floating-btn" @click="showCartModal = true">
+        <div class="cart-icon">
+          🛒
+          <span v-if="cartCount > 0" class="cart-badge">{{ cartCount }}</span>
+        </div>
+        <div class="cart-label">ตะกร้า: {{ formatPrice(cartTotal) }}</div>
+      </div>
       <section v-if="!isCategorySelected" class="category-section">
         <h3 class="section-title">
           <span v-if="isLoading" class="loading-text">(กำลังโหลด...)</span>
@@ -489,11 +643,17 @@ export default {
           >
             <span
               v-if="category.name !== 'Other'"
+              class="edit-cat-badge"
+              @click="editCategory(category, $event)"
+              style="right: 35px"
+              >✏️</span
+            >
+            <span
+              v-if="category.name !== 'Other'"
               class="delete-cat-badge"
               @click="deleteCategory(category, $event)"
               >×</span
             >
-
             <span class="category-icon" v-html="category.icon"></span>
             <span class="category-name">{{ category.name }}</span>
           </button>
@@ -768,6 +928,17 @@ export default {
               >
                 🗑️ ลบสินค้า (Delete Product)
               </button>
+              <div class="purchase-group" style="margin-top: 20px">
+                <button
+                  @click="addToCart(selectedProduct)"
+                  class="add-to-cart-btn"
+                  :disabled="selectedProduct.stock <= 0"
+                >
+                  {{
+                    selectedProduct.stock > 0 ? "🛒 เพิ่มลงตะกร้า" : "สินค้าหมด"
+                  }}
+                </button>
+              </div>
             </div>
           </div>
           <div class="main-content">
@@ -829,6 +1000,119 @@ export default {
         </div>
         <p v-else class="no-results">ไม่พบรายละเอียดสินค้า</p>
       </section>
+    </div>
+    <div class="confirm-overlay" v-if="showCartModal">
+      <div
+        class="confirm-overlay"
+        v-if="showCartModal"
+        @click.self="showCartModal = false"
+      >
+        <div class="cart-modal">
+          <div class="cart-header">
+            <h3>
+              <span v-if="!orderStatus">🛒 รายการสั่งซื้อของคุณ</span>
+              <span v-else>📊 สถานะคำสั่งซื้อ</span>
+            </h3>
+            <button
+              @click="
+                showCartModal = false;
+                orderStatus = null;
+                currentOrderId = null;
+              "
+              class="close-x"
+            >
+              ×
+            </button>
+          </div>
+
+          <div v-if="orderStatus" class="order-status-display">
+            <div v-if="orderStatus === 'pending'" class="status-box pending">
+              <div class="loader"></div>
+              <p>⏳ ส่งคำขอสำเร็จ! กำลังรอยืนยันจากเจ้าของร้าน...</p>
+            </div>
+
+            <div
+              v-if="orderStatus === 'confirmed'"
+              class="status-box confirmed"
+            >
+              <p class="status-icon">✅</p>
+              <p>เจ้าของร้านยืนยันคำสั่งซื้อแล้ว!</p>
+              <button
+                @click="
+                  showCartModal = false;
+                  orderStatus = null;
+                "
+                class="btn-close-modal"
+              >
+                ปิดหน้าต่าง
+              </button>
+            </div>
+
+            <div
+              v-if="orderStatus === 'cancelled'"
+              class="status-box cancelled"
+            >
+              <p class="status-icon">❌</p>
+              <p>คำสั่งซื้อของคุณถูกยกเลิก</p>
+              <button @click="orderStatus = null" class="btn-close-modal">
+                กลับไปแก้ไขตะกร้า
+              </button>
+            </div>
+          </div>
+
+          <div v-else-if="cart.length === 0" class="empty-cart-state">
+            <div class="empty-icon">🛒</div>
+            <p>ยังไม่มีสินค้าในตะกร้าของคุณ</p>
+            <button @click="showCartModal = false" class="btn-continue">
+              เลือกซื้อสินค้า
+            </button>
+          </div>
+
+          <div v-else class="cart-body-wrapper">
+            <div class="cart-items-scroll">
+              <div
+                v-for="(item, index) in cart"
+                :key="item._id"
+                class="cart-item-card"
+              >
+                <div class="item-info">
+                  <span class="item-name">{{ item.productName }}</span>
+                  <span class="item-meta"
+                    >{{ formatPrice(item.price) }} x {{ item.quantity }}</span
+                  >
+                </div>
+                <div class="item-right">
+                  <span class="item-subtotal">{{
+                    formatPrice(item.price * item.quantity)
+                  }}</span>
+                  <button
+                    @click="removeFromCart(index)"
+                    class="btn-remove-item"
+                    title="ลบรายการนี้"
+                  >
+                    🗑️
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="cart-footer">
+              <div class="total-section">
+                <span>ยอดรวมทั้งหมด</span>
+                <span class="total-amount">{{ formatPrice(cartTotal) }}</span>
+              </div>
+              <button
+                @click="submitOrder"
+                class="btn-submit-order"
+                :disabled="isSubmitting"
+              >
+                <span v-if="!isSubmitting">ส่งคำขอสั่งซื้อ (Send Request)</span>
+                <span v-else class="small-loader"></span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
     <div class="confirm-overlay" v-if="showDeleteConfirmModal">
       <div class="confirm-message">
@@ -1599,5 +1883,235 @@ export default {
 .btn-delete-small:hover {
   opacity: 1;
   transform: scale(1.1);
+}
+/* ปุ่มตะกร้าลอยด้านขวาล่าง */
+.cart-floating-btn {
+  position: fixed;
+  bottom: 30px;
+  right: 30px;
+  background: #007bff;
+  color: white;
+  padding: 15px 25px;
+  border-radius: 50px;
+  cursor: pointer;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cart-badge {
+  background: red;
+  color: white;
+  border-radius: 50%;
+  padding: 2px 6px;
+  font-size: 12px;
+  position: absolute;
+  top: -5px;
+  right: -5px;
+}
+
+/* หน้าต่างตะกร้า */
+.cart-modal {
+  background: white;
+  width: 90%;
+  max-width: 500px;
+  border-radius: 12px;
+  padding: 20px;
+}
+.cart-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid #eee;
+}
+.item-qty button {
+  width: 30px;
+  height: 30px;
+  border: 1px solid #ddd;
+  background: white;
+  cursor: pointer;
+}
+.confirm-order-btn {
+  width: 100%;
+  background: #28a745;
+  color: white;
+  padding: 15px;
+  border: none;
+  border-radius: 8px;
+  margin-top: 15px;
+  font-weight: bold;
+  cursor: pointer;
+}
+.add-to-cart-btn {
+  background: #ffc107;
+  border: none;
+  padding: 12px 20px;
+  border-radius: 6px;
+  font-weight: bold;
+  cursor: pointer;
+  width: 100%;
+}
+.status-box {
+  padding: 40px 20px;
+  text-align: center;
+  font-size: 1.2rem;
+}
+.status-box.pending {
+  color: #f39c12;
+}
+.status-box.confirmed {
+  color: #27ae60;
+  font-weight: bold;
+}
+.status-box.cancelled {
+  color: #e74c3c;
+}
+
+.loader {
+  border: 4px solid #f3f3f3;
+  border-top: 4px solid #f39c12;
+  border-radius: 50%;
+  width: 30px;
+  height: 30px;
+  animation: spin 1s linear infinite;
+  margin: 0 auto 15px;
+}
+
+@keyframes spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+/* การตกแต่ง Modal */
+.cart-modal {
+  background: white;
+  width: 90%;
+  max-width: 450px;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+}
+
+.cart-header {
+  padding: 15px 20px;
+  background: #1a1a1a;
+  color: white;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.cart-item-card {
+  display: flex;
+  justify-content: space-between;
+  padding: 15px 20px;
+  border-bottom: 1px solid #eee;
+  transition: background 0.2s;
+}
+
+.cart-item-card:hover {
+  background: #f9f9f9;
+}
+
+.item-name {
+  display: block;
+  font-weight: bold;
+  color: #333;
+}
+
+.item-meta {
+  font-size: 0.85em;
+  color: #888;
+}
+
+.item-subtotal {
+  font-weight: bold;
+  color: #2c3e50;
+  margin-right: 15px;
+}
+
+.btn-remove-item {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 5px;
+  filter: grayscale(1);
+  transition: 0.2s;
+}
+
+.btn-remove-item:hover {
+  filter: grayscale(0);
+  transform: scale(1.2);
+}
+
+.cart-footer {
+  padding: 20px;
+  background: #f8f9fa;
+}
+
+.total-section {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 15px;
+  font-size: 1.1em;
+  font-weight: bold;
+}
+
+.total-amount {
+  color: #e67e22;
+  font-size: 1.3em;
+}
+
+.btn-submit-order {
+  width: 100%;
+  padding: 12px;
+  background: #28a745;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.btn-submit-order:disabled {
+  background: #ccc;
+}
+
+.edit-cat-badge {
+  position: absolute;
+  top: 5px;
+  right: 35px; /* เว้นระยะจากปุ่มลบเล็กน้อย */
+  background: #ffc107;
+  color: white;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  cursor: pointer;
+  z-index: 10;
+  transition: transform 0.2s;
+}
+
+.edit-cat-badge:hover {
+  transform: scale(1.2);
+  background: #e0a800;
+}
+
+/* ปรับตำแหน่งปุ่มลบเดิม (ถ้าจำเป็น) */
+.delete-cat-badge {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  background: #dc3545;
+  /* ... (style เดิมของคุณ) ... */
 }
 </style>

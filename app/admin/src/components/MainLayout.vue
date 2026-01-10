@@ -145,6 +145,30 @@
               </div>
             </transition>
           </div>
+          <!-- คำขอ -->
+           <div class="nav-group">
+            <button class="nav-item nav-parent" @click="toggleRequest">
+              <span class="icon svg-icon" v-html="icons.ecommerce"></span>
+              <span class="label" v-if="!isCollapsed">Request</span>
+              <span
+                class="chevron"
+                v-if="!isCollapsed"
+                :class="{ open: openRequest }"
+                >▾</span
+              >
+            </button>
+
+            <transition name="submenu">
+              <div v-if="openRequest && !isCollapsed" class="submenu">
+                <router-link
+                  to="/main/request/requestPage"
+                  class="submenu-item"
+                  active-class="is-active"
+                  >คำขอ</router-link
+                >
+              </div>
+            </transition>
+          </div>
         </nav>
       </aside>
 
@@ -184,6 +208,8 @@ export default {
       openProduct: false,
       openOrder: false,
       openStock: false,
+      openRequest: false,
+
 
       showProfileMenu: false, // <-- state ของ popup โปรไฟล์
 
@@ -265,6 +291,9 @@ export default {
     },
     toggleStock() {
       this.openStock = !this.openStock;
+    },
+    toggleRequest() {
+      this.openRequest = !this.openRequest;
     },
   },
   mounted() {
