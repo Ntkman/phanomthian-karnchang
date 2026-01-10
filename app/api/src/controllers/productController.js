@@ -15,14 +15,11 @@ exports.createProduct = async (req, res) => {
       category,
       price,
       currency,
-      tags
+      stock
     } = req.body;
-    const parsedTags = tags
-      ? tags.split(',').map(tag => tag.trim()).filter(tag => tag.length > 0)
-      : [];
-
     // แปลง Number (price, quantity, minimumQuantity)
     const parsedPrice = parseFloat(price);
+    const parsedStock = parseInt(stock) || 1;
 
     // 4. ตรวจสอบข้อมูลพื้นฐานที่จำเป็น (Validation)
     if (!productName || !category || isNaN(parsedPrice)) {
@@ -39,8 +36,8 @@ exports.createProduct = async (req, res) => {
       category,
       images: imagesData,
       price: parsedPrice,
+      stock: parsedStock,
       currency: currency || 'THB',
-      tags: parsedTags,
     });
 
     // 6. บันทึก Product ลงใน MongoDB (จะ trigger pre('save') hook เพื่อสร้าง SKU)

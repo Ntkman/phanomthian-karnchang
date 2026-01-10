@@ -88,13 +88,12 @@ const productSchema = new mongoose.Schema({
       public_id: { type: String, required: true },
     },
   ],
-  
-  tags: [ // ป้ายกำกับสินค้า
-    {
-      type: String,
-      trim: true,
-    },
-  ],
+
+  stock: {
+    type: Number,
+    default: 1,
+    min: [0, 'จำนวนสต็อกไม่สามารถติดลบได้']
+  },
 
   // --- ข้อมูลวันที่ ---
   dateAdded: { // Date_Added (วันที่เพิ่มสินค้าเข้าระบบ)

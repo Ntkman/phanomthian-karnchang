@@ -26,15 +26,6 @@ const categories = ref([
   "Other",
 ]);
 
-const availableTags = [
-  "New Arrival",
-  "Best Seller",
-  "Clearance",
-  "Discounted",
-  "High Margin",
-  "Low Stock",
-];
-
 // *** แก้ไข Model ให้ตรงกับ Mongoose Schema ***
 const product = ref({
   productName: "", // ตรงกับ Schema
@@ -44,8 +35,7 @@ const product = ref({
   images: [],
   price: 0, // ตรงกับ Schema
   currency: "THB",
-  // sku ถูก Mongoose สร้างอัตโนมัติ ไม่ต้องใส่ค่าใน Model
-  tags: ["New Arrival"],
+  stock: 1
 });
 
 const isDragging = ref(false);
@@ -72,18 +62,6 @@ function addFiles(files) {
 
 function removeImage(index) {
   product.value.images.splice(index, 1);
-}
-
-function handleTagSelection(e) {
-  const selectedTag = e.target.value;
-  if (selectedTag && !product.value.tags.includes(selectedTag)) {
-    product.value.tags.push(selectedTag);
-  }
-  e.target.value = "";
-}
-
-function removeTag(tagToRemove) {
-  product.value.tags = product.value.tags.filter((tag) => tag !== tagToRemove);
 }
 
 function nextStep() {
@@ -117,7 +95,7 @@ function resetForm() {
     images: [],
     price: 0,
     currency: "THB",
-    tags: ["New Arrival"],
+    stock: 1
   });
 }
 watch(
@@ -192,9 +170,6 @@ async function saveProduct() {
       product.value.images.forEach((file) => {
         formData.append("productImages", file);
       });
-    } else if (key === "tags") {
-      // Tags ต้องแปลงเป็น JSON string ก่อนส่ง
-      formData.append(key, product.value[key].join(","));
     } else {
       // ส่งฟิลด์ที่เหลือทั้งหมดด้วยชื่อที่ถูกต้อง (productName, productBrand, ฯลฯ)
       formData.append(key, product.value[key]);
@@ -342,7 +317,7 @@ async function saveProduct() {
     </div>
 
     <div class="card" v-if="currentStep === 3">
-      <h2>Pricing & Tags</h2>
+      <h2>Pricing</h2>
       <div class="pricing-fields-list">
         <div class="price-sku-row-v2">
           <div class="price-field-item">
@@ -375,31 +350,6 @@ async function saveProduct() {
               value="Auto-Generated"
               disabled
             />
-          </div>
-        </div>
-        <div class="tags-field-item">
-          <label>Tags</label>
-          <div class="tag-container">
-            <div
-              v-for="tag in product.tags"
-              :key="tag"
-              class="tag-chip custom-tag"
-            >
-              {{ tag }}
-              <button class="tag-close-btn" @click="removeTag(tag)">x</button>
-            </div>
-            <select class="tag-dropdown" @change="handleTagSelection">
-              <option value="" disabled selected hidden>Add tags...</option>
-              <option
-                v-for="tag in availableTags.filter(
-                  (t) => !product.tags.includes(t)
-                )"
-                :key="tag"
-                :value="tag"
-              >
-                {{ tag }}
-              </option>
-            </select>
           </div>
         </div>
       </div>

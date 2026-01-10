@@ -46,14 +46,6 @@ export default {
         maxPrice: 10000000,
         selectedBrands: [],
       },
-      availableTags: [
-        "New Arrival",
-        "Best Seller",
-        "Clearance",
-        "Discounted",
-        "High Margin",
-        "Low Stock",
-      ],
     };
   },
 
@@ -473,22 +465,6 @@ export default {
         this.isLoading = false;
       }
     },
-    handleEditTagSelection(e) {
-      const selectedTag = e.target.value;
-      if (!this.editFormData.tags) {
-        this.editFormData.tags = [];
-      }
-      if (selectedTag && !this.editFormData.tags.includes(selectedTag)) {
-        this.editFormData.tags.push(selectedTag);
-      }
-      e.target.value = ""; // reset dropdown
-    },
-
-    removeEditTag(tagToRemove) {
-      this.editFormData.tags = this.editFormData.tags.filter(
-        (tag) => tag !== tagToRemove
-      );
-    },
   },
   mounted() {
     this.fetchCategories();
@@ -645,6 +621,12 @@ export default {
                   <span>SKU: {{ product.sku || "N/A" }}</span>
                 </div>
                 <h4 class="product-name">{{ product.productName }}</h4>
+                <div
+                  class="product-stock"
+                  :class="{ 'low-stock': product.stock <= 5 }"
+                >
+                  คงเหลือ: {{ product.stock ?? 0 }} ชิ้น
+                </div>
                 <div class="product-price">
                   {{ formatPrice(product.price) }}
                 </div>
@@ -694,6 +676,16 @@ export default {
                 </div>
               </div>
               <div class="form-group">
+                <label>จำนวนคงเหลือ (Stock)</label>
+                <input
+                  v-model.number="editFormData.stock"
+                  type="number"
+                  min="0"
+                  required
+                  class="form-control"
+                />
+              </div>
+              <div class="form-group">
                 <label>ยี่ห้อ (Brand)</label>
                 <select
                   v-model="editFormData.productBrand"
@@ -718,77 +710,6 @@ export default {
                     {{ cat.name }}
                   </option>
                 </select>
-              </div>
-              <div class="form-group">
-                <label>แท็ก (Tags)</label>
-                <div
-                  class="tag-container"
-                  style="
-                    display: flex;
-                    flex-wrap: wrap;
-                    gap: 8px;
-                    border: 1px solid #ccc;
-                    padding: 10px;
-                    border-radius: 8px;
-                    min-height: 45px;
-                    background: white;
-                  "
-                >
-                  <div
-                    v-for="tag in editFormData.tags"
-                    :key="tag"
-                    class="tag-chip"
-                    style="
-                      color: #000;
-                      background: #e0e0e0;
-                      padding: 4px 10px;
-                      border-radius: 16px;
-                      display: flex;
-                      align-items: center;
-                      gap: 5px;
-                      font-size: 14px;
-                    "
-                  >
-                    {{ tag }}
-                    <button
-                      type="button"
-                      @click="removeEditTag(tag)"
-                      style="
-                        border: none;
-                        background: none;
-                        cursor: pointer;
-                        font-weight: bold;
-                        color: #666;
-                      "
-                    >
-                      ×
-                    </button>
-                  </div>
-
-                  <select
-                    @change="handleEditTagSelection"
-                    class="tag-dropdown"
-                    style="
-                      border: none;
-                      outline: none;
-                      flex-grow: 1;
-                      min-width: 120px;
-                    "
-                  >
-                    <option value="" disabled selected hidden>
-                      Add tags...
-                    </option>
-                    <option
-                      v-for="tag in availableTags.filter(
-                        (t) => !editFormData.tags?.includes(t)
-                      )"
-                      :key="tag"
-                      :value="tag"
-                    >
-                      {{ tag }}
-                    </option>
-                  </select>
-                </div>
               </div>
             </div>
 
@@ -894,13 +815,13 @@ export default {
                 <li>ยี่ห้อ : {{ selectedProduct.productBrand || "N/A" }}</li>
                 <li>หมวดหมู่ : {{ selectedProduct.category }}</li>
                 <li>SKU : {{ selectedProduct.sku || "N/A" }}</li>
-                <li>
-                  แท็ก :
-                  {{
-                    selectedProduct.tags && selectedProduct.tags.length > 0
-                      ? selectedProduct.tags.join(", ")
-                      : "-"
-                  }}
+                <li
+                  :style="{
+                    color: selectedProduct.stock <= 5 ? 'red' : 'inherit',
+                    fontWeight: 'bold',
+                  }"
+                >
+                  จำนวนคงเหลือ : {{ selectedProduct.stock ?? 0 }} ชิ้น
                 </li>
               </ul>
             </div>
@@ -1112,7 +1033,7 @@ export default {
 
 /* หากต้องการให้ข้อความข้างๆ Checkbox เด่นขึ้น */
 .checkmark-text {
-  color: #000000; 
+  color: #000000;
 }
 
 /* เพิ่มเติม: ปรับแต่งให้ปุ่มลบยี่ห้อ (ถังขยะ) ดูสะอาดตาขึ้น */
