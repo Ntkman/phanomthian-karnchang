@@ -15,6 +15,7 @@ import StockIn from './views/Stock/StockIn.vue';
 import StockHistory from './views/Stock/StockHistory.vue';
 import StockOut from './views/Stock/StockOut.vue';
 import StockAdjustment from './views/Stock/StockAdjustment.vue';
+import Request from './views/Request/RequestPage.vue';
 
 const routes = [
     {
@@ -157,6 +158,20 @@ const routes = [
                             breadcrumb: ['stock', 'Stock-Adjustment']
                         }
                     },
+                ]
+            },
+            {
+                path: 'request',
+                children: [
+                    {
+                        path: 'requestPage',
+                        name: 'requestPage',
+                        component: Request,
+                        meta: {
+                            title: 'requestPage',
+                            breadcrumb: ['request', 'Request']
+                        }
+                    }
                 ]
             }
         ]

@@ -20,10 +20,20 @@ router.get(
     productController.getAllProducts
 );
 
+router.get(
+    '/:id', 
+    productController.getProductById
+);
+
 router.post(
   '/', 
   upload.array('productImages', 10), 
   productController.createProduct
+);
+
+router.put(
+    '/:id', 
+    productController.updateProduct
 );
 
 router.delete(
