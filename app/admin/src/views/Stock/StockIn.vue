@@ -8,16 +8,17 @@
       <div class="form-grid">
         <div class="form-group">
           <label>สินค้า</label>
-          <select>
-            <option>ผ้าเบรกหน้า</option>
-            <option>น้ำมันเครื่อง</option>
-            <option>แบตเตอรี่</option>
+          <select v-model="form.productId">
+            <option disabled value="">-- เลือกสินค้า --</option>
+            <option v-for="p in products" :key="p._id" :value="p._id">
+              {{ p.productName }} ({{ p.sku }})
+            </option>
           </select>
         </div>
 
         <div class="form-group">
           <label>จำนวนที่รับเข้า</label>
-          <input type="number" placeholder="เช่น 50" />
+          <input type="number" v-model="form.quantity" />
         </div>
 
         <div class="form-group">
@@ -27,18 +28,18 @@
 
         <div class="form-group">
           <label>วันที่รับเข้า</label>
-          <input type="date" />
+          <input type="date" v-model="form.date" />
         </div>
 
         <div class="form-group full">
           <label>หมายเหตุ</label>
-          <textarea rows="3" placeholder="เช่น รับจากร้าน A / ใบสั่งซื้อเลขที่..."></textarea>
+          <textarea v-model="form.remark"></textarea>
         </div>
       </div>
 
       <div class="form-actions">
         <button class="btn-secondary">ยกเลิก</button>
-        <button class="btn-primary">บันทึกรับสินค้า</button>
+        <button class="btn-primary" @click="submitStockIn">บันทึกรับสินค้า</button>
       </div>
     </div>
 
@@ -57,12 +58,12 @@
           </tr>
         </thead>
         <tbody>
-          <tr>
-            <td>ผ้าเบรกหน้า</td>
-            <td>50</td>
+          <tr v-for="t in transactions" :key="t._id">
+            <td>{{ t.product.productName }}</td>
+            <td>{{ t.quantity }}</td>
             <td>ชิ้น</td>
-            <td>2025-01-10</td>
-            <td>รับจาก Supplier A</td>
+            <td>{{ new Date(t.createdAt).toLocaleDateString() }}</td>
+            <td>{{ t.remark }}</td>
           </tr>
         </tbody>
       </table>
@@ -73,9 +74,75 @@
 
 
 <script>
-export default {
+import api from "@/services/api";
 
-}
+export default {
+  data() {
+    return {
+      products: [],
+      transactions: [],
+
+      form: {
+        productId: "",
+        quantity: "",
+        date: new Date().toISOString().slice(0, 10),
+        remark: "",
+      },
+    };
+  },
+
+  mounted() {
+    this.fetchProducts();
+    this.fetchTransactions();
+  },
+
+  methods: {
+    async fetchProducts() {
+      try {
+        const res = await api.get("/products");
+        this.products = res.data;
+      } catch (err) {
+        console.error("โหลดสินค้าไม่สำเร็จ", err);
+      }
+    },
+
+    async fetchTransactions() {
+      try {
+        const res = await api.get("/stocks/transactions?type=IN");
+        this.transactions = res.data;
+      } catch (err) {
+        console.error("โหลด transaction ไม่สำเร็จ", err);
+      }
+    },
+
+    async submitStockIn() {
+      if (!this.form.productId || !this.form.quantity) {
+        alert("กรุณากรอกข้อมูลให้ครบ");
+        return;
+      }
+
+      try {
+        await api.post("/stocks/in", {
+          productId: this.form.productId,
+          quantity: Number(this.form.quantity),
+          remark: this.form.remark,
+        });
+
+        alert("บันทึกรับสินค้าเรียบร้อย");
+
+        // reset บางช่อง
+        this.form.quantity = "";
+        this.form.remark = "";
+
+        // โหลดรายการใหม่
+        this.fetchTransactions();
+      } catch (err) {
+        console.error("บันทึกไม่สำเร็จ", err);
+        alert("เกิดข้อผิดพลาดในการบันทึก");
+      }
+    },
+  },
+};
 </script>
 
 <style scoped>
@@ -130,6 +197,11 @@ textarea {
   color: #fff;
   font-size: 13px;
   outline: none;
+}
+
+select option {
+  background: #111827; /* dark */
+  color: #e5e7eb;
 }
 
 input:disabled {

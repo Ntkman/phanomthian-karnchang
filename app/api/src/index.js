@@ -8,6 +8,7 @@ const path = require('path');
 const employeeRoutes = require('./routes/employeeRoutes');
 const authRoutes = require('./routes/authRoutes');
 const productRoutes = require('./routes/productRoutes');
+const stockRoutes = require('./routes/stockRoutes');
 
 const app = express();
 
@@ -22,6 +23,7 @@ app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 app.use('/api/auth', authRoutes);
 app.use('/api/employees', employeeRoutes);
 app.use('/api/products', productRoutes);
+app.use('/api/stocks', stockRoutes);
 
 /* ================= CONFIG ================= */
 const PORT = process.env.PORT || 5000;

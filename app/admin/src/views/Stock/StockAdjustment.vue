@@ -8,31 +8,32 @@
       <div class="form-grid">
         <div class="form-group">
           <label>สินค้า</label>
-          <select>
-            <option>ผ้าเบรกหน้า</option>
-            <option>น้ำมันเครื่อง</option>
-            <option>แบตเตอรี่</option>
+          <select v-model="form.productId">
+            <option disabled value="">-- เลือกสินค้า --</option>
+            <option v-for="p in products" :key="p._id" :value="p._id">
+              {{ p.productName }} ({{ p.sku }})
+            </option>
           </select>
         </div>
 
         <div class="form-group">
           <label>จำนวนในระบบ</label>
-          <input type="number" value="50" disabled />
+          <input type="number" :value="currentStock" disabled />
         </div>
 
         <div class="form-group">
           <label>จำนวนจริง</label>
-          <input type="number" placeholder="เช่น 48" />
+          <input type="number" v-model="form.actualQty" />
         </div>
 
         <div class="form-group">
           <label>ผลต่าง (ตัวอย่าง)</label>
-          <input type="number" value="-2" disabled />
+          <input type="number" :value="diff" disabled />
         </div>
 
         <div class="form-group">
           <label>เหตุผลในการปรับ</label>
-          <select>
+          <select v-model="form.reason">
             <option>ตรวจนับสต๊อก</option>
             <option>สินค้าชำรุด</option>
             <option>สูญหาย</option>
@@ -42,16 +43,15 @@
 
         <div class="form-group full">
           <label>หมายเหตุ</label>
-          <textarea
-            rows="3"
-            placeholder="เช่น ตรวจนับประจำเดือน พบสินค้าขาด 2 ชิ้น"
-          ></textarea>
+          <textarea v-model="form.remark"></textarea>
         </div>
       </div>
 
       <div class="form-actions">
         <button class="btn-secondary">ยกเลิก</button>
-        <button class="btn-warning">บันทึกการปรับสต๊อก</button>
+        <button class="btn-warning" @click="submitAdjustment">
+          บันทึกการปรับสต๊อก
+        </button>
       </div>
     </div>
 
@@ -72,14 +72,16 @@
           </tr>
         </thead>
         <tbody>
-          <tr>
-            <td>ผ้าเบรกหน้า</td>
-            <td>50</td>
-            <td>48</td>
-            <td class="negative">-2</td>
-            <td>ตรวจนับสต๊อก</td>
-            <td>2025-01-12</td>
-            <td>Admin</td>
+          <tr v-for="t in transactions" :key="t._id">
+            <td>{{ t.product?.productName }}</td>
+            <td>{{ t.beforeQty }}</td>
+            <td>{{ t.afterQty }}</td>
+            <td :class="{ negative: t.afterQty - t.beforeQty < 0 }">
+              {{ t.afterQty - t.beforeQty }}
+            </td>
+            <td>{{ t.remark?.split("]")[0].replace("[", "") }}</td>
+            <td>{{ new Date(t.createdAt).toLocaleDateString() }}</td>
+            <td>{{ t.performedBy?.employeeName || "-" }}</td>
           </tr>
         </tbody>
       </table>
@@ -90,9 +92,104 @@
 
 
 <script>
-export default {
+import api from "@/services/api";
 
-}
+export default {
+  data() {
+    return {
+      products: [],
+      transactions: [],
+      currentStock: 0,
+      diff: 0,
+
+      form: {
+        productId: "",
+        actualQty: "",
+        reason: "ตรวจนับสต๊อก",
+        remark: "",
+      },
+    };
+  },
+
+  mounted() {
+    this.fetchProducts();
+    this.fetchTransactions();
+  },
+
+  watch: {
+    "form.productId"(newVal) {
+      if (newVal) {
+        this.fetchStock(newVal);
+      } else {
+        this.currentStock = 0;
+      }
+    },
+
+    "form.actualQty"(val) {
+      if (val === "" || isNaN(val)) {
+        this.diff = 0;
+      } else {
+        this.diff = Number(val) - this.currentStock;
+      }
+    },
+  },
+
+  methods: {
+    async fetchProducts() {
+      try {
+        const res = await api.get("/products");
+        this.products = res.data;
+      } catch (err) {
+        console.error("โหลดสินค้าไม่สำเร็จ", err);
+      }
+    },
+
+    async fetchStock(productId) {
+      try {
+        const res = await api.get(`/stocks/${productId}`);
+        this.currentStock = res.data.quantity || 0;
+      } catch {
+        this.currentStock = 0;
+      }
+    },
+
+    async fetchTransactions() {
+      try {
+        const res = await api.get("/stocks/transactions?type=ADJUST");
+        this.transactions = res.data;
+      } catch (err) {
+        console.error("โหลด history ไม่สำเร็จ", err);
+      }
+    },
+
+    async submitAdjustment() {
+      if (!this.form.productId || this.form.actualQty === "") {
+        alert("กรุณากรอกข้อมูลให้ครบ");
+        return;
+      }
+
+      try {
+        await api.post("/stocks/adjust", {
+          productId: this.form.productId,
+          actualQty: Number(this.form.actualQty),
+          remark: `[${this.form.reason}] ${this.form.remark}`,
+        });
+
+        alert("ปรับสต๊อกเรียบร้อย");
+
+        this.form.actualQty = "";
+        this.form.remark = "";
+        this.diff = 0;
+
+        await this.fetchStock(this.form.productId);
+        this.fetchTransactions();
+      } catch (err) {
+        console.error(err);
+        alert("เกิดข้อผิดพลาด");
+      }
+    },
+  },
+};
 </script>
 
 <style scoped>
@@ -147,6 +244,11 @@ textarea {
   color: #fff;
   font-size: 13px;
   outline: none;
+}
+
+select option {
+  background: #111827; /* dark */
+  color: #e5e7eb;
 }
 
 input:disabled {

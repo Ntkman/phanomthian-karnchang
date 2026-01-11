@@ -8,31 +8,32 @@
       <div class="form-grid">
         <div class="form-group">
           <label>สินค้า</label>
-          <select>
-            <option>ผ้าเบรกหน้า</option>
-            <option>น้ำมันเครื่อง</option>
-            <option>แบตเตอรี่</option>
+          <select v-model="form.productId">
+            <option disabled value="">-- เลือกสินค้า --</option>
+            <option v-for="p in products" :key="p._id" :value="p._id">
+              {{ p.productName }} ({{ p.sku }})
+            </option>
           </select>
         </div>
 
         <div class="form-group">
           <label>จำนวนที่เบิก</label>
-          <input type="number" placeholder="เช่น 2" />
+          <input type="number" v-model="form.quantity" />
         </div>
 
         <div class="form-group">
           <label>คงเหลือ (ตัวอย่าง)</label>
-          <input type="number" value="48" disabled />
+          <input type="number" :value="currentStock" disabled />
         </div>
 
         <div class="form-group">
           <label>วันที่เบิก</label>
-          <input type="date" />
+          <input type="date" v-model="form.date" />
         </div>
 
         <div class="form-group">
           <label>ประเภทการเบิก</label>
-          <select>
+          <select v-model="form.type">
             <option>ใช้งานซ่อม</option>
             <option>ขายหน้าร้าน</option>
             <option>เบิกภายใน</option>
@@ -41,16 +42,13 @@
 
         <div class="form-group full">
           <label>หมายเหตุ</label>
-          <textarea
-            rows="3"
-            placeholder="เช่น งานซ่อมรถทะเบียน กข-1234 / ใบงานเลขที่..."
-          ></textarea>
+          <textarea v-model="form.remark"></textarea>
         </div>
       </div>
 
       <div class="form-actions">
         <button class="btn-secondary">ยกเลิก</button>
-        <button class="btn-danger">บันทึกเบิกสินค้า</button>
+        <button class="btn-danger" @click="submitStockOut">บันทึกเบิกสินค้า</button>
       </div>
     </div>
 
@@ -70,13 +68,13 @@
           </tr>
         </thead>
         <tbody>
-          <tr>
-            <td>ผ้าเบรกหน้า</td>
-            <td class="danger">-2</td>
-            <td>48</td>
-            <td>ใช้งานซ่อม</td>
-            <td>2025-01-10</td>
-            <td>ซ่อมรถ กข-1234</td>
+          <tr v-for="t in transactions" :key="t._id">
+            <td>{{ t.product?.productName }}</td>
+            <td class="danger">-{{ t.quantity }}</td>
+            <td>{{ t.afterQty }}</td>
+            <td>{{ t.remark?.split("]")[0].replace("[", "") }}</td>
+            <td>{{ new Date(t.createdAt).toLocaleDateString() }}</td>
+            <td>{{ t.remark }}</td>
           </tr>
         </tbody>
       </table>
@@ -86,9 +84,100 @@
 </template>
 
 <script>
-export default {
+import api from "@/services/api";
 
-}
+export default {
+  data() {
+    return {
+      products: [],
+      transactions: [],
+      currentStock: 0,
+
+      form: {
+        productId: "",
+        quantity: "",
+        date: new Date().toISOString().slice(0, 10),
+        type: "ใช้งานซ่อม",
+        remark: "",
+      },
+    };
+  },
+
+  mounted() {
+    this.fetchProducts();
+    this.fetchTransactions();
+  },
+
+  watch: {
+    "form.productId"(newVal) {
+      if (newVal) {
+        this.fetchStock(newVal);
+      } else {
+        this.currentStock = 0;
+      }
+    },
+  },
+
+  methods: {
+    async fetchProducts() {
+      try {
+        const res = await api.get("/products");
+        this.products = res.data;
+      } catch (err) {
+        console.error("โหลดสินค้าไม่สำเร็จ", err);
+      }
+    },
+
+    async fetchStock(productId) {
+      try {
+        const res = await api.get(`/stocks/${productId}`);
+        this.currentStock = res.data.quantity || 0;
+      } catch (err) {
+        this.currentStock = 0;
+      }
+    },
+
+    async fetchTransactions() {
+      try {
+        const res = await api.get("/stocks/transactions?type=OUT");
+        this.transactions = res.data;
+      } catch (err) {
+        console.error("โหลดประวัติไม่สำเร็จ", err);
+      }
+    },
+
+    async submitStockOut() {
+      if (!this.form.productId || !this.form.quantity) {
+        alert("กรุณากรอกข้อมูลให้ครบ");
+        return;
+      }
+
+      if (Number(this.form.quantity) > this.currentStock) {
+        alert("จำนวนที่เบิกมากกว่าสินค้าคงเหลือ");
+        return;
+      }
+
+      try {
+        await api.post("/stocks/out", {
+          productId: this.form.productId,
+          quantity: Number(this.form.quantity),
+          remark: `[${this.form.type}] ${this.form.remark}`,
+        });
+
+        alert("บันทึกการเบิกสำเร็จ");
+
+        this.form.quantity = "";
+        this.form.remark = "";
+
+        await this.fetchStock(this.form.productId);
+        this.fetchTransactions();
+      } catch (err) {
+        console.error(err);
+        alert("เกิดข้อผิดพลาด");
+      }
+    },
+  },
+};
 </script>
 
 <style scoped>
@@ -143,6 +232,11 @@ textarea {
   color: #fff;
   font-size: 13px;
   outline: none;
+}
+
+select option {
+  background: #111827; /* dark */
+  color: #e5e7eb;
 }
 
 input:disabled {

@@ -4,24 +4,24 @@
     <!-- Filters -->
     <div class="filter-card">
       <div class="filters">
-        <select>
-          <option>ทั้งหมด</option>
-          <option>รับเข้า</option>
-          <option>เบิกออก</option>
-          <option>ปรับสต๊อก</option>
+        <select v-model="filters.type">
+          <option value="ALL">ทั้งหมด</option>
+          <option value="IN">รับเข้า</option>
+          <option value="OUT">เบิกออก</option>
+          <option value="ADJUST">ปรับสต๊อก</option>
         </select>
 
-        <select>
-          <option>สินค้าทั้งหมด</option>
-          <option>ผ้าเบรกหน้า</option>
-          <option>น้ำมันเครื่อง</option>
-          <option>แบตเตอรี่</option>
+        <select v-model="filters.productId">
+          <option value="ALL">สินค้าทั้งหมด</option>
+          <option v-for="p in products" :key="p._id" :value="p._id">
+            {{ p.productName }}
+          </option>
         </select>
 
-        <input type="date" />
-        <input type="date" />
+        <input type="date" v-model="filters.startDate" />
+        <input type="date" v-model="filters.endDate" />
 
-        <button class="btn-filter">ค้นหา</button>
+        <button class="btn-filter" @click="fetchTransactions">ค้นหา</button>
       </div>
     </div>
 
@@ -41,37 +41,26 @@
           </tr>
         </thead>
         <tbody>
-          <tr>
-            <td>2025-01-15</td>
-            <td><span class="badge in">IN</span></td>
-            <td>ผ้าเบรกหน้า</td>
-            <td>40</td>
-            <td class="positive">+10</td>
-            <td>50</td>
-            <td>Admin</td>
-            <td>รับของจาก Supplier</td>
-          </tr>
+          <tr v-for="t in transactions" :key="t._id">
+            <td>{{ formatDate(t.createdAt) }}</td>
 
-          <tr>
-            <td>2025-01-16</td>
-            <td><span class="badge out">OUT</span></td>
-            <td>ผ้าเบรกหน้า</td>
-            <td>50</td>
-            <td class="negative">-3</td>
-            <td>47</td>
-            <td>Employee</td>
-            <td>ซ่อมรถลูกค้า</td>
-          </tr>
+            <td>
+              <span class="badge" :class="changeClass(t.type)">
+                {{ t.type }}
+              </span>
+            </td>
 
-          <tr>
-            <td>2025-01-17</td>
-            <td><span class="badge adjust">ADJUST</span></td>
-            <td>ผ้าเบรกหน้า</td>
-            <td>47</td>
-            <td class="negative">-2</td>
-            <td>45</td>
-            <td>Owner</td>
-            <td>ตรวจนับสต๊อก</td>
+            <td>{{ t.product?.productName }}</td>
+            <td>{{ t.beforeQty }}</td>
+
+            <td :class="changeAmountClass(t.beforeQty, t.afterQty)">
+              {{ t.afterQty - t.beforeQty > 0 ? "+" : "" }}
+              {{ t.afterQty - t.beforeQty }}
+            </td>
+
+            <td>{{ t.afterQty }}</td>
+            <td>{{ t.performedBy?.employeeName || "-" }}</td>
+            <td>{{ t.remark }}</td>
           </tr>
         </tbody>
       </table>
@@ -81,9 +70,85 @@
 </template>
 
 <script>
-export default {
+import api from "@/services/api";
 
-}
+export default {
+  data() {
+    return {
+      transactions: [],
+      products: [],
+
+      filters: {
+        type: "ALL",
+        productId: "ALL",
+        startDate: "",
+        endDate: "",
+      },
+    };
+  },
+
+  mounted() {
+    this.fetchProducts();
+    this.fetchTransactions();
+  },
+
+  methods: {
+    async fetchProducts() {
+      try {
+        const res = await api.get("/products");
+        this.products = res.data;
+      } catch (err) {
+        console.error("โหลดสินค้าไม่สำเร็จ", err);
+      }
+    },
+
+    async fetchTransactions() {
+      try {
+        const params = {};
+
+        if (this.filters.type !== "ALL") {
+          params.type = this.filters.type;
+        }
+
+        if (this.filters.productId !== "ALL") {
+          params.productId = this.filters.productId;
+        }
+
+        if (this.filters.startDate) {
+          params.startDate = this.filters.startDate;
+        }
+
+        if (this.filters.endDate) {
+          params.endDate = this.filters.endDate;
+        }
+
+        const res = await api.get("/stocks/transactions", { params });
+        this.transactions = res.data;
+      } catch (err) {
+        console.error("โหลดประวัติไม่สำเร็จ", err);
+      }
+    },
+
+    formatDate(date) {
+      return new Date(date).toLocaleDateString();
+    },
+
+    changeClass(type) {
+      return {
+        in: type === "IN",
+        out: type === "OUT",
+        adjust: type === "ADJUST",
+      };
+    },
+
+    changeAmountClass(before, after) {
+      return {
+        positive: after - before > 0,
+        negative: after - before < 0,
+      };
+    },
+  },
+};
 </script>
 
 <style scoped>
@@ -116,6 +181,11 @@ input[type="date"] {
   color: #ffffff;
   font-size: 13px;
   outline: none;
+}
+
+select option {
+  background: #111827; /* dark */
+  color: #e5e7eb;
 }
 
 .btn-filter {
