@@ -2,7 +2,18 @@ const express = require('express');
 const router = express.Router();
 const Order = require('../models/Order');
 const { Product } = require('../models/product.model');
-
+// ตัวอย่างในส่วนที่ดึงข้อมูล Order ทั้งหมด
+const getOrders = async (req, res) => {
+  try {
+    const orders = await Order.find({ status: 'pending' })
+      .populate('employeeId', 'employeeName') // ดึงเฉพาะชื่อพนักงานออกมา
+      .sort({ createdAt: -1 });
+    
+    res.status(200).json(orders);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
 // 1. POST: สร้างคำสั่งซื้อใหม่ (เรียกจากหน้า ProductPage)
 router.post('/', async (req, res) => {
   try {

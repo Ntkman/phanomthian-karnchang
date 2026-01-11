@@ -8,7 +8,12 @@
 
     <div v-for="order in orders" :key="order._id" class="order-request-card">
       <div class="order-header">
-        <span class="order-id">ID: {{ order._id }}</span>
+        <div>
+          <span class="order-id">ID: {{ order._id }}</span>
+          <div class="employee-name">
+            👤 ผู้ส่งคำขอ: <strong>{{ order.employeeId?.employeeName || 'ไม่ระบุชื่อ' }}</strong>
+          </div>
+        </div>
         <span class="order-date">{{ formatDate(order.createdAt) }}</span>
       </div>
 
@@ -79,6 +84,66 @@ export default {
 }
 </script>
 
-<style>
+<style scoped>
+.order-request-card {
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  padding: 15px;
+  margin-bottom: 15px;
+  background-color: #fff;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+}
 
+.order-header {
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 1px solid #eee;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+}
+
+.employee-name {
+  color: #2c3e50;
+  font-size: 0.95rem;
+  margin-top: 5px;
+}
+
+.item-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.9rem;
+  padding: 4px 0;
+}
+
+.total-price {
+  font-weight: bold;
+  font-size: 1.1rem;
+  color: #e67e22;
+  text-align: right;
+  margin: 10px 0;
+}
+
+.action-buttons {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+.btn-confirm {
+  background-color: #2ecc71;
+  color: white;
+  border: none;
+  padding: 8px 15px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.btn-reject {
+  background-color: #e74c3c;
+  color: white;
+  border: none;
+  padding: 8px 15px;
+  border-radius: 5px;
+  cursor: pointer;
+}
 </style>

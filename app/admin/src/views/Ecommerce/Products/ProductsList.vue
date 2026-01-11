@@ -1,6 +1,6 @@
 <script>
 import axios from "axios"; // นำเข้า axios
-
+console.log("Current User Data:", localStorage.getItem("user"));
 const icons = {
   battery:
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="10" width="18" height="10" rx="2" ry="2"></rect><line x1="12" y1="21" x2="12" y2="24"></line><line x1="8" y1="7" x2="8" y2="10"></line><line x1="16" y1="7" x2="16" y2="10"></line></svg>',
@@ -497,40 +497,64 @@ export default {
       alert("เพิ่มสินค้าลงตะกร้าแล้ว");
     },
 
-    // 2. ฟังก์ชันส่งคำขอสั่งซื้อ (หัวใจหลักที่ทำให้ไปขึ้นหน้า Request)
     async submitOrder() {
-      if (this.cart.length === 0) return;
+  if (this.cart.length === 0) return;
 
-      this.isSubmitting = true;
-      this.orderStatus = "submitting"; // กำลังส่งข้อมูลไปยัง Server
+  // 1. ดึงข้อมูล User จาก localStorage ที่เก็บไว้ตอน Login
+  // Note: ในหน้า Login คุณเก็บไว้ในชื่อ "user"
+  const userJson = localStorage.getItem("user");
+  const userData = userJson ? JSON.parse(userJson) : null;
 
-      try {
-        const orderPayload = {
-          items: this.cart,
-          totalAmount: this.cartTotal,
-          status: "pending",
-          createdAt: new Date(),
-        };
+  // 2. ตรวจสอบว่ามีข้อมูล user และมี id หรือไม่
+  if (!userData || !userData.id) {
+    alert("กรุณาเข้าสู่ระบบก่อนสั่งซื้อ");
+    // ถ้าไม่มีข้อมูล อาจจะเปลี่ยนหน้าไปที่ login เลยก็ได้
+    // this.$router.push('/login'); 
+    return;
+  }
 
-        const response = await axios.post(
-          `${SERVER_BASE_URL}/api/orders`,
-          orderPayload
-        );
+  this.isSubmitting = true;
+  this.orderStatus = "submitting";
 
-        // บันทึก ID ที่ได้จาก Backend และตั้งสถานะเป็นรอยืนยัน
-        this.currentOrderId = response.data._id;
-        this.orderStatus = "pending";
+  try {
+    // 3. สร้างข้อมูลที่จะส่งไปยัง Backend
+    const orderPayload = {
+      employeeId: userData.id, // ส่ง ID พนักงานที่ได้จาก localStorage
+      items: this.cart,
+      totalAmount: this.cartTotal,
+      status: "pending",
+      createdAt: new Date(),
+    };
 
-        // เริ่มระบบตรวจสอบสถานะ (Polling) เพื่อดูว่าเจ้าของร้านกดยัง
-        this.startPollingStatus();
-      } catch (error) {
-        console.error("Order Error:", error);
-        alert("ไม่สามารถส่งคำสั่งซื้อได้");
-        this.orderStatus = null;
-      } finally {
-        this.isSubmitting = false;
+    // 4. ส่งข้อมูลไปยัง API
+    // หมายเหตุ: หาก Backend ของคุณมีการตรวจสอบ Token (Auth Middleware) 
+    // คุณต้องส่ง Token ไปใน Header ด้วย
+    const token = localStorage.getItem("token");
+    
+    const response = await axios.post(
+      `${SERVER_BASE_URL}/api/orders`,
+      orderPayload,
+      {
+        headers: {
+          Authorization: `Bearer ${token}` // ส่ง Token เพื่อยืนยันตัวตน
+        }
       }
-    },
+    );
+
+    this.currentOrderId = response.data._id;
+    this.orderStatus = "pending";
+
+    // เริ่มระบบตรวจสอบสถานะ (Polling)
+    this.startPollingStatus();
+    
+  } catch (error) {
+    console.error("Order Error:", error.response?.data || error);
+    alert(error.response?.data?.message || "ไม่สามารถส่งคำสั่งซื้อได้");
+    this.orderStatus = null;
+  } finally {
+    this.isSubmitting = false;
+  }
+},
 async editCategory(category, event) {
   event.stopPropagation();
 
@@ -581,31 +605,34 @@ async editCategory(category, event) {
 },
     // ฟังก์ชันตรวจสอบสถานะจาก Backend ทุกๆ 3 วินาที
     startPollingStatus() {
-      const timer = setInterval(async () => {
-        if (!this.currentOrderId || !this.showCartModal) {
-          clearInterval(timer);
-          return;
-        }
+  const timer = setInterval(async () => {
+    if (!this.currentOrderId || !this.showCartModal) {
+      clearInterval(timer);
+      return;
+    }
 
-        try {
-          const res = await axios.get(
-            `${SERVER_BASE_URL}/api/orders/${this.currentOrderId}`
-          );
-          const latestStatus = res.data.status;
+    try {
+      const res = await axios.get(`${SERVER_BASE_URL}/api/orders/${this.currentOrderId}`);
+      const latestStatus = res.data.status;
 
-          if (latestStatus !== "pending") {
-            this.orderStatus = latestStatus; // เปลี่ยนเป็น confirmed หรือ cancelled
-            clearInterval(timer); // หยุดเช็คเมื่อสถานะเปลี่ยนแล้ว
+      if (latestStatus !== "pending") {
+        this.orderStatus = latestStatus;
+        clearInterval(timer);
 
-            if (latestStatus === "confirmed") {
-              this.cart = []; // ล้างตะกร้าเฉพาะเมื่อยืนยันสำเร็จ
-            }
+        if (latestStatus === "confirmed") {
+          this.cart = [];
+          if (this.selectedCategory) {
+            this.fetchProductsByCategory(this.selectedCategory.name);
           }
-        } catch (err) {
-          console.error("Polling error:", err);
+          
+          alert("คำสั่งซื้อของคุณได้รับการยืนยันแล้ว! สต็อกอัปเดตแล้ว");
         }
-      }, 3000);
-    },
+      }
+    } catch (err) {
+      console.error("Polling error:", err);
+    }
+  }, 3000);
+},
     removeFromCart(index) {
       if (confirm("ต้องการลบรายการนี้ออกจากตะกร้าใช่หรือไม่?")) {
         this.cart.splice(index, 1);
@@ -765,15 +792,18 @@ async editCategory(category, event) {
               class="product-card"
               @click="selectProduct(product)"
             >
-              <div class="product-image-placeholder">
-                <img
-                  v-if="product.images && product.images.length > 0"
-                  :src="normalizeImageUrl(product.images[0].url)"
-                  :alt="product.productName"
-                  style="width: 100%; height: 100%; object-fit: cover"
-                />
-                <span v-else>[รูปภาพ: {{ product.productName }}]</span>
-              </div>
+              <div class="product-image-placeholder" :class="{ 'out-of-stock-wrapper': product.stock <= 0 }">
+  <img
+    v-if="product.images && product.images.length > 0"
+    :src="normalizeImageUrl(product.images[0].url)"
+    :alt="product.productName"
+    :class="{ 'grayscale-img': product.stock <= 0 }"
+    style="width: 100%; height: 100%; object-fit: cover"
+  />
+  <span v-else>[รูปภาพ: {{ product.productName }}]</span>
+  
+  <div v-if="product.stock <= 0" class="out-of-stock-label">หมด</div>
+</div>
               <div class="product-info">
                 <div class="product-specs">
                   <span>ยี่ห้อ: {{ product.productBrand || "No Brand" }}</span
@@ -943,16 +973,17 @@ async editCategory(category, event) {
           </div>
           <div class="main-content">
             <div class="product-image-gallery">
-              <div class="main-image">
-                <img
-                  v-if="
-                    selectedProduct.images && selectedProduct.images.length > 0
-                  "
-                  :src="normalizeImageUrl(selectedProduct.images[0].url)"
-                  :alt="selectedProduct.productName"
-                />
-                <span v-else class="image-placeholder-text">ไม่มีรูปภาพ</span>
-              </div>
+              <div class="main-image" :class="{ 'out-of-stock-wrapper': selectedProduct.stock <= 0 }">
+  <img
+    v-if="selectedProduct.images && selectedProduct.images.length > 0"
+    :src="normalizeImageUrl(selectedProduct.images[0].url)"
+    :alt="selectedProduct.productName"
+    :class="{ 'grayscale-img': selectedProduct.stock <= 0 }"
+  />
+  <span v-else class="image-placeholder-text">ไม่มีรูปภาพ</span>
+
+  <div v-if="selectedProduct.stock <= 0" class="out-of-stock-label large">หมด</div>
+</div>
               <div
                 v-if="
                   selectedProduct.images && selectedProduct.images.length > 1
@@ -2106,12 +2137,59 @@ async editCategory(category, event) {
   background: #e0a800;
 }
 
-/* ปรับตำแหน่งปุ่มลบเดิม (ถ้าจำเป็น) */
 .delete-cat-badge {
   position: absolute;
   top: 5px;
   right: 5px;
   background: #dc3545;
-  /* ... (style เดิมของคุณ) ... */
+}
+
+.out-of-stock-wrapper {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+}
+
+.grayscale-img {
+  filter: grayscale(100%);
+  opacity: 0.7;
+}
+
+.out-of-stock-label {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: #ff0000; /* สีแดง */
+  font-size: 2rem;
+  font-weight: bold;
+  text-transform: uppercase;
+  z-index: 10;
+  background-color: rgba(255, 255, 255, 0.7); /* พื้นหลังขาวจางๆ ให้ตัวหนังสืออ่านง่ายขึ้น */
+  padding: 5px 15px;
+  border-radius: 5px;
+  border: 2px solid #ff0000;
+  pointer-events: none; /* เพื่อให้ยังคลิกผ่านตัวหนังสือไปที่การ์ดสินค้าได้ */
+  white-space: nowrap;
+}
+
+/* ขนาดตัวหนังสือ "หมด" สำหรับหน้าละเอียดสินค้า */
+.out-of-stock-label.large {
+  font-size: 4rem;
+  padding: 10px 30px;
+  border-width: 4px;
+}
+
+/* ปรับแต่ง card หากสินค้าหมด (เลือกทำหรือไม่ทำก็ได้) */
+.product-card {
+  /* ... โค้ดเดิม ... */
+  transition: all 0.3s ease;
+}
+
+/* ถ้าอยากให้สินค้าหมดดูจางลงทั้ง Card */
+.product-card:has(.grayscale-img) {
+  border-color: #ddd;
 }
 </style>

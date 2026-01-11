@@ -10,7 +10,12 @@ const OrderSchema = new mongoose.Schema({
   totalAmount: Number,
   status: {
     type: String,
-    default: 'pending' // pending, completed, cancelled
+    default: 'pending'
+  },
+  employeeId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Employee', // ต้องตรงกับชื่อ model ใน Employee.js
+    required: true
   },
   createdAt: {
     type: Date,
