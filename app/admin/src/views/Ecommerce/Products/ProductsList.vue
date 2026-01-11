@@ -1,5 +1,6 @@
 <script>
 import axios from "axios"; // นำเข้า axios
+import Swal from 'sweetalert2';
 console.log("Current User Data:", localStorage.getItem("user"));
 const icons = {
   battery:
@@ -472,51 +473,55 @@ export default {
       }
     },
     addToCart(product) {
-      // --- เพิ่มส่วนนี้: รีเซ็ตสถานะเมื่อมีการเพิ่มของใหม่ ---
-      if (
-        this.orderStatus === "confirmed" ||
-        this.orderStatus === "cancelled"
-      ) {
-        this.orderStatus = null;
-        this.currentOrderId = null;
-      }
-      // ----------------------------------------------
+    if (this.orderStatus === "confirmed" || this.orderStatus === "cancelled") {
+      this.orderStatus = null;
+      this.currentOrderId = null;
+    }
 
-      const existingItem = this.cart.find((item) => item._id === product._id);
-      if (existingItem) {
-        existingItem.quantity++;
-      } else {
-        this.cart.push({
-          _id: product._id,
-          productName: product.productName,
-          price: product.price,
-          quantity: 1,
-          image: product.images?.[0]?.url,
-        });
-      }
-      alert("เพิ่มสินค้าลงตะกร้าแล้ว");
-    },
+    const existingItem = this.cart.find((item) => item._id === product._id);
+    if (existingItem) {
+      existingItem.quantity++;
+    } else {
+      this.cart.push({
+        _id: product._id,
+        productName: product.productName,
+        price: product.price,
+        quantity: 1,
+        image: product.images?.[0]?.url,
+      });
+    }
+
+    // ใช้ Toast (แจ้งเตือนมุมจอ) แทน Alert ที่ต้องกด OK
+    const Toast = Swal.mixin({
+      toast: true,
+      position: 'top-end',
+      showConfirmButton: false,
+      timer: 2000,
+      timerProgressBar: true,
+    });
+    Toast.fire({
+      icon: 'success',
+      title: 'เพิ่มลงตะกร้าแล้ว'
+    });
+  },
 
     async submitOrder() {
-  if (this.cart.length === 0) return;
+    const userJson = localStorage.getItem("user");
+    const userData = userJson ? JSON.parse(userJson) : null;
 
-  // 1. ดึงข้อมูล User จาก localStorage ที่เก็บไว้ตอน Login
-  // Note: ในหน้า Login คุณเก็บไว้ในชื่อ "user"
-  const userJson = localStorage.getItem("user");
-  const userData = userJson ? JSON.parse(userJson) : null;
+    if (!userData || !userData.id) {
+      Swal.fire({
+        icon: 'error',
+        title: 'กรุณาเข้าสู่ระบบ',
+        text: 'คุณต้องเข้าสู่ระบบก่อนทำการสั่งซื้อ',
+      });
+      return;
+    }
 
-  // 2. ตรวจสอบว่ามีข้อมูล user และมี id หรือไม่
-  if (!userData || !userData.id) {
-    alert("กรุณาเข้าสู่ระบบก่อนสั่งซื้อ");
-    // ถ้าไม่มีข้อมูล อาจจะเปลี่ยนหน้าไปที่ login เลยก็ได้
-    // this.$router.push('/login'); 
-    return;
-  }
+    this.isSubmitting = true;
+    this.orderStatus = "submitting";
 
-  this.isSubmitting = true;
-  this.orderStatus = "submitting";
-
-  try {
+    try {
     // 3. สร้างข้อมูลที่จะส่งไปยัง Backend
     const orderPayload = {
       employeeId: userData.id, // ส่ง ID พนักงานที่ได้จาก localStorage
@@ -542,26 +547,35 @@ export default {
     );
 
     this.currentOrderId = response.data._id;
-    this.orderStatus = "pending";
+      this.orderStatus = "pending";
+      this.startPollingStatus();
 
-    // เริ่มระบบตรวจสอบสถานะ (Polling)
-    this.startPollingStatus();
-    
-  } catch (error) {
-    console.error("Order Error:", error.response?.data || error);
-    alert(error.response?.data?.message || "ไม่สามารถส่งคำสั่งซื้อได้");
-    this.orderStatus = null;
-  } finally {
-    this.isSubmitting = false;
-  }
-},
+    } catch (error) {
+      Swal.fire({
+        icon: 'error',
+        title: 'เกิดข้อผิดพลาด',
+        text: error.response?.data?.message || 'ไม่สามารถส่งคำขอได้',
+      });
+      this.orderStatus = null;
+    } finally {
+      this.isSubmitting = false;
+    }
+  },
 async editCategory(category, event) {
-  event.stopPropagation();
+    event.stopPropagation();
 
-  const newName = prompt(
-    `แก้ไขชื่อหมวดหมู่ "${category.name}" เป็น:`,
-    category.name
-  );
+    const { value: newName } = await Swal.fire({
+      title: 'แก้ไขชื่อหมวดหมู่',
+      input: 'text',
+      inputValue: category.name,
+      inputLabel: `จากชื่อเดิม: ${category.name}`,
+      showCancelButton: true,
+      confirmButtonText: 'บันทึก',
+      cancelButtonText: 'ยกเลิก',
+      inputValidator: (value) => {
+        if (!value || !value.trim()) return 'กรุณากรอกชื่อหมวดหมู่';
+      }
+    });
 
   // ตรวจสอบว่าชื่อใหม่ไม่ว่าง และไม่ซ้ำกับชื่อเดิม
   if (newName && newName.trim() && newName.trim() !== category.name) {
@@ -578,7 +592,6 @@ async editCategory(category, event) {
 
       // 2. ตรวจสอบ Response (ถ้า Backend ตอบกลับมาสำเร็จ)
       if (response.status === 200 || response.status === 201) {
-        alert("แก้ไขหมวดหมู่สำเร็จ");
         
         // 3. 🚩 สำคัญ: อัปเดตข้อมูลในหน้าจอทันทีโดยไม่ต้อง Refresh
         await this.fetchCategories(); 
@@ -633,11 +646,22 @@ async editCategory(category, event) {
     }
   }, 3000);
 },
-    removeFromCart(index) {
-      if (confirm("ต้องการลบรายการนี้ออกจากตะกร้าใช่หรือไม่?")) {
-        this.cart.splice(index, 1);
-      }
-    },
+    async removeFromCart(index) {
+    const result = await Swal.fire({
+      title: 'ยืนยันการลบ?',
+      text: "คุณต้องการลบรายการนี้ออกจากตะกร้าใช่หรือไม่",
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#d33',
+      cancelButtonColor: '#3085d6',
+      confirmButtonText: 'ใช่, ลบเลย!',
+      cancelButtonText: 'ยกเลิก'
+    });
+
+    if (result.isConfirmed) {
+      this.cart.splice(index, 1);
+    }
+  },
   },
   mounted() {
     this.fetchCategories();
@@ -786,42 +810,52 @@ async editCategory(category, event) {
               ไม่พบสินค้าในหมวดหมู่ "{{ selectedCategory.name }}"
             </p>
             <article
-              v-else
-              v-for="product in filteredProducts"
-              :key="product._id"
-              class="product-card"
-              @click="selectProduct(product)"
-            >
-              <div class="product-image-placeholder" :class="{ 'out-of-stock-wrapper': product.quantity <= 0 }">
-  <img
-    v-if="product.images && product.images.length > 0"
-    :src="normalizeImageUrl(product.images[0].url)"
-    :alt="product.productName"
-    :class="{ 'grayscale-img': product.quantity <= 0 }"
-    style="width: 100%; height: 100%; object-fit: cover"
-  />
-  <span v-else>[รูปภาพ: {{ product.productName }}]</span>
-  
-  <div v-if="product.quantity <= 0" class="out-of-stock-label">หมด</div>
-</div>
-              <div class="product-info">
-                <div class="product-specs">
-                  <span>ยี่ห้อ: {{ product.productBrand || "No Brand" }}</span
-                  ><br />
-                  <span>SKU: {{ product.sku || "N/A" }}</span>
-                </div>
-                <h4 class="product-name">{{ product.productName }}</h4>
-                <div
-                  class="product-stock"
-                  :class="{ 'low-stock': product.quantity <= 5 }"
-                >
-                  คงเหลือ: {{ product.quantity ?? 0 }} ชิ้น
-                </div>
-                <div class="product-price">
-                  {{ formatPrice(product.price) }}
-                </div>
-              </div>
-            </article>
+  v-else
+  v-for="product in filteredProducts"
+  :key="product._id"
+  class="product-card"
+  @click="selectProduct(product)"
+>
+  <div class="product-image-placeholder" :class="{ 'out-of-stock-wrapper': product.quantity <= 0 }">
+    <img
+      v-if="product.images && product.images.length > 0"
+      :src="normalizeImageUrl(product.images[0].url)"
+      :alt="product.productName"
+      :class="{ 'grayscale-img': product.quantity <= 0 }"
+      style="width: 100%; height: 100%; object-fit: cover"
+    />
+    <span v-else>[รูปภาพ: {{ product.productName }}]</span>
+    <div v-if="product.quantity <= 0" class="out-of-stock-label">หมด</div>
+  </div>
+
+  <div class="product-info">
+    <div class="product-specs">
+      <span>ยี่ห้อ: {{ product.productBrand || "No Brand" }}</span><br />
+      <span>SKU: {{ product.sku || "N/A" }}</span>
+    </div>
+    
+    <h4 class="product-name">{{ product.productName }}</h4>
+    
+    <div class="product-stock" :class="{ 'low-stock': product.quantity <= 5 }">
+      คงเหลือ: {{ product.quantity ?? 0 }} ชิ้น
+    </div>
+    
+    <div class="product-price">
+      {{ formatPrice(product.price) }}
+    </div>
+
+    <div class="product-card-actions">
+      <button 
+        class="btn-add-cart-main" 
+        @click.stop="addToCart(product)"
+        :disabled="product.quantity <= 0"
+      >
+        <span v-if="product.quantity > 0">🛒 ใส่ตะกร้า</span>
+        <span v-else>สินค้าหมด</span>
+      </button>
+    </div>
+  </div>
+</article>
           </main>
         </div>
       </section>
@@ -2183,13 +2217,166 @@ async editCategory(category, event) {
 }
 
 /* ปรับแต่ง card หากสินค้าหมด (เลือกทำหรือไม่ทำก็ได้) */
-.product-card {
-  /* ... โค้ดเดิม ... */
-  transition: all 0.3s ease;
+/* 1. เปลี่ยนชื่อคลาสให้ตรงกับ HTML (ใช้ btn-add-cart-main) */
+.product-card-actions {
+  margin-top: auto; /* ดันปุ่มลงล่างสุดเสมอ */
+  width: 100%;
+  padding-top: 10px;
 }
 
-/* ถ้าอยากให้สินค้าหมดดูจางลงทั้ง Card */
-.product-card:has(.grayscale-img) {
-  border-color: #ddd;
+.btn-add-cart-main {
+  width: 100%;
+  background-color: #d32f2f; /* สีแดงสด */
+  color: white;
+  border: none;
+  padding: 10px 0;
+  border-radius: 4px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: all 0.2s;
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-add-cart-main::after {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background: rgba(255, 255, 255, 0.2);
+  transform: rotate(45deg);
+  transition: 0.5s;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.btn-add-cart-main:hover::after {
+  left: 120%;
+  opacity: 1;
+}
+
+.btn-add-cart-main:hover:not(:disabled) {
+  background-color: #b71c1c;
+}
+
+.btn-add-cart-main:disabled {
+  background-color: #bdc3c7;
+  color: #fff;
+  cursor: not-allowed;
+}
+
+/* 2. สำคัญมาก: ปรับความสูง Product Card ให้รองรับปุ่ม */
+.product-card {
+  background-color: #fff;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+  padding: 15px;
+  /* เปลี่ยนความสูงจาก 350px เป็น auto หรือเพิ่มเป็น 420px */
+  height: auto; 
+  min-height: 400px;
+  display: flex;
+  flex-direction: column;
+}
+
+.product-info {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1; /* ช่วยจัดการพื้นที่เพื่อดันปุ่มลงด้านล่าง */
+}
+
+/* ตกแต่งปุ่มลอยตะกร้าสินค้า */
+.cart-floating-btn {
+  position: fixed;
+  bottom: 25px;
+  right: 25px;
+  background: linear-gradient(135deg, #6e8efb, #a777e3);
+  color: white;
+  padding: 15px 25px;
+  border-radius: 50px;
+  box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+  cursor: pointer;
+  transition: all 0.3s ease;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cart-floating-btn:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 15px 25px rgba(0,0,0,0.3);
+}
+
+/* ตกแต่ง Modal ตะกร้าสินค้า */
+.cart-modal {
+  background: #fff;
+  border-radius: 20px;
+  overflow: hidden;
+  max-width: 500px;
+  width: 90%;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+  animation: slideUp 0.4s ease-out;
+}
+
+@keyframes slideUp {
+  from { transform: translateY(50px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+/* ปรับปรุง Card สินค้า */
+.product-card {
+  border: none;
+  background: #fff;
+  border-radius: 16px;
+  padding: 15px;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+}
+
+.product-card:hover {
+  transform: scale(1.02);
+  box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04);
+}
+
+/* สถานะสินค้าหมด */
+.out-of-stock-wrapper {
+  position: relative;
+  filter: grayscale(0.8);
+  opacity: 0.6;
+}
+
+.out-of-stock-label {
+  background: rgba(0, 0, 0, 0.7);
+  color: white;
+  padding: 5px 15px;
+  border-radius: 4px;
+  font-weight: bold;
+  text-transform: uppercase;
+}
+
+/* ปุ่มใน Modal */
+.btn-submit-order {
+  background: #28a745;
+  color: white;
+  border: none;
+  padding: 12px;
+  border-radius: 10px;
+  font-weight: 600;
+  width: 100%;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.btn-submit-order:hover:not(:disabled) {
+  background: #218838;
 }
 </style>

@@ -14,7 +14,7 @@ const OrderSchema = new mongoose.Schema({
   },
   employeeId: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: 'Employee', // ต้องตรงกับชื่อ model ใน Employee.js
+    ref: 'Employee',
     required: true
   },
   createdAt: {

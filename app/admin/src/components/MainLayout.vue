@@ -197,6 +197,7 @@
 </template>
 
 <script>
+console.log("Current User Data:", localStorage.getItem("user"));
 export default {
   name: "MainLayout",
   data() {
