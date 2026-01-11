@@ -15,11 +15,11 @@ exports.createProduct = async (req, res) => {
       category,
       price,
       currency,
-      stock
+      quantity
     } = req.body;
     // แปลง Number (price, quantity, minimumQuantity)
     const parsedPrice = parseFloat(price);
-    const parsedStock = parseInt(stock) || 1;
+    const parsedQuantity = parseInt(quantity) || 1;
 
     // 4. ตรวจสอบข้อมูลพื้นฐานที่จำเป็น (Validation)
     if (!productName || !category || isNaN(parsedPrice)) {
@@ -36,7 +36,7 @@ exports.createProduct = async (req, res) => {
       category,
       images: imagesData,
       price: parsedPrice,
-      stock: parsedStock,
+      quantity: parsedQuantity,
       currency: currency || 'THB',
     });
 

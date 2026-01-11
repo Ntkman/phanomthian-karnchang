@@ -792,17 +792,17 @@ async editCategory(category, event) {
               class="product-card"
               @click="selectProduct(product)"
             >
-              <div class="product-image-placeholder" :class="{ 'out-of-stock-wrapper': product.stock <= 0 }">
+              <div class="product-image-placeholder" :class="{ 'out-of-stock-wrapper': product.quantity <= 0 }">
   <img
     v-if="product.images && product.images.length > 0"
     :src="normalizeImageUrl(product.images[0].url)"
     :alt="product.productName"
-    :class="{ 'grayscale-img': product.stock <= 0 }"
+    :class="{ 'grayscale-img': product.quantity <= 0 }"
     style="width: 100%; height: 100%; object-fit: cover"
   />
   <span v-else>[รูปภาพ: {{ product.productName }}]</span>
   
-  <div v-if="product.stock <= 0" class="out-of-stock-label">หมด</div>
+  <div v-if="product.quantity <= 0" class="out-of-stock-label">หมด</div>
 </div>
               <div class="product-info">
                 <div class="product-specs">
@@ -813,9 +813,9 @@ async editCategory(category, event) {
                 <h4 class="product-name">{{ product.productName }}</h4>
                 <div
                   class="product-stock"
-                  :class="{ 'low-stock': product.stock <= 5 }"
+                  :class="{ 'low-stock': product.quantity <= 5 }"
                 >
-                  คงเหลือ: {{ product.stock ?? 0 }} ชิ้น
+                  คงเหลือ: {{ product.quantity ?? 0 }} ชิ้น
                 </div>
                 <div class="product-price">
                   {{ formatPrice(product.price) }}
@@ -868,7 +868,7 @@ async editCategory(category, event) {
               <div class="form-group">
                 <label>จำนวนคงเหลือ (Stock)</label>
                 <input
-                  v-model.number="editFormData.stock"
+                  v-model.number="editFormData.quantity"
                   type="number"
                   min="0"
                   required
@@ -962,10 +962,10 @@ async editCategory(category, event) {
                 <button
                   @click="addToCart(selectedProduct)"
                   class="add-to-cart-btn"
-                  :disabled="selectedProduct.stock <= 0"
+                  :disabled="selectedProduct.quantity <= 0"
                 >
                   {{
-                    selectedProduct.stock > 0 ? "🛒 เพิ่มลงตะกร้า" : "สินค้าหมด"
+                    selectedProduct.quantity > 0 ? "🛒 เพิ่มลงตะกร้า" : "สินค้าหมด"
                   }}
                 </button>
               </div>
@@ -973,16 +973,16 @@ async editCategory(category, event) {
           </div>
           <div class="main-content">
             <div class="product-image-gallery">
-              <div class="main-image" :class="{ 'out-of-stock-wrapper': selectedProduct.stock <= 0 }">
+              <div class="main-image" :class="{ 'out-of-stock-wrapper': selectedProduct.quantity <= 0 }">
   <img
     v-if="selectedProduct.images && selectedProduct.images.length > 0"
     :src="normalizeImageUrl(selectedProduct.images[0].url)"
     :alt="selectedProduct.productName"
-    :class="{ 'grayscale-img': selectedProduct.stock <= 0 }"
+    :class="{ 'grayscale-img': selectedProduct.quantity <= 0 }"
   />
   <span v-else class="image-placeholder-text">ไม่มีรูปภาพ</span>
 
-  <div v-if="selectedProduct.stock <= 0" class="out-of-stock-label large">หมด</div>
+  <div v-if="selectedProduct.quantity <= 0" class="out-of-stock-label large">หมด</div>
 </div>
               <div
                 v-if="
@@ -1019,11 +1019,11 @@ async editCategory(category, event) {
                 <li>SKU : {{ selectedProduct.sku || "N/A" }}</li>
                 <li
                   :style="{
-                    color: selectedProduct.stock <= 5 ? 'red' : 'inherit',
+                    color: selectedProduct.quantity <= 5 ? 'red' : 'inherit',
                     fontWeight: 'bold',
                   }"
                 >
-                  จำนวนคงเหลือ : {{ selectedProduct.stock ?? 0 }} ชิ้น
+                  จำนวนคงเหลือ : {{ selectedProduct.quantity ?? 0 }} ชิ้น
                 </li>
               </ul>
             </div>
