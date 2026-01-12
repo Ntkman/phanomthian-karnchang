@@ -1,12 +1,13 @@
 // src/controllers/productController.js
 const { Product } = require('../models/product.model');
+const StockTransaction = require("../models/stockTransaction.model");
 
 exports.createProduct = async (req, res) => {
   try {
     const imagesData = req.files ? req.files.map(file => ({
       url: `/uploads/${file.filename}`,
-      public_id: file.filename || `local-upload-${Date.now()}`
-    })) : [];
+      public_id: file.filename || `local-upload-${Date.now()}`
+    })) : [];
 
     const {
       productName,
@@ -15,20 +16,20 @@ exports.createProduct = async (req, res) => {
       category,
       price,
       currency,
-      quantity
+      quantity,
+      remark // รับหมายเหตุเพิ่มมาจาก Frontend (ถ้ามี)
     } = req.body;
-    // แปลง Number (price, quantity, minimumQuantity)
-    const parsedPrice = parseFloat(price);
-    const parsedQuantity = parseInt(quantity) || 1;
 
-    // 4. ตรวจสอบข้อมูลพื้นฐานที่จำเป็น (Validation)
+    const parsedPrice = parseFloat(price);
+    const parsedQuantity = parseInt(quantity) || 0; // เริ่มต้นที่ 0 หากไม่ระบุ
+
     if (!productName || !category || isNaN(parsedPrice)) {
       return res.status(400).json({
-        message: 'กรุณากรอกข้อมูลสินค้าให้ครบถ้วน: ชื่อสินค้า, หมวดหมู่, ราคา, และจำนวนในสต็อก'
+        message: 'กรุณากรอกข้อมูลสินค้าให้ครบถ้วน: ชื่อสินค้า, หมวดหมู่, ราคา'
       });
     }
 
-    // 5. สร้าง Instance ใหม่ของ Product
+    // 1. สร้างและบันทึก Product
     const newProduct = new Product({
       productName,
       productBrand,
@@ -40,26 +41,28 @@ exports.createProduct = async (req, res) => {
       currency: currency || 'THB',
     });
 
-    // 6. บันทึก Product ลงใน MongoDB (จะ trigger pre('save') hook เพื่อสร้าง SKU)
     const savedProduct = await newProduct.save();
 
-    // 7. ตอบกลับ (อาจลบข้อมูลที่ไม่จำเป็นออกก่อนส่ง เช่น public_id ของรูปภาพ)
+    // 2. บันทึก Stock Transaction อัตโนมัติ (เฉพาะกรณีที่มีจำนวนมากกว่า 0)
+    if (parsedQuantity > 0) {
+      await StockTransaction.create({
+        product: savedProduct._id,
+        type: "IN",
+        quantity: parsedQuantity,
+        beforeQty: 0,
+        afterQty: parsedQuantity,
+        remark: remark || "บันทึกสินค้าใหม่เข้าระบบ",
+        performedBy: req.user?.id || "000000000000000000000000", // เปลี่ยนเป็น ID พนักงานจริงถ้ามีระบบ Auth
+      });
+    }
+
     res.status(201).json({
-      message: 'สร้างสินค้าสำเร็จ',
+      message: 'สร้างสินค้าและบันทึกสต็อกสำเร็จ',
       product: savedProduct
     });
 
   } catch (error) {
     console.error('Error creating product:', error);
-
-    // จัดการ Error ที่มาจาก Mongoose เช่น Validation Error
-    if (error.name === 'ValidationError') {
-      return res.status(400).json({
-        message: 'ข้อมูลไม่ถูกต้อง',
-        details: error.message
-      });
-    }
-
     res.status(500).json({ message: 'เกิดข้อผิดพลาดในการสร้างสินค้า', error: error.message });
   }
 };
