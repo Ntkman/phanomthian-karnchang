@@ -14,6 +14,12 @@ const categorySchema = new mongoose.Schema({
     uppercase: true,
     trim: true,
     maxlength: 3
+  },
+  // เพิ่มฟิลด์นี้เข้าไปครับ
+  icon: {
+    type: String,
+    default: 'search', // ค่าเริ่มต้นถ้าไม่ได้เลือก
+    trim: true
   }
 }, { timestamps: true });
 
