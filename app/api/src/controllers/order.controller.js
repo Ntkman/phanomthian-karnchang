@@ -1,10 +1,12 @@
+// controllers/order.controller.js
+
 const { Product } = require('../models/product.model');
 const Order = require('../models/order.model');
 const StockTransaction = require("../models/stockTransaction.model");
 
 exports.updateOrderStatus = async (req, res) => {
-  const { id } = req.params; // Order ID
-  const { status } = req.body; // 'confirmed' หรือ 'cancelled'
+  const { id } = req.params; 
+  const { status } = req.body; 
 
   try {
     // 1. ค้นหา Order
@@ -12,58 +14,54 @@ exports.updateOrderStatus = async (req, res) => {
     if (!order) return res.status(404).json({ message: 'ไม่พบคำสั่งซื้อ' });
     
     if (order.status !== 'pending') {
-      return res.status(400).json({ message: 'รายการนี้ถูกจัดการไปแล้ว' });
+      return res.status(400).json({ message: 'รายการนี้ได้รับการจัดการไปแล้ว' });
     }
 
-    // 2. ถ้ากดยืนยัน (Confirmed) ให้เริ่มกระบวนการตัดสต็อกและบันทึก Transaction
+    // 2. กรณีอนุมัติ (confirmed) -> ทำการตัดสต็อกทีละรายการ
     if (status === 'confirmed') {
       for (const item of order.items) {
-        // ดึง ID สินค้า (เช็คว่าใน model order เก็บเป็น productId หรือ _id)
-        const productId = item.productId || item._id; 
-        const product = await Product.findById(productId);
+        // อ้างอิง ID สินค้าจาก item._id ตามโครงสร้างในรูป Order ของคุณ
+        const pId = item._id; 
+        const product = await Product.findById(pId);
 
         if (!product) {
-          console.error(`ไม่พบสินค้าไอดี: ${productId}`);
-          continue; // ข้ามไปรายการถัดไปถ้าไม่พบสินค้า
+          console.error(`❌ ไม่พบสินค้า ID: ${pId} ในระบบ`);
+          continue; 
         }
 
-        // เก็บค่าก่อนอัปเดต
-        const beforeQty = product.quantity || 0;
+        const beforeQty = Number(product.quantity || 0);
         const quantityToReduce = Number(item.quantity);
         const afterQty = beforeQty - quantityToReduce;
 
-        // ตรวจสอบสต็อกว่าพอตัดหรือไม่ (กันพลาด)
-        if (beforeQty < quantityToReduce) {
-          return res.status(400).json({ 
-            message: `สินค้า ${product.productName} ในสต็อกไม่พอ` 
-          });
-        }
-
-        // A. อัปเดตจำนวนที่ตัวสินค้า
+        // A. อัปเดตจำนวนสินค้าใน Collection Products
         product.quantity = afterQty;
         await product.save();
 
-        // B. บันทึกลง StockTransaction (สำคัญมาก)
-        await StockTransaction.create({
-          product: product._id,
-          type: "OUT",
-          quantity: quantityToReduce,
-          beforeQty: beforeQty,
-          afterQty: afterQty,
-          remark: `[ขายหน้าร้าน] อ้างอิง Order: ${order._id}`,
-          // ใช้ไอดีพนักงานจาก Order หรือจากคนที่ Login กดยืนยัน (req.user.id)
-          performedBy: req.user?.id || order.employeeId || "000000000000000000000000",
+        // B. บันทึกข้อมูลลงใน Collection StockTransactions (ตามรูปตัวอย่างที่ 2)
+        const newTransaction = new StockTransaction({
+          product: product._id,         // ObjectId สินค้า
+          type: "OUT",                  // ประเภทการเบิกออก
+          quantity: quantityToReduce,    // จำนวนที่เบิก
+          beforeQty: beforeQty,         // จำนวนก่อนหน้า
+          afterQty: afterQty,           // จำนวนหลังหักออก
+          remark: "[ใช้งานซ่อม]",         // หมายเหตุตามรูป d67823.png
+          // ใช้ ID พนักงานจาก Order หรือถ้าไม่มีให้ใช้ Default ID ตามรูป
+          performedBy: order.employeeId || "000000000000000000000000", 
+          createdAt: new Date()
         });
+
+        await newTransaction.save();
+        console.log(`✅ ตัดสต็อกสินค้า ${product.productName} เรียบร้อย (คงเหลือ: ${afterQty})`);
       }
     }
 
-    // 3. อัปเดตสถานะของ Order เป็นสถานะใหม่
+    // 3. ปรับปรุงสถานะของ Order
     order.status = status;
     await order.save();
 
     res.json({ 
-      message: status === 'confirmed' ? 'ยืนยันและตัดสต็อกสำเร็จ' : 'ยกเลิกคำสั่งซื้อเรียบร้อย', 
-      status: status 
+      message: status === 'confirmed' ? 'อนุมัติและตัดสต็อกสำเร็จ' : 'ปฏิเสธคำสั่งซื้อแล้ว', 
+      status: order.status 
     });
 
   } catch (error) {
@@ -71,7 +69,7 @@ exports.updateOrderStatus = async (req, res) => {
     res.status(500).json({ message: 'เกิดข้อผิดพลาด', error: error.message });
   }
 };
-// ใน controllers/order.controller.js (ส่วนที่ดึงรายการมาแสดงหน้า Request)
+
 exports.getOrders = async (req, res) => {
   try {
     const { status } = req.query;

@@ -79,13 +79,15 @@
               >
             </button>
 
-            <transition name="submenu">
-              <div v-if="openProduct && !isCollapsed" class="submenu">
+            <transition name="submenu" >
+              <div v-if="openProduct && !isCollapsed" class="submenu" >
                 <router-link
                   to="/main/product/newproduct"
                   class="submenu-item"
                   active-class="is-active"
-                  >เพิ่มสินค้าใหม่</router-link
+                  >
+                  <!--  v-if="userRole === 'owner'"-->
+                    เพิ่มสินค้าใหม่</router-link
                 >
                 <router-link
                   to="/main/product/productslist"
@@ -99,6 +101,7 @@
 
           <!-- Stock -->
           <div class="nav-group">
+            <!--  v-if="userRole === 'owner'"-->
             <button class="nav-item nav-parent" @click="toggleStock">
               <span class="icon svg-icon" v-html="icons.stock"></span>
               <span class="label" v-if="!isCollapsed">Stock</span>
@@ -147,6 +150,7 @@
           </div>
           <!-- คำขอ -->
            <div class="nav-group">
+            <!--  v-if="userRole === 'owner'"-->
             <button class="nav-item nav-parent" @click="toggleRequest">
               <span class="icon svg-icon" v-html="icons.ecommerce"></span>
               <span class="label" v-if="!isCollapsed">Request</span>
@@ -209,17 +213,14 @@ export default {
   data() {
     return {
       isCollapsed: false,
-
+      userRole: '',
       openEmployee: false,
       openEcommerce: false,
       openProduct: false,
       openOrder: false,
       openStock: false,
       openRequest: false,
-
-
       showProfileMenu: false, // <-- state ของ popup โปรไฟล์
-
       icons: {
         dashboard: `<svg viewBox="0 -0.5 25 25" fill="none" xmlns="http://www.w3.org/2000/svg">
           <path fill-rule="evenodd" clip-rule="evenodd" d="M9.918 10.0005H7.082C6.66587 9.99708 6.26541 10.1591 5.96873 10.4509C5.67204 10.7427 5.50343 11.1404 5.5 11.5565V17.4455C5.5077 18.3117 6.21584 19.0078 7.082 19.0005H9.918C10.3341 19.004 10.7346 18.842 11.0313 18.5502C11.328 18.2584 11.4966 17.8607 11.5 17.4445V11.5565C11.4966 11.1404 11.328 10.7427 11.0313 10.4509C10.7346 10.1591 10.3341 9.99708 9.918 10.0005Z" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
@@ -248,6 +249,19 @@ export default {
           <path class="cls-1" d="M49.33,21H46V18a6,6,0,0,0-6-6H8a6,6,0,0,0-6,6V42a6,6,0,0,0,6,6h2.68a7,7,0,1,0,12.64,0H37.68a7,7,0,1,0,12.64,0H56a6,6,0,0,0,6-6V33C62,26.38,56.32,21,49.33,21ZM6,42V18a2,2,0,0,1,2-2H40a2,2,0,0,1,2,2V44H8A2,2,0,0,1,6,42Zm14,9a3,3,0,1,1-3-3A3,3,0,0,1,20,51Zm27,0a3,3,0,1,1-3-3A3,3,0,0,1,47,51Zm11-9a2,2,0,0,1-2,2H46V25h3.33C54.11,25,58,28.59,58,33Z"></path>
         </svg>`,
       },
+      mounted() {
+    const token = localStorage.getItem("token");
+    if (!token) {
+      this.$router.push("/");
+      return;
+    }
+
+    // ดึงข้อมูล user จาก localStorage
+    const userData = JSON.parse(localStorage.getItem("user"));
+    if (userData && userData.role) {
+      this.userRole = userData.role;
+    }
+  },
     };
   },
   computed: {
