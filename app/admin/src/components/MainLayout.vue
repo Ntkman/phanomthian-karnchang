@@ -166,6 +166,12 @@
                   active-class="is-active"
                   >คำขอ</router-link
                 >
+                <router-link
+                  to="/main/request/requestHistoryPage"
+                  class="submenu-item"
+                  active-class="is-active"
+                  >ประวัติคำขอ</router-link
+                >
               </div>
             </transition>
           </div>

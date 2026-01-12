@@ -601,7 +601,8 @@ export default {
     try {
     // 3. สร้างข้อมูลที่จะส่งไปยัง Backend
     const orderPayload = {
-      employeeId: userData.id, // ส่ง ID พนักงานที่ได้จาก localStorage
+      employeeId: userData.id,
+      employeeName: userData.employeeName, // ส่ง ID พนักงานที่ได้จาก localStorage
       items: this.cart,
       totalAmount: this.cartTotal,
       status: "pending",
@@ -2575,4 +2576,29 @@ async editCategory(category, event) {
   background-color: #c0392b;
 }
 
+.product-name {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 8px 0;
+  color: #333;
+  
+  /* บรรทัดที่ทำให้เกิดจุดไข่ปลา */
+  display: -webkit-box;
+  -webkit-line-clamp: 2; /* แสดงได้สูงสุด 2 บรรทัด ถ้าเกินจะเป็น ... */
+  -webkit-box-orient: vertical;  
+  overflow: hidden;
+  text-overflow: ellipsis;
+  
+  /* กำหนดความสูงคงที่เพื่อให้ Card เท่ากัน (Optional) */
+  min-height: 40px; 
+}
+
+/* สำหรับชื่อสินค้าในตะกร้า (Cart Item) */
+.item-name {
+  white-space: nowrap;      /* ไม่ให้ขึ้นบรรทัดใหม่ */
+  overflow: hidden;         /* ซ่อนส่วนที่เกิน */
+  text-overflow: ellipsis;  /* แสดงเป็น ... */
+  max-width: 150px;         /* กำหนดความกว้างสูงสุดตามความเหมาะสม */
+  display: inline-block;
+}
 </style>
