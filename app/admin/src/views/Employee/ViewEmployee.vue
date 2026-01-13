@@ -76,12 +76,12 @@
 
         <div class="info-item">
           <label>Division</label>
-          <span>{{ employee.division }}</span>
+          <span>{{ employee.division?.name || '-' }}</span>
         </div>
 
         <div class="info-item">
           <label>Position</label>
-          <span>{{ employee.position }}</span>
+          <span>{{ employee.position?.name || '-' }}</span>
         </div>
 
         <div class="info-item">
