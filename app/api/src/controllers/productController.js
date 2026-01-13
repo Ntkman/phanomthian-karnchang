@@ -117,15 +117,6 @@ exports.updateProduct = async (req, res) => {
     if (!existingProduct) {
       return res.status(404).json({ message: 'ไม่พบสินค้าที่ต้องการแก้ไข' });
     }
-
-    // 2. จัดการข้อมูล Tags (ถ้ามีการส่งมาเป็น String เหมือนตอน Create)
-    if (typeof updateData.tags === 'string') {
-      updateData.tags = updateData.tags
-        .split(',')
-        .map(tag => tag.trim())
-        .filter(tag => tag.length > 0);
-    }
-
     // 3. ทำการอัปเดตข้อมูล
     // หมายเหตุ: การใช้ findByIdAndUpdate จะไม่ trigger pre('save') hook 
     // ซึ่งดีแล้ว เพราะ SKU ไม่ควรเปลี่ยนหลังจากสร้างสินค้าไปแล้ว
