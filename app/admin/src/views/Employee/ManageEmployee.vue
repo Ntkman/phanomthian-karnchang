@@ -82,6 +82,8 @@
                 <span
                   class="status-pill"
                   :class="'status-' + emp.status"
+                  @click="toggleStatus(emp)"
+                  style="cursor:pointer"
                 >
                   <span class="dot"></span>
                   {{ formatStatus(emp.status) }}
@@ -237,12 +239,14 @@ export default {
 
         this.employees = (data.employees || []).map(emp => ({
           employeeCode: emp.employeeCode,
-          name: emp.employeeName,
+          name: emp.name,
           email: emp.email,
           division: emp.division || 'General',
           position: emp.position || 'Staff',
           status: emp.status || 'active',
-          avatar: emp.avatar || 'https://i.pravatar.cc/80?u=' + emp.email,
+          avatar: emp.avatar
+            ? `http://localhost:5000${emp.avatar}`
+            : 'https://i.pravatar.cc/80?u=' + emp.email,
           startDate: emp.startDate
             ? new Date(emp.startDate).toLocaleDateString('th-TH')
             : '-',
@@ -255,6 +259,18 @@ export default {
           'เกิดข้อผิดพลาดในการโหลดข้อมูลพนักงาน';
       } finally {
         this.loading = false;
+      }
+    },
+    async toggleStatus(emp) {
+      const ok = confirm(`ต้องการเปลี่ยนสถานะของ ${emp.name} ใช่หรือไม่?`);
+      if (!ok) return;
+      try {
+        await api.patch(`/employees/${emp.employeeCode}/status`);
+
+        // update UI ทันที
+        emp.status = emp.status === 'active' ? 'inactive' : 'active';
+      } catch (err) {
+        alert(err.response?.data?.message || 'เปลี่ยนสถานะไม่สำเร็จ');
       }
     }
   },

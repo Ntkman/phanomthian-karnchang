@@ -28,8 +28,16 @@
 
       <!-- Top Profile -->
       <div class="profile-top">
-        <div class="avatar">
-          {{ form.employeeName?.charAt(0) }}
+        <div class="avatar-wrapper">
+          <div class="avatar">
+            <img v-if="previewAvatar" :src="previewAvatar" />
+            <span v-else>{{ form.employeeName?.charAt(0) || '?' }}</span>
+          </div>
+
+          <label class="upload-btn">
+            Change Avatar
+            <input type="file" accept="image/*" @change="handleAvatar" hidden />
+          </label>
         </div>
 
         <div class="meta">
@@ -78,7 +86,7 @@
 
         <div class="form-item">
           <label>Role</label>
-          <select v-model="form.role">
+          <select v-model="form.role" :disabled="!isOwner">
             <option value="employee">Employee</option>
             <option value="owner">Owner</option>
           </select>
@@ -86,7 +94,7 @@
 
         <div class="form-item">
           <label>Status</label>
-          <select v-model="form.status">
+          <select v-model="form.status" :disabled="!isOwner">
             <option value="active">Active</option>
             <option value="inactive">Inactive</option>
           </select>
@@ -95,6 +103,12 @@
         <div class="form-item">
           <label>Start Date</label>
           <input type="date" v-model="form.startDate" />
+        </div>
+
+        <div v-if="isOwner" style="margin-top:20px">
+          <button class="btn-outline" @click="resetPassword">
+            Reset Password
+          </button>
         </div>
 
       </div>
@@ -118,38 +132,93 @@ export default {
       loading: false,
       error: '',
       success: false,
+      avatarFile: null,
+      previewAvatar: null,
+      currentUser: JSON.parse(localStorage.getItem('user'))
     };
+  },
+  computed: {
+    isOwner() {
+      return this.currentUser?.role === 'owner';
+    }
   },
   methods: {
     async fetchEmployee() {
-      const res = await api.get(`/employees/${this.employeeCode}`);
-      const emp = res.data.employee;
+      try {
+        this.loading = true;
+        const res = await api.get(`/employees/${this.employeeCode}`);
+        const emp = res.data.employee;
 
-      // map ให้ตรงกับ form
-      this.form = {
-        employeeCode: emp.employeeCode,
-        employeeName: emp.employeeName,
-        username: emp.username,
-        email: emp.email,
-        phoneNumber: emp.phoneNumber,
-        age: emp.age,
-        division: emp.division,
-        position: emp.position,
-        role: emp.role,
-        status: emp.status,
-        startDate: emp.startDate
-          ? emp.startDate.substring(0, 10)
-          : '',
-      };
+        this.form = {
+          employeeCode: emp.employeeCode,
+          employeeName: emp.employeeName,
+          username: emp.username,
+          email: emp.email,
+          phoneNumber: emp.phoneNumber,
+          age: emp.age,
+          division: emp.division,
+          position: emp.position,
+          role: emp.role,
+          status: emp.status,
+          startDate: emp.startDate
+            ? emp.startDate.substring(0, 10)
+            : '',
+        };
+
+        if (emp.avatar) {
+          this.previewAvatar = `http://localhost:5000${emp.avatar}`;
+        }
+      } catch (err) {
+        this.error = 'ไม่พบข้อมูลพนักงาน';
+      } finally {
+        this.loading = false;
+      }
+    },
+    handleAvatar(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      if (!file.type.startsWith('image/')) {
+        return alert('กรุณาเลือกไฟล์รูปเท่านั้น');
+      }
+
+      if (this.previewAvatar) {
+        URL.revokeObjectURL(this.previewAvatar); // 🔥 สำคัญ
+      }
+
+      this.avatarFile = file;
+      this.previewAvatar = URL.createObjectURL(file);
     },
 
     async save() {
+      if (!confirm('ยืนยันการบันทึกข้อมูล?')) return;
+
+      if (!this.form.employeeName.trim()) {
+        return this.error = 'กรุณากรอกชื่อ';
+      }
+
+      if (!this.form.email.includes('@')) {
+        return this.error = 'รูปแบบ email ไม่ถูกต้อง';
+      }
+
+      if (!/^0\d{9}$/.test(this.form.phoneNumber)) {
+        return this.error = 'เบอร์โทรไม่ถูกต้อง';
+      }
+
       try {
         this.loading = true;
         this.error = '';
         this.success = false;
 
-        await api.put(`/employees/${this.employeeCode}`, this.form);
+        const fd = new FormData();
+        for (const key in this.form) {
+          fd.append(key, this.form[key]);
+        }
+        if (this.avatarFile) {
+          fd.append('avatar', this.avatarFile);
+        }
+
+        await api.put(`/employees/${this.employeeCode}`, fd);
 
         this.success = true;
 
@@ -165,6 +234,20 @@ export default {
           err.response?.data?.message || 'ไม่สามารถบันทึกข้อมูลได้';
       } finally {
         this.loading = false;
+      }
+    },
+    async resetPassword() {
+      if (!confirm('ยืนยันการ reset password ใช่หรือไม่?')) return;
+      const newPass = prompt('ตั้งรหัสผ่านใหม่ (อย่างน้อย 6 ตัว)');
+      if (!newPass || newPass.length < 6) return alert('รหัสผ่านสั้นเกินไป');
+
+      try {
+        await api.patch(`/employees/${this.employeeCode}/reset-password`, {
+          password: newPass
+        });
+        alert('เปลี่ยนรหัสผ่านเรียบร้อย');
+      } catch {
+        alert('เปลี่ยนรหัสผ่านไม่สำเร็จ');
       }
     },
   },
@@ -216,6 +299,7 @@ export default {
   font-size: 28px;
   font-weight: bold;
   color: white;
+  overflow: hidden; 
 }
 
 .meta h3 {
@@ -287,5 +371,33 @@ export default {
   margin-top: 14px;
   color: #34d399;
   font-size: 13px;
+}
+.avatar-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.upload-btn {
+  font-size: 11px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  background: rgba(15, 23, 42, 0.6);
+  color: #c7d2fe;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.upload-btn:hover {
+  background: rgba(30, 64, 175, 0.6);
+  border-color: rgba(129, 140, 248, 0.9);
 }
 </style>

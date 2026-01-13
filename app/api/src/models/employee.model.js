@@ -52,13 +52,15 @@ const employeeSchema = new mongoose.Schema(
     },
 
     division: {
-      type: String,
-      default: 'General',
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Division',
+      required: true
     },
 
     position: {
-      type: String,
-      default: 'Staff',
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Position',
+      required: true
     },
 
     avatar: {

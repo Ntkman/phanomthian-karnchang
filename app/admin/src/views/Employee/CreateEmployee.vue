@@ -50,6 +50,11 @@
               <option value="inactive">Inactive</option>
             </select>
           </div>
+
+          <div class="form-group">
+            <label>Avatar</label>
+            <input type="file" @change="handleFile" accept="image/*" />
+          </div>
         </div>
 
         <div class="actions">
@@ -75,6 +80,9 @@ export default {
       loading: false,
       error: '',
       success: false,
+
+      avatarFile: null, // 👈 ไฟล์รูปที่เลือก
+
       form: {
         employeeName: '',
         age: null,
@@ -88,14 +96,38 @@ export default {
     };
   },
   methods: {
+    // 👇 รับไฟล์จาก input type="file"
+    handleFile(e) {
+      this.avatarFile = e.target.files[0];
+    },
+
     async submitForm() {
       this.error = '';
       this.success = false;
       this.loading = true;
 
       try {
-        // ✅ ใช้ api.js (token จะถูกแนบให้อัตโนมัติ)
-        await api.post('/employees', this.form);
+        // ใช้ FormData เพราะมีไฟล์
+        const formData = new FormData();
+
+        // ใส่ค่าทุก field ลง FormData
+        Object.keys(this.form).forEach((key) => {
+          if (this.form[key] !== null) {
+            formData.append(key, this.form[key]);
+          }
+        });
+
+        // ถ้ามีรูปแนบมา
+        if (this.avatarFile) {
+          formData.append('avatar', this.avatarFile);
+        }
+
+        // ส่งไป backend
+        await api.post('/employees', formData, {
+          headers: {
+            'Content-Type': 'multipart/form-data'
+          }
+        });
 
         this.success = true;
 
@@ -110,6 +142,8 @@ export default {
           role: 'employee',
           status: 'active'
         };
+
+        this.avatarFile = null;
       } catch (err) {
         this.error =
           err.response?.data?.message ||
