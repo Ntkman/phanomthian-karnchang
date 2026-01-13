@@ -9,19 +9,21 @@
       <div class="topbar-title">Stock</div>
 
       <div class="topbar-right">
-        <input class="search" placeholder="Search..." />
+  <div class="user-name-display" v-if="userName">
+    {{ userName }}
+  </div>
 
-        <!-- ตรงนี้คือโปรไฟล์ + เมนู -->
-        <div class="profile-wrapper">
-          <button class="avatar" @click="toggleProfileMenu">A</button>
+  <div class="profile-wrapper">
+    <button class="avatar" @click="toggleProfileMenu">
+      {{ userName ? userName.charAt(0).toUpperCase() : 'U' }}
+    </button>
 
-          <!-- Popup เมนูโปรไฟล์ -->
-          <div v-if="showProfileMenu" class="profile-menu">
-            <button class="profile-item" @click="goToSettings">Settings</button>
-            <button class="profile-item logout" @click="logout">Logout</button>
-          </div>
-        </div>
-      </div>
+    <div v-if="showProfileMenu" class="profile-menu">
+      <button class="profile-item" @click="goToSettings">Settings</button>
+      <button class="profile-item logout" @click="logout">Logout</button>
+    </div>
+  </div>
+</div>
     </header>
 
     <div class="body">
@@ -214,6 +216,7 @@ export default {
     return {
       isCollapsed: false,
       userRole: '',
+      userName: '',
       openEmployee: false,
       openEcommerce: false,
       openProduct: false,
@@ -249,20 +252,27 @@ export default {
           <path class="cls-1" d="M49.33,21H46V18a6,6,0,0,0-6-6H8a6,6,0,0,0-6,6V42a6,6,0,0,0,6,6h2.68a7,7,0,1,0,12.64,0H37.68a7,7,0,1,0,12.64,0H56a6,6,0,0,0,6-6V33C62,26.38,56.32,21,49.33,21ZM6,42V18a2,2,0,0,1,2-2H40a2,2,0,0,1,2,2V44H8A2,2,0,0,1,6,42Zm14,9a3,3,0,1,1-3-3A3,3,0,0,1,20,51Zm27,0a3,3,0,1,1-3-3A3,3,0,0,1,47,51Zm11-9a2,2,0,0,1-2,2H46V25h3.33C54.11,25,58,28.59,58,33Z"></path>
         </svg>`,
       },
-      mounted() {
+    };
+  },
+  mounted() {
+    // 1. เช็ค Token
     const token = localStorage.getItem("token");
     if (!token) {
       this.$router.push("/");
       return;
     }
 
-    // ดึงข้อมูล user จาก localStorage
-    const userData = JSON.parse(localStorage.getItem("user"));
-    if (userData && userData.role) {
-      this.userRole = userData.role;
+    // 2. ดึงข้อมูล User และดึง employeeName มาแสดง
+    try {
+      const userData = JSON.parse(localStorage.getItem("user"));
+      if (userData) {
+        this.userRole = userData.role;
+        // ดึงจากฟิลด์ employeeName ตาม Schema ของคุณ
+        this.userName = userData.employeeName || userData.username || "Employee";
+      }
+    } catch (error) {
+      console.error("Error parsing user data:", error);
     }
-  },
-    };
   },
   computed: {
     pageTitle() {
@@ -291,8 +301,9 @@ export default {
     logout() {
       // ลบ token ที่เก็บไว้ (สมมติใช้ชื่อ 'token')
       localStorage.removeItem("token");
-      localStorage.removeItem("user"); // ถ้าคุณเก็บ user ไว้ด้วย ก็ลบได้
-
+      localStorage.removeItem("user");
+      this.showProfileMenu = false;
+      this.$router.push("/");
       this.showProfileMenu = false;
 
       // ส่งกลับไปหน้า Login
@@ -316,13 +327,6 @@ export default {
     toggleRequest() {
       this.openRequest = !this.openRequest;
     },
-  },
-  mounted() {
-    // ป้องกันคนเข้า /main ตรง ๆ โดยไม่ Login
-    const token = localStorage.getItem("token"); // ถ้าชื่อ key ของคุณต่างออกไป แก้ตรงนี้
-    if (!token) {
-      this.$router.push("/");
-    }
   },
 };
 </script>
