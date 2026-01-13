@@ -1,6 +1,6 @@
 const express = require("express");
 const router = express.Router();
-const Brand = require("../models/Brand");
+const Brand = require("../models/brand.model");
 
 // POST: เพิ่มยี่ห้อใหม่
 router.post("/", async (req, res) => {

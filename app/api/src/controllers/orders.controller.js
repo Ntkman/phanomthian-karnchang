@@ -1,12 +1,53 @@
 // controllers/order.controller.js
 
 const { Product } = require('../models/product.model');
-const Order = require('../models/orders');
+const Order = require('../models/orders.model');
 const StockTransaction = require("../models/stockTransaction.model");
 
+exports.createOrder = async (req, res) => {
+  try {
+    const newOrder = new Order(req.body);
+    await newOrder.save();
+    res.status(201).json(newOrder);
+  } catch (error) {
+    res.status(400).json({ message: "ไม่สามารถสร้างคำสั่งซื้อได้", error });
+  }
+};
+
+/* =========================
+   GET ORDERS (LIST)
+========================= */
+exports.getOrders = async (req, res) => {
+  try {
+    const { status } = req.query;
+    const filter = status ? { status } : {};
+
+    const orders = await Order.find(filter)
+      .populate('employeeId', 'employeeName')
+      .sort({ createdAt: -1 });
+
+    res.json(orders);
+  } catch (error) {
+    res.status(500).json({ message: 'เกิดข้อผิดพลาด', error: error.message });
+  }
+};
+
+/* =========================
+   GET ORDER BY ID
+========================= */
+exports.getOrderById = async (req, res) => {
+  try {
+    const order = await Order.findById(req.params.id);
+    if (!order) {
+      return res.status(404).json({ message: "ไม่พบคำสั่งซื้อ" });
+    }
+    res.json(order);
+  } catch (error) {
+    res.status(500).json({ message: "เกิดข้อผิดพลาดในการดึงข้อมูลออเดอร์" });
+  }
+};
+
 exports.updateOrderStatus = async (req, res) => {
-   console.log("🔥 updateOrderStatus CALLED");
-  console.log("🔥 req.body:", req.body);
   const { id } = req.params; 
   const { status } = req.body; 
 
@@ -14,10 +55,6 @@ exports.updateOrderStatus = async (req, res) => {
     // 1. ค้นหา Order
     const order = await Order.findById(id);
     if (!order) return res.status(404).json({ message: 'ไม่พบคำสั่งซื้อ' });
-
-    console.log("🔥 ORDER FOUND:", order._id);
-    console.log("🔥 ORDER ITEMS:", order.items);
-    
     if (order.status !== 'pending') {
       return res.status(400).json({ message: 'รายการนี้ได้รับการจัดการไปแล้ว' });
     }
@@ -47,23 +84,17 @@ exports.updateOrderStatus = async (req, res) => {
 
         // B. บันทึกข้อมูลลงใน Collection StockTransactions (ตามรูปตัวอย่างที่ 2)
         const newTransaction = new StockTransaction({
-          product: product._id,         // ObjectId สินค้า
-          type: "OUT",                  // ประเภทการเบิกออก
-          quantity: quantityToReduce,    // จำนวนที่เบิก
-          beforeQty: beforeQty,         // จำนวนก่อนหน้า
-          afterQty: afterQty,           // จำนวนหลังหักออก
-          remark: "[ใช้งานซ่อม]",         // หมายเหตุตามรูป d67823.png
-          // ใช้ ID พนักงานจาก Order หรือถ้าไม่มีให้ใช้ Default ID ตามรูป
+          product: product._id,
+          type: "OUT",
+          quantity: quantityToReduce,
+          beforeQty: beforeQty,
+          afterQty: afterQty,
+          remark: "ใช้งานซ่อม",
           performedBy: order.employeeId,
           createdAt: new Date()
         });
 
         await newTransaction.save();
-        console.log(`✅ ตัดสต็อกสินค้า ${product.productName} เรียบร้อย (คงเหลือ: ${afterQty})`);
-        console.log("🧪 TX DATA:", {
-  product: product._id,
-  performedBy: order.employeeId
-});
       }
     }
 
@@ -92,7 +123,6 @@ exports.getOrders = async (req, res) => {
       .populate('employeeId', 'employeeName') 
       .sort({ createdAt: -1 });
 
-    // 2. ใส่บรรทัดนี้เพื่อ Debug ดูที่หน้าจอ Terminal ของ Backend
     console.log("------------------------------------------");
     if (orders.length > 0) {
       console.log("เช็คข้อมูลพนักงานใน Order แรก:", orders[0].employeeId);

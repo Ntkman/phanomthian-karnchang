@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const Category = require('../models/Category');
+const Category = require('../models/category.model');
 const { Product } = require('../models/product.model');
 
 // 1. GET all categories (คงเดิม)
