@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const Order = require('../models/Order');
+const Order = require('../models/Orders');
 const { Product } = require('../models/product.model');
 // ตัวอย่างในส่วนที่ดึงข้อมูล Order ทั้งหมด
 const getOrders = async (req, res) => {

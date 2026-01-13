@@ -1,10 +1,12 @@
 // controllers/order.controller.js
 
 const { Product } = require('../models/product.model');
-const Order = require('../models/order.model');
+const Order = require('../models/orders');
 const StockTransaction = require("../models/stockTransaction.model");
 
 exports.updateOrderStatus = async (req, res) => {
+   console.log("🔥 updateOrderStatus CALLED");
+  console.log("🔥 req.body:", req.body);
   const { id } = req.params; 
   const { status } = req.body; 
 
@@ -39,6 +41,9 @@ exports.updateOrderStatus = async (req, res) => {
         // A. อัปเดตจำนวนสินค้าใน Collection Products
         product.quantity = afterQty;
         await product.save();
+        if (!order.employeeId) {
+  throw new Error("Order นี้ไม่มี employeeId ไม่สามารถตัด stock ได้");
+}
 
         // B. บันทึกข้อมูลลงใน Collection StockTransactions (ตามรูปตัวอย่างที่ 2)
         const newTransaction = new StockTransaction({
@@ -49,12 +54,16 @@ exports.updateOrderStatus = async (req, res) => {
           afterQty: afterQty,           // จำนวนหลังหักออก
           remark: "[ใช้งานซ่อม]",         // หมายเหตุตามรูป d67823.png
           // ใช้ ID พนักงานจาก Order หรือถ้าไม่มีให้ใช้ Default ID ตามรูป
-          performedBy: order.employeeId || "000000000000000000000000", 
+          performedBy: order.employeeId,
           createdAt: new Date()
         });
 
         await newTransaction.save();
         console.log(`✅ ตัดสต็อกสินค้า ${product.productName} เรียบร้อย (คงเหลือ: ${afterQty})`);
+        console.log("🧪 TX DATA:", {
+  product: product._id,
+  performedBy: order.employeeId
+});
       }
     }
 
