@@ -560,7 +560,7 @@ export default {
       existingItem.quantity++;
     } else {
       this.cart.push({
-        _id: product._id,
+        product: product._id,
         productName: product.productName,
         price: product.price,
         quantity: 1,
@@ -603,7 +603,13 @@ export default {
     const orderPayload = {
       employeeId: userData.id,
       employeeName: userData.employeeName, // ส่ง ID พนักงานที่ได้จาก localStorage
-      items: this.cart,
+      items: this.cart.map(item => ({
+        product: item.product,          // ✅ ObjectId ของสินค้า
+        productName: item.productName,
+        price: item.price,
+        quantity: item.quantity,
+        image: item.image
+      })),
       totalAmount: this.cartTotal,
       status: "pending",
       createdAt: new Date(),

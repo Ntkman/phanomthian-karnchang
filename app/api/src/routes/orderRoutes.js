@@ -31,7 +31,9 @@ router.get('/', async (req, res) => {
   try {
     const { status } = req.query;
     const filter = status ? { status } : {};
-    const orders = await Order.find(filter).sort({ createdAt: -1 });
+    const orders = await Order.find(filter)
+      .populate('employeeId', 'employeeName')
+      .sort({ createdAt: -1 });
     res.json(orders);
   } catch (error) {
     res.status(500).json({ message: "เกิดข้อผิดพลาดในการดึงข้อมูล" });
@@ -64,7 +66,7 @@ router.put('/:id', async (req, res) => {
     if (status === 'confirmed' && order.status !== 'confirmed') {
       for (const item of order.items) {
         // อัปเดตสต็อกในตาราง Product โดยลดค่า (negative) ตามจำนวนที่สั่ง
-        await Product.findByIdAndUpdate(item._id, {
+        await Product.findByIdAndUpdate(item.product, {
           $inc: { quantity: -item.quantity } 
         });
       }

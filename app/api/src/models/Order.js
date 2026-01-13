@@ -2,6 +2,11 @@ const mongoose = require('mongoose');
 
 const OrderSchema = new mongoose.Schema({
   items: [{
+    product: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Product',
+      required: true
+    },
     productName: String,
     price: Number,
     quantity: Number,

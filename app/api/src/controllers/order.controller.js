@@ -12,6 +12,9 @@ exports.updateOrderStatus = async (req, res) => {
     // 1. ค้นหา Order
     const order = await Order.findById(id);
     if (!order) return res.status(404).json({ message: 'ไม่พบคำสั่งซื้อ' });
+
+    console.log("🔥 ORDER FOUND:", order._id);
+    console.log("🔥 ORDER ITEMS:", order.items);
     
     if (order.status !== 'pending') {
       return res.status(400).json({ message: 'รายการนี้ได้รับการจัดการไปแล้ว' });
@@ -21,7 +24,7 @@ exports.updateOrderStatus = async (req, res) => {
     if (status === 'confirmed') {
       for (const item of order.items) {
         // อ้างอิง ID สินค้าจาก item._id ตามโครงสร้างในรูป Order ของคุณ
-        const pId = item._id; 
+        const pId = item.product; 
         const product = await Product.findById(pId);
 
         if (!product) {
