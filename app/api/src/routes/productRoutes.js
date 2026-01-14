@@ -1,6 +1,7 @@
 // src/routes/productRoutes.js
 const express = require('express');
 const multer = require('multer');
+const { auth } = require('../middleware/auth');
 const productController = require('../controllers/productController');
 const router = express.Router();
 const storage = multer.diskStorage({
