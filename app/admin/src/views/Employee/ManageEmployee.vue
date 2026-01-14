@@ -11,12 +11,38 @@
       </router-link>
 
       <div class="right-actions">
-        <button class="btn-ghost">
+        <button class="btn-ghost" @click="showFilter = !showFilter">
           Filters ▾
         </button>
-        <button class="btn-outline">
+        <button class="btn-outline" @click="exportCSV">
           Export CSV
         </button>
+      </div>
+    </div>
+    <div v-if="showFilter" class="filter-panel">
+      <div class="filter-item">
+        <label>Division</label>
+        <select v-model="filters.division" class="filter-select">
+          <option value="">All Divisions</option>
+          <option v-for="d in divisionOptions" :key="d" :value="d">{{ d }}</option>
+        </select>
+      </div>
+
+      <div class="filter-item">
+        <label>Position</label>
+        <select v-model="filters.position" class="filter-select">
+          <option value="">All Positions</option>
+          <option v-for="p in positionOptions" :key="p" :value="p">{{ p }}</option>
+        </select>
+      </div>
+
+      <div class="filter-item">
+        <label>Status</label>
+        <select v-model="filters.status" class="filter-select">
+          <option value="">All Status</option>
+          <option value="active">Active</option>
+          <option value="inactive">Inactive</option>
+        </select>
       </div>
     </div>
 
@@ -168,18 +194,31 @@ export default {
       perPage: 8,
       employees: [],
       loading: false,
+      filters: {
+        division: '',
+        position: '',
+        status: ''
+      },
+      showFilter: false,
     };
   },
   computed: {
     filteredEmployees() {
       const q = this.search.toLowerCase();
-      if (!q) return this.employees;
-      return this.employees.filter(emp =>
-        emp.name.toLowerCase().includes(q) ||
-        emp.email.toLowerCase().includes(q) ||
-        emp.division.toLowerCase().includes(q) ||
-        emp.position.toLowerCase().includes(q)
-      );
+
+      return this.employees.filter(emp => {
+        const matchSearch =
+          emp.name.toLowerCase().includes(q) ||
+          emp.email.toLowerCase().includes(q) ||
+          emp.division.toLowerCase().includes(q) ||
+          emp.position.toLowerCase().includes(q);
+
+        const matchDivision = !this.filters.division || emp.division === this.filters.division;
+        const matchPosition = !this.filters.position || emp.position === this.filters.position;
+        const matchStatus = !this.filters.status || emp.status === this.filters.status;
+
+        return matchSearch && matchDivision && matchPosition && matchStatus;
+      });
     },
     paginatedEmployees() {
       const start = (this.page - 1) * this.perPage;
@@ -194,7 +233,13 @@ export default {
     },
     endEntry() {
       return Math.min(this.page * this.perPage, this.filteredEmployees.length);
-    }
+    },
+    divisionOptions() {
+      return [...new Set(this.employees.map(e => e.division))];
+    },
+    positionOptions() {
+      return [...new Set(this.employees.map(e => e.position))];
+    },
   },
   watch: {
     search() {
@@ -289,6 +334,40 @@ export default {
           text: err.response?.data?.message || 'เปลี่ยนสถานะไม่สำเร็จ'
         });
       }
+    },
+    exportCSV() {
+      if (!this.filteredEmployees.length) {
+        alert('No data to export');
+        return;
+      }
+
+      const headers = ['Employee Code', 'Name', 'Email', 'Division', 'Position', 'Status', 'Start Date'];
+
+      const rows = this.filteredEmployees.map(emp => [
+        emp.employeeCode,
+        emp.name,
+        emp.email,
+        emp.division,
+        emp.position,
+        emp.status,
+        emp.startDate
+      ]);
+
+      const csvContent = [headers, ...rows]
+        .map(e => e.map(v => `"${v ?? ''}"`).join(','))
+        .join('\n');
+
+      // ✅ ใส่ BOM ตรงนี้สำคัญมาก
+      const BOM = '\uFEFF';
+      const blob = new Blob([BOM + csvContent], { type: 'text/csv;charset=utf-8;' });
+
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `employees_${Date.now()}.csv`;
+      link.click();
+
+      URL.revokeObjectURL(url);
     }
   },
   mounted() {
@@ -632,4 +711,62 @@ export default {
   opacity: 0.4;
   cursor: default;
 }
+/* ===== FILTER PANEL ===== */
+.filter-panel {
+  margin-top: 10px;
+  display: flex;
+  gap: 16px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: #0b1020;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+  animation: fadeSlide 0.2s ease;
+}
+
+.filter-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 160px;
+}
+
+.filter-item label {
+  font-size: 11px;
+  color: #9ca3af;
+  letter-spacing: 0.04em;
+}
+
+.filter-select {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #020617;
+  color: #e5e7f5;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  font-size: 13px;
+  outline: none;
+  transition: all 0.15s ease;
+}
+
+.filter-select:hover {
+  border-color: rgba(129, 140, 248, 0.7);
+}
+
+.filter-select:focus {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 2px rgba(59,130,246,0.15);
+}
+
+/* animation เวลาปรากฏ */
+@keyframes fadeSlide {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 </style>

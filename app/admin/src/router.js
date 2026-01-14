@@ -18,6 +18,7 @@ import StockAdjustment from './views/Stock/StockAdjustment.vue';
 import Request from './views/Request/RequestPage.vue';
 import EmployeeSettingPage from './views/Employee/EmployeeSetting.vue';
 import RequestHistory from './views/Request/RequestHistory.vue';
+import DashboardPage from './components/DashboardPage.vue'
 
 const routes = [
     {
@@ -33,7 +34,11 @@ const routes = [
             {
                 path: '',
                 name: 'Dashboard',
-                redirect: { name: 'Main' }
+                component: DashboardPage,
+                meta: {
+                    title: 'Dashboard',
+                    breadcrumb: ['Dashboard']
+                }
             },
             { // Path หัวข้อใหญ่ ที่ต้องการ
                 path: 'employee',
@@ -175,22 +180,22 @@ const routes = [
                 path: 'request',
                 children: [
                     {
-                        path: 'requestPage',
-                        name: 'requestPage',
-                        component: Request,
-                        meta: {
-                            title: 'requestPage',
-                            breadcrumb: ['request', 'Request']
-                        }
+                    path: '',
+                    name: 'Request',
+                    component: Request,
+                    meta: {
+                        title: 'Request',
+                        breadcrumb: ['Request']
+                    }
                     },
                     {
-                        path: 'requestHistoryPage',
-                        name: 'requestHistoryPage',
-                        component: RequestHistory,
-                        meta: {
-                            title: 'requestHistoryPage',
-                            breadcrumb: ['request', 'RequestHistory']
-                        }
+                    path: 'history',
+                    name: 'RequestHistory',
+                    component: RequestHistory,
+                    meta: {
+                        title: 'Request History',
+                        breadcrumb: ['Request', 'History']
+                    }
                     },
                 ]
             }
