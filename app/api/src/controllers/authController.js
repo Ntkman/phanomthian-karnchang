@@ -50,7 +50,10 @@ exports.login = async (req, res) => {
       message: 'เข้าสู่ระบบสำเร็จ',
       token,
       user: {
-        id: user._id,
+        _id: user._id,
+        employeeCode: user.employeeCode,
+        username: user.username,
+        email: user.email,
         employeeName: user.employeeName,
         role: user.role
       }

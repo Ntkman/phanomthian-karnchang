@@ -51,7 +51,7 @@
 
         <div class="form-item">
           <label>Employee Name</label>
-          <input v-model="form.employeeName" />
+          <input v-model="form.employeeName" :disabled="!canEditSensitive" />
         </div>
 
         <div class="form-item">
@@ -61,17 +61,17 @@
 
         <div class="form-item">
           <label>Email</label>
-          <input v-model="form.email" />
+          <input v-model="form.email" :disabled="!canEditSensitive" />
         </div>
 
         <div class="form-item">
           <label>Phone Number</label>
-          <input v-model="form.phoneNumber" />
+          <input v-model="form.phoneNumber" :disabled="!canEditSensitive" />
         </div>
 
         <div class="form-item">
           <label>Age</label>
-          <input type="number" v-model="form.age" />
+          <input type="number" v-model="form.age" :disabled="!canEditSensitive" />
         </div>
 
         <div class="form-item">
@@ -115,7 +115,7 @@
           <input type="date" v-model="form.startDate" />
         </div>
 
-        <div v-if="isOwner" style="margin-top:20px">
+        <div v-if="isSelf" style="margin-top:20px">
           <button class="btn-outline" @click="resetPassword">
             Reset Password
           </button>
@@ -154,6 +154,15 @@ export default {
   computed: {
     isOwner() {
       return this.currentUser?.role === 'owner';
+    },
+    isSelf() {
+      return this.currentUser?.employeeCode === this.form?.employeeCode;
+    },
+
+    canEditSensitive() {
+      // แก้ข้อมูล sensitive ได้ เฉพาะ:
+      // - แก้ของตัวเอง
+      return this.isSelf;
     }
   },
   methods: {
