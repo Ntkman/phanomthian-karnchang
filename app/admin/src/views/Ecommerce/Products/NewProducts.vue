@@ -35,7 +35,7 @@ const product = ref({
   images: [],
   price: 0, // ตรงกับ Schema
   currency: "THB",
-  stock: 1
+  quantity: 1
 });
 
 const isDragging = ref(false);
@@ -95,7 +95,7 @@ function resetForm() {
     images: [],
     price: 0,
     currency: "THB",
-    stock: 1
+    quantity: 1
   });
 }
 watch(

@@ -62,6 +62,13 @@
                   active-class="is-active"
                   >สร้าง</router-link
                 >
+                <router-link
+                  to="/main/employee/setting"
+                  class="submenu-item"
+                  active-class="is-active"
+                >
+                  Division & Position
+                </router-link>
               </div>
             </transition>
           </div>

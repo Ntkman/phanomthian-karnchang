@@ -65,7 +65,7 @@ router.put('/:id', async (req, res) => {
       for (const item of order.items) {
         // อัปเดตสต็อกในตาราง Product โดยลดค่า (negative) ตามจำนวนที่สั่ง
         await Product.findByIdAndUpdate(item._id, {
-          $inc: { stock: -item.quantity } 
+          $inc: { quantity: -item.quantity } 
         });
       }
     }

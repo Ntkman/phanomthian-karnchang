@@ -89,7 +89,7 @@ const productSchema = new mongoose.Schema({
     },
   ],
 
-  stock: {
+  quantity: {
     type: Number,
     default: 1,
     min: [0, 'จำนวนสต็อกไม่สามารถติดลบได้']

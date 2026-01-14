@@ -16,6 +16,7 @@ import StockHistory from './views/Stock/StockHistory.vue';
 import StockOut from './views/Stock/StockOut.vue';
 import StockAdjustment from './views/Stock/StockAdjustment.vue';
 import Request from './views/Request/RequestPage.vue';
+import EmployeeSettingPage from './views/Employee/EmployeeSetting.vue';
 
 const routes = [
     {
@@ -71,6 +72,15 @@ const routes = [
                         meta: {
                             title: 'Edit Employee',
                             breadcrumb: ['Employee', 'Manage Employee', 'Edit']
+                        }
+                    },
+                    {
+                        path: 'setting',
+                        name: 'EmployeeSetting',
+                        component: EmployeeSettingPage,
+                        meta: {
+                            title: 'Employee Setting',
+                            breadcrumb: ['Employee', 'Division & Position']
                         }
                     }
                 ]

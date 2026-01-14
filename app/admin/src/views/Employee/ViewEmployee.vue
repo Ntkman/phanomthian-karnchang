@@ -14,11 +14,31 @@
     </div>
 
     <!-- Profile Card -->
-    <div class="profile-card" v-if="employee">
+    <!-- Loading -->
+    <div v-if="loading" class="profile-card">
+      กำลังโหลดข้อมูล...
+    </div>
 
+    <!-- Error -->
+    <div v-else-if="error" class="profile-card">
+      {{ error }}
+    </div>
+
+    <!-- Success -->
+    <div class="profile-card" v-else>
       <div class="profile-top">
         <div class="avatar">
-          {{ employee.employeeName.charAt(0) }}
+          <!-- ถ้ามี avatar -->
+          <img
+            v-if="employee.avatar"
+            :src="fullAvatarUrl"
+            alt="avatar"
+          />
+
+          <!-- ถ้าไม่มี avatar -->
+          <span v-else>
+            {{ employee?.employeeName?.charAt(0) || '?' }}
+          </span>
         </div>
 
         <div class="meta">
@@ -56,12 +76,12 @@
 
         <div class="info-item">
           <label>Division</label>
-          <span>{{ employee.division }}</span>
+          <span>{{ employee.division?.name || '-' }}</span>
         </div>
 
         <div class="info-item">
           <label>Position</label>
-          <span>{{ employee.position }}</span>
+          <span>{{ employee.position?.name || '-' }}</span>
         </div>
 
         <div class="info-item">
@@ -89,13 +109,32 @@ export default {
     return {
       employee: null,
       employeeCode: this.$route.params.employeeCode,
+      loading: true,     // ✅ เพิ่ม
+      error: null        // ✅ เพิ่ม
     };
+  },
+  computed: {
+    fullAvatarUrl() {
+    return this.employee?.avatar
+      ? `http://localhost:5000${this.employee.avatar}`
+      : '';
+  }
   },
   methods: {
     async fetchEmployee() {
+    try {
+      this.loading = true;
+      this.error = null;
+
       const res = await api.get(`/employees/${this.employeeCode}`);
       this.employee = res.data.employee;
-    },
+    } catch (err) {
+      this.error = 'ไม่พบข้อมูลพนักงาน';
+      console.error(err);
+    } finally {
+      this.loading = false;
+    }
+  },
     formatDate(date) {
       return new Date(date).toLocaleDateString('th-TH');
     },
@@ -186,5 +225,24 @@ export default {
 .info-item span {
   font-size: 14px;
   font-weight: 500;
+}
+.avatar {
+  width: 72px;
+  height: 72px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #1e88e5, #005bea);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  font-weight: bold;
+  color: white;
+  overflow: hidden; /* ⭐ สำคัญมาก */
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 </style>

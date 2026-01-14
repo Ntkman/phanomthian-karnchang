@@ -12,15 +12,23 @@ exports.createEmployee = async (req, res) => {
       password,
       division,
       position,
-      avatar,
       startDate,
       status,
       role,
     } = req.body;
 
+    const avatar = req.file ? `/uploads/${req.file.filename}` : "";
+
     // ===== ตรวจค่าว่างพื้นฐาน =====
     if (!employeeName || !email || !username || !password || !phoneNumber) {
       return res.status(400).json({ message: 'กรุณากรอกข้อมูลให้ครบ' });
+    }
+
+    // ✅ ตรวจ division / position
+    if (!division || !position) {
+      return res.status(400).json({ 
+        message: 'กรุณาเลือกฝ่าย (Division) และตำแหน่ง (Position)' 
+      });
     }
 
     // ===== กัน email / username / phoneNumber ซ้ำ =====
@@ -34,26 +42,23 @@ exports.createEmployee = async (req, res) => {
       });
     }
 
-    // ===== สร้าง instance ใหม่ตาม model =====
     const employee = new Employee({
       employeeName,
       age,
       phoneNumber,
       email,
       username,
-      password,            // pre('save') จะ hash ให้เอง
-      division: division || 'General',
-      position: position || 'Staff',
-      avatar: avatar || '', // ถ้าไม่มีตอนนี้ อนาคตอาจตั้ง default รูป
+      password,
+      division,
+      position,
+      avatar,
       startDate: startDate || Date.now(),
       status: status || 'active',
-      role: role || 'employee', // กันกรณีไม่ได้ส่งมา = employee
-      // employeeCode ไม่ต้องเซ็ต เพราะ model ทำ default ให้แล้ว
+      role: role || 'employee',
     });
 
     await employee.save();
 
-    // ไม่ส่ง password กลับ
     const empSafe = employee.toObject();
     delete empSafe.password;
 
@@ -61,18 +66,23 @@ exports.createEmployee = async (req, res) => {
       message: 'สร้างบัญชีพนักงานสำเร็จ',
       employee: empSafe,
     });
+
   } catch (err) {
     console.error('createEmployee error:', err);
-    return res
-      .status(500)
-      .json({ message: 'เกิดข้อผิดพลาดในระบบ', error: err.message });
+    return res.status(500).json({
+      message: 'เกิดข้อผิดพลาดในระบบ',
+      error: err.message
+    });
   }
 };
 
 // GET /api/employees
 exports.getEmployees = async (req, res) => {
   try {
-    const employees = await Employee.find().sort({ createdAt: -1 });
+    const employees = await Employee.find()
+      .populate('division', 'name')   // ดึงเฉพาะ field name
+      .populate('position', 'name')
+      .sort({ createdAt: -1 });
 
     // ถ้าอยากส่งกลับให้ frontend ใช้งานง่าย ๆ ตามตาราง
     const mapped = employees.map(emp => ({
@@ -97,7 +107,10 @@ exports.getEmployeeByCode = async (req, res) => {
   try {
     const { employeeCode } = req.params;
 
-    const employee = await Employee.findOne({ employeeCode }).select('-password');
+    const employee = await Employee.findOne({ employeeCode })
+      .populate('division', 'name')
+      .populate('position', 'name')
+      .select('-password');
 
     if (!employee) {
       return res.status(404).json({ message: 'ไม่พบพนักงาน' });
@@ -115,9 +128,17 @@ exports.updateEmployee = async (req, res) => {
   try {
     const { employeeCode } = req.params;
 
+    // เตรียมข้อมูลที่จะแก้ไข
+    const updateData = { ...req.body };
+
+    // ถ้ามีไฟล์ใหม่ → อัปเดต avatar
+    if (req.file) {
+      updateData.avatar = `/uploads/${req.file.filename}`;
+    }
+
     const updated = await Employee.findOneAndUpdate(
       { employeeCode },
-      req.body,
+      updateData,
       { new: true, runValidators: true }
     ).select('-password');
 
@@ -132,5 +153,27 @@ exports.updateEmployee = async (req, res) => {
   } catch (err) {
     console.error('updateEmployee error:', err);
     res.status(500).json({ message: 'อัปเดตไม่สำเร็จ', error: err.message });
+  }
+};
+exports.toggleEmployeeStatus = async (req, res) => {
+  try {
+    const { employeeCode } = req.params;
+
+    const employee = await Employee.findOne({ employeeCode });
+
+    if (!employee) {
+      return res.status(404).json({ message: 'ไม่พบพนักงาน' });
+    }
+
+    // toggle active <-> inactive
+    employee.status = employee.status === 'active' ? 'inactive' : 'active';
+    await employee.save();
+
+    res.json({
+      message: 'เปลี่ยนสถานะสำเร็จ',
+      status: employee.status
+    });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
   }
 };

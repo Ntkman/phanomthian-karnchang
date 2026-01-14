@@ -16,8 +16,8 @@ exports.updateOrderStatus = async (req, res) => {
       for (const item of order.items) {
         // ค้นหาสินค้าที่ ID ตรงกัน และ สต็อกต้อง >= จำนวนที่สั่ง
         const product = await Product.findOneAndUpdate(
-          { _id: item._id, stock: { $gte: item.quantity } }, 
-          { $inc: { stock: -item.quantity } },
+          { _id: item._id, quantity: { $gte: item.quantity } }, 
+          { $inc: { quantity: -item.quantity } },
           { new: true }
         );
 

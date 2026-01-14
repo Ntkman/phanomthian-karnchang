@@ -10,6 +10,7 @@ const stockSchema = new mongoose.Schema({
 
   quantity: {
     type: Number,
+    ref: 'Product',
     default: 0,
     min: 0
   },

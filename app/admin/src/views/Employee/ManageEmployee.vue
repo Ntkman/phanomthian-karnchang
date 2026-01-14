@@ -82,6 +82,8 @@
                 <span
                   class="status-pill"
                   :class="'status-' + emp.status"
+                  @click="toggleStatus(emp)"
+                  style="cursor:pointer"
                 >
                   <span class="dot"></span>
                   {{ formatStatus(emp.status) }}
@@ -155,6 +157,7 @@
 
 <script>
 import api from '@/services/api';
+import Swal from 'sweetalert2';
 
 export default {
   name: 'ManageEmployee',
@@ -165,7 +168,6 @@ export default {
       perPage: 8,
       employees: [],
       loading: false,
-      error: null,
     };
   },
   computed: {
@@ -176,11 +178,9 @@ export default {
         emp.name.toLowerCase().includes(q) ||
         emp.email.toLowerCase().includes(q) ||
         emp.division.toLowerCase().includes(q) ||
-        emp.position.toLowerCase().includes(q) ||
-        String(emp.id).toLowerCase().includes(q)
+        emp.position.toLowerCase().includes(q)
       );
     },
-    // ข้อมูลที่ถูก slice ตามหน้า
     paginatedEmployees() {
       const start = (this.page - 1) * this.perPage;
       return this.filteredEmployees.slice(start, start + this.perPage);
@@ -197,7 +197,6 @@ export default {
     }
   },
   watch: {
-    // เวลาเปลี่ยนคำค้น ให้กลับไปหน้า 1
     search() {
       this.page = 1;
     }
@@ -205,20 +204,14 @@ export default {
   methods: {
     formatStatus(status) {
       switch (status) {
-        case 'active':
-          return 'Active';
-        case 'inactive':
-          return 'Inactive';
-        case 'probation':
-          return 'Probation';
-        default:
-          return status;
+        case 'active': return 'Active';
+        case 'inactive': return 'Inactive';
+        default: return status;
       }
     },
+
     goToPage(p) {
-      if (p >= 1 && p <= this.totalPages) {
-        this.page = p;
-      }
+      if (p >= 1 && p <= this.totalPages) this.page = p;
     },
     nextPage() {
       if (this.page < this.totalPages) this.page++;
@@ -226,23 +219,25 @@ export default {
     prevPage() {
       if (this.page > 1) this.page--;
     },
-    // ✅ ใช้ api.js
+
+    // ================= FETCH =================
     async fetchEmployees() {
       try {
         this.loading = true;
-        this.error = null;
 
         const res = await api.get('/employees');
         const data = res.data;
 
         this.employees = (data.employees || []).map(emp => ({
           employeeCode: emp.employeeCode,
-          name: emp.employeeName,
+          name: emp.name,
           email: emp.email,
-          division: emp.division || 'General',
-          position: emp.position || 'Staff',
+          division: emp.division?.name || 'ไม่ระบุ',
+          position: emp.position?.name || 'ไม่ระบุ',
           status: emp.status || 'active',
-          avatar: emp.avatar || 'https://i.pravatar.cc/80?u=' + emp.email,
+          avatar: emp.avatar
+            ? `http://localhost:5000${emp.avatar}`
+            : 'https://i.pravatar.cc/80?u=' + emp.email,
           startDate: emp.startDate
             ? new Date(emp.startDate).toLocaleDateString('th-TH')
             : '-',
@@ -250,11 +245,49 @@ export default {
 
         this.page = 1;
       } catch (err) {
-        this.error =
-          err.response?.data?.message ||
-          'เกิดข้อผิดพลาดในการโหลดข้อมูลพนักงาน';
+        Swal.fire({
+          icon: 'error',
+          title: 'โหลดข้อมูลไม่สำเร็จ',
+          text: err.response?.data?.message || 'ไม่สามารถโหลดข้อมูลพนักงานได้'
+        });
       } finally {
         this.loading = false;
+      }
+    },
+
+    // ================= TOGGLE STATUS =================
+    async toggleStatus(emp) {
+      const result = await Swal.fire({
+        title: 'ยืนยันการเปลี่ยนสถานะ',
+        text: `ต้องการเปลี่ยนสถานะของ ${emp.name} ใช่หรือไม่?`,
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonText: 'ยืนยัน',
+        cancelButtonText: 'ยกเลิก',
+        confirmButtonColor: '#2563eb',
+        cancelButtonColor: '#6b7280'
+      });
+
+      if (!result.isConfirmed) return;
+
+      try {
+        await api.patch(`/employees/${emp.employeeCode}/status`);
+
+        emp.status = emp.status === 'active' ? 'inactive' : 'active';
+
+        Swal.fire({
+          icon: 'success',
+          title: 'สำเร็จ',
+          text: 'เปลี่ยนสถานะเรียบร้อยแล้ว',
+          timer: 1200,
+          showConfirmButton: false
+        });
+      } catch (err) {
+        Swal.fire({
+          icon: 'error',
+          title: 'เกิดข้อผิดพลาด',
+          text: err.response?.data?.message || 'เปลี่ยนสถานะไม่สำเร็จ'
+        });
       }
     }
   },
@@ -263,6 +296,7 @@ export default {
   }
 };
 </script>
+
 
 <style scoped>
 .employee-page {

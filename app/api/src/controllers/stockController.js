@@ -1,36 +1,37 @@
-const Stock = require("../models/stock.model");
+const { Product } = require('../models/product.model');
 const StockTransaction = require("../models/stockTransaction.model");
 
 exports.stockIn = async (req, res) => {
   try {
     const { productId, quantity, remark } = req.body;
-
-    // ถ้ายังไม่ได้ทำ auth middleware ให้ mock user ไปก่อน
     const employeeId = req.user?.id || "000000000000000000000000";
 
-    let stock = await Stock.findOne({ product: productId });
+    // เปลี่ยนจาก Stock.findOne เป็น Product.findById
+    let product = await Product.findById(productId);
 
-    if (!stock) {
-      stock = await Stock.create({ product: productId, quantity: 0 });
+    if (!product) {
+      return res.status(404).json({ message: "ไม่พบสินค้าในระบบ" });
     }
 
-    const beforeQty = stock.quantity;
-    const afterQty = beforeQty + quantity;
+    const beforeQty = product.quantity || 0;
+    const afterQty = beforeQty + Number(quantity);
 
-    stock.quantity = afterQty;
-    await stock.save();
+    // อัปเดตที่ตัว Product เลย
+    product.quantity = afterQty;
+    await product.save();
 
+    // บันทึกประวัติ (Transaction) เหมือนเดิม
     const transaction = await StockTransaction.create({
       product: productId,
       type: "IN",
-      quantity,
+      quantity: Number(quantity),
       beforeQty,
       afterQty,
       remark,
       performedBy: employeeId,
     });
 
-    res.json({ message: "Stock in success", transaction });
+    res.json({ message: "เพิ่มสต็อกสำเร็จ", transaction });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -41,29 +42,31 @@ exports.stockOut = async (req, res) => {
     const { productId, quantity, remark } = req.body;
     const employeeId = req.user?.id || "000000000000000000000000";
 
-    let stock = await Stock.findOne({ product: productId });
+    // เปลี่ยนจาก Stock.findOne เป็น Product.findById
+    let product = await Product.findById(productId);
 
-    if (!stock || stock.quantity < quantity) {
-      return res.status(400).json({ message: "Stock not enough" });
+    // ตรวจสอบว่ามีสินค้า และมีจำนวนพอให้ตัดไหม
+    if (!product || product.quantity < quantity) {
+      return res.status(400).json({ message: "สินค้าไม่พอ หรือไม่พบสินค้า" });
     }
 
-    const beforeQty = stock.quantity;
-    const afterQty = beforeQty - quantity;
+    const beforeQty = product.quantity;
+    const afterQty = beforeQty - Number(quantity);
 
-    stock.quantity = afterQty;
-    await stock.save();
+    product.quantity = afterQty;
+    await product.save();
 
     const transaction = await StockTransaction.create({
       product: productId,
       type: "OUT",
-      quantity,
+      quantity: Number(quantity),
       beforeQty,
       afterQty,
       remark,
       performedBy: employeeId,
     });
 
-    res.json({ message: "Stock out success", transaction });
+    res.json({ message: "ตัดสต็อกสำเร็จ", transaction });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -71,8 +74,9 @@ exports.stockOut = async (req, res) => {
 
 exports.getStockByProduct = async (req, res) => {
   try {
-    const stock = await Stock.findOne({ product: req.params.productId });
-    res.json(stock || { quantity: 0 });
+    // ดึง Product มาเพื่อดูฟิลด์ quantity โดยตรง
+    const product = await Product.findById(req.params.productId).select('quantity');
+    res.json(product || { quantity: 0 });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -83,17 +87,17 @@ exports.adjustStock = async (req, res) => {
     const { productId, actualQty, remark } = req.body;
     const employeeId = req.user?.id || "000000000000000000000000";
 
-    let stock = await Stock.findOne({ product: productId });
+    let product = await Product.findOne({ product: productId });
 
-    if (!stock) {
-      stock = await Stock.create({ product: productId, quantity: 0 });
+    if (!product) {
+      product = await product.create({ product: productId, quantity: 0 });
     }
 
-    const beforeQty = stock.quantity;
+    const beforeQty = product.quantity;
     const afterQty = actualQty;
 
-    stock.quantity = afterQty;
-    await stock.save();
+    product.quantity = afterQty;
+    await product.save();
 
     const transaction = await StockTransaction.create({
       product: productId,
