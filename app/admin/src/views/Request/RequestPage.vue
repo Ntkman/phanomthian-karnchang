@@ -58,8 +58,7 @@
 </template>
 
 <script>
-import axios from "axios";
-const SERVER_BASE_URL = "http://localhost:5000";
+import api from "@/services/api";
 
 export default {
   data() {
@@ -72,7 +71,7 @@ export default {
     async fetchPendingOrders() {
       this.isLoading = true;
       try {
-        const response = await axios.get(`${SERVER_BASE_URL}/api/orders?status=pending`);
+        const response = await api.get('/orders?status=pending');
         this.orders = response.data;
       } catch (error) {
         console.error("Fetch error:", error);
@@ -85,7 +84,7 @@ export default {
       if (!confirm(`คุณต้องการ ${actionText} คำสั่งซื้อนี้ใช่หรือไม่?`)) return;
 
       try {
-        await axios.put(`${SERVER_BASE_URL}/api/orders/${orderId}`, { status: newStatus });
+        await api.put(`/orders/${orderId}`, { status: newStatus });
         this.fetchPendingOrders();
       } catch (error) {
         alert("เกิดข้อผิดพลาดในการอัปเดต");

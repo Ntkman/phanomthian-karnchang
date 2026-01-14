@@ -694,7 +694,7 @@ export default {
       const userJson = localStorage.getItem("user");
       const userData = userJson ? JSON.parse(userJson) : null;
 
-      if (!userData || !userData.id) {
+      if (!userData || !userData._id) {
         Swal.fire({
           icon: "error",
           title: "กรุณาเข้าสู่ระบบ",
@@ -709,10 +709,10 @@ export default {
       try {
         // 3. สร้างข้อมูลที่จะส่งไปยัง Backend
         const orderPayload = {
-          employeeId: userData.id,
-          employeeName: userData.employeeName, // ส่ง ID พนักงานที่ได้จาก localStorage
+          employeeId: userData._id,
+          employeeName: userData.employeeName,
           items: this.cart.map((item) => ({
-            product: item.product, // ✅ ObjectId ของสินค้า
+            product: item.product,
             productName: item.productName,
             price: item.price,
             quantity: item.quantity,
