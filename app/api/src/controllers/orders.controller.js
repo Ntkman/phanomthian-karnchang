@@ -15,24 +15,6 @@ exports.createOrder = async (req, res) => {
 };
 
 /* =========================
-   GET ORDERS (LIST)
-========================= */
-exports.getOrders = async (req, res) => {
-  try {
-    const { status } = req.query;
-    const filter = status ? { status } : {};
-
-    const orders = await Order.find(filter)
-      .populate('employeeId', 'employeeName')
-      .sort({ createdAt: -1 });
-
-    res.json(orders);
-  } catch (error) {
-    res.status(500).json({ message: 'เกิดข้อผิดพลาด', error: error.message });
-  }
-};
-
-/* =========================
    GET ORDER BY ID
 ========================= */
 exports.getOrderById = async (req, res) => {

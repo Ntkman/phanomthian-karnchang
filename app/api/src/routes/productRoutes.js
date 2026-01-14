@@ -13,7 +13,16 @@ const storage = multer.diskStorage({
   }
 });
 
-const upload = multer({ storage: storage });
+const upload = multer({
+  storage,
+  fileFilter: (req, file, cb) => {
+    if (!file.mimetype.startsWith('image/')) {
+      return cb(new Error('Only image files are allowed'), false);
+    }
+    cb(null, true);
+  }
+});
+
 
 router.get(
     '/', 
@@ -32,13 +41,15 @@ router.post(
 );
 
 router.put(
-    '/:id', 
-    productController.updateProduct
+  '/:id',
+  upload.array('productImages', 10),
+  productController.updateProduct
 );
+
 
 router.delete(
     '/:id', 
-    productController.deleteProduct // ต้องเรียกไปยัง Controller function ที่ชื่อว่า deleteProduct
+    productController.deleteProduct
 );
 
 module.exports = router;

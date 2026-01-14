@@ -101,32 +101,50 @@ const brandSchema = new mongoose.Schema({
 // 4. PRE-SAVE HOOK: สร้างรหัส SKU อัตโนมัติก่อนบันทึก
 // ==========================================================
 productSchema.pre('save', async function (next) {
-  if (!this.isNew) return next();
+  // สร้างใหม่ → ผ่าน
+  // แก้ไข → ผ่านเฉพาะตอน category หรือ brand เปลี่ยน
+  if (
+    !this.isNew &&
+    !this.isModified('category') &&
+    !this.isModified('productBrand')
+  ) {
+    return next();
+  }
 
   try {
     const Category = mongoose.model('Category');
+    const Brand = mongoose.model('Brand');
 
-    // 1. หา category จากชื่อ
+    // 1. หา category prefix
     const foundCategory = await Category.findOne({ name: this.category });
-    const prefix = foundCategory ? foundCategory.abbreviation : 'OTH';
+    const categoryPrefix = foundCategory?.abbreviation || 'OTH';
 
-    // 2. หา SKU ล่าสุดของหมวดนี้
+    // 2. หา brand prefix
+    let brandPrefix = 'NOB';
+    if (this.productBrand) {
+      const foundBrand = await Brand.findOne({ name: this.productBrand });
+      if (foundBrand?.abbreviation) {
+        brandPrefix = foundBrand.abbreviation;
+      }
+    }
+
+    // 3. หา running number ใหม่ (reset ตาม category+brand)
+    const skuRegex = new RegExp(`^${categoryPrefix}-${brandPrefix}-`);
     const lastProduct = await this.constructor
-      .findOne({ sku: new RegExp(`^${prefix}-`) })
+      .findOne({ sku: skuRegex })
       .sort({ createdAt: -1 })
       .select('sku');
 
     let nextNumber = 1;
-
     if (lastProduct?.sku) {
-      const lastSeq = parseInt(lastProduct.sku.split('-')[1], 10);
+      const lastSeq = parseInt(lastProduct.sku.split('-')[2], 10);
       if (!isNaN(lastSeq)) {
         nextNumber = lastSeq + 1;
       }
     }
 
-    // 3. สร้าง SKU
-    this.sku = `${prefix}-${String(nextNumber).padStart(4, '0')}`;
+    // 4. ตั้ง SKU ใหม่
+    this.sku = `${categoryPrefix}-${brandPrefix}-${String(nextNumber).padStart(4, '0')}`;
 
     next();
   } catch (err) {

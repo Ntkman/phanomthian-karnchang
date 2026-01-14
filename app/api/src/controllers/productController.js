@@ -110,45 +110,67 @@ exports.getProductById = async (req, res) => {
 exports.updateProduct = async (req, res) => {
   try {
     const { id } = req.params;
-    const updateData = req.body;
-
-    // 1. ตรวจสอบว่ามีสินค้าจริงหรือไม่
+    
     const existingProduct = await Product.findById(id);
     if (!existingProduct) {
-      return res.status(404).json({ message: 'ไม่พบสินค้าที่ต้องการแก้ไข' });
+      return res.status(404).json({ message: 'ไม่พบสินค้า' });
     }
-    // 3. ทำการอัปเดตข้อมูล
-    // หมายเหตุ: การใช้ findByIdAndUpdate จะไม่ trigger pre('save') hook 
-    // ซึ่งดีแล้ว เพราะ SKU ไม่ควรเปลี่ยนหลังจากสร้างสินค้าไปแล้ว
-    const updatedProduct = await Product.findByIdAndUpdate(
-      id,
-      { $set: updateData },
-      { 
-        new: true,           // คืนค่าข้อมูลตัวที่อัปเดตแล้วกลับมา
-        runValidators: true  // ตรวจสอบความถูกต้องของข้อมูลตาม Schema
-      }
-    );
+
+    // ✅ 1. เก็บค่าเก่าไว้ก่อน
+    const oldCategory = existingProduct.category;
+    const oldBrand = existingProduct.productBrand;
+
+    // 🔹 2. parse body
+    const {
+      productName,
+      productBrand,
+      description,
+      category,
+      price,
+      currency,
+    } = req.body;
+
+    // 🔹 3. รูปเก่า
+    let images = [];
+    if (req.body.oldImages) {
+      const oldImages = Array.isArray(req.body.oldImages)
+        ? req.body.oldImages
+        : [req.body.oldImages];
+
+      images = oldImages.map(url => ({
+        url,
+        public_id: url.split('/').pop(),
+      }));
+    }
+
+    // 🔹 4. รูปใหม่
+    if (req.files && req.files.length > 0) {
+      const newImages = req.files.map(file => ({
+        url: `/uploads/${file.filename}`,
+        public_id: file.filename,
+      }));
+      images = images.concat(newImages);
+    }
+
+    // 🔹 5. อัปเดต field ปกติ
+    existingProduct.productName = productName;
+    existingProduct.productBrand = productBrand;
+    existingProduct.description = description;
+    existingProduct.category = category;
+    existingProduct.price = Number(price);
+    existingProduct.currency = currency;
+    existingProduct.images = images;
+
+    const saved = await existingProduct.save();
 
     res.status(200).json({
       message: 'อัปเดตข้อมูลสินค้าสำเร็จ',
-      product: updatedProduct
+      product: saved,
     });
 
   } catch (error) {
-    console.error('Error updating product:', error);
-
-    if (error.name === 'ValidationError') {
-      return res.status(400).json({
-        message: 'ข้อมูลไม่ถูกต้อง',
-        details: error.message
-      });
-    }
-
-    if (error.name === 'CastError') {
-      return res.status(400).json({ message: 'รูปแบบ ID สินค้าไม่ถูกต้อง' });
-    }
-
-    res.status(500).json({ message: 'เกิดข้อผิดพลาดในการอัปเดตข้อมูลสินค้า' });
+    console.error('Update product error:', error);
+    res.status(500).json({ message: 'ไม่สามารถอัปเดตสินค้าได้' });
   }
 };
 

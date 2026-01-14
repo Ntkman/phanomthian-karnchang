@@ -36,7 +36,6 @@
     </div>
 
     <div class="table-card">
-
       <table v-if="!loading && filteredOrders.length > 0">
         <thead>
           <tr>
@@ -51,9 +50,13 @@
         <tbody>
           <tr v-for="order in filteredOrders" :key="order._id">
             <td class="small-text">{{ formatDate(order.createdAt) }}</td>
-            
+
             <td class="product-name-cell">
-              <div v-for="(item, idx) in order.items" :key="idx" class="product-item">
+              <div
+                v-for="(item, idx) in order.items"
+                :key="idx"
+                class="product-item"
+              >
                 • {{ item.productName }} (x{{ item.quantity }})
               </div>
             </td>
@@ -64,7 +67,9 @@
                 {{ translateStatus(order.status) }}
               </span>
             </td>
-            <td class="small-text">{{ order.employeeId?._id || order.employeeId || "-" }}</td>
+            <td class="small-text">
+              {{ order.employeeId?.employeeName || "-" }}
+            </td>
           </tr>
         </tbody>
       </table>
@@ -94,14 +99,20 @@ export default {
     filteredOrders() {
       return this.orders.filter((order) => {
         // กรองตามสถานะ
-        const matchesStatus = this.filters.status === "" || order.status === this.filters.status;
+        const matchesStatus =
+          this.filters.status === "" || order.status === this.filters.status;
 
         // กรองตามวันที่
         const orderDate = new Date(order.createdAt).setHours(0, 0, 0, 0);
-        const start = this.filters.startDate ? new Date(this.filters.startDate).setHours(0, 0, 0, 0) : null;
-        const end = this.filters.endDate ? new Date(this.filters.endDate).setHours(0, 0, 0, 0) : null;
+        const start = this.filters.startDate
+          ? new Date(this.filters.startDate).setHours(0, 0, 0, 0)
+          : null;
+        const end = this.filters.endDate
+          ? new Date(this.filters.endDate).setHours(0, 0, 0, 0)
+          : null;
 
-        const matchesDate = (!start || orderDate >= start) && (!end || orderDate <= end);
+        const matchesDate =
+          (!start || orderDate >= start) && (!end || orderDate <= end);
 
         return matchesStatus && matchesDate;
       });
@@ -110,20 +121,20 @@ export default {
     // สรุปยอดด้านบน
     summary() {
       return {
-        pending: this.orders.filter(o => o.status === 'pending').length,
-        confirmed: this.orders.filter(o => o.status === 'confirmed').length,
-        cancelled: this.orders.filter(o => o.status === 'cancelled').length,
+        pending: this.orders.filter((o) => o.status === "pending").length,
+        confirmed: this.orders.filter((o) => o.status === "confirmed").length,
+        cancelled: this.orders.filter((o) => o.status === "cancelled").length,
       };
-    }
+    },
   },
   mounted() {
     this.fetchOrders();
   },
   methods: {
     getStatusClass(status) {
-      if (status === 'confirmed') return 'ok';     // สีเขียว
-      if (status === 'cancelled') return 'danger'; // สีแดง
-      return 'warning';                            // สีส้ม (pending)
+      if (status === "confirmed") return "ok"; // สีเขียว
+      if (status === "cancelled") return "danger"; // สีแดง
+      return "warning"; // สีส้ม (pending)
     },
     async fetchOrders() {
       try {
@@ -141,8 +152,12 @@ export default {
       this.filters = { status: "", startDate: "", endDate: "" };
     },
     formatDate(date) {
-      return new Date(date).toLocaleDateString('th-TH', {
-        day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+      return new Date(date).toLocaleDateString("th-TH", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
       });
     },
     getTotalItems(items) {
@@ -151,8 +166,8 @@ export default {
     translateStatus(s) {
       const map = { confirmed: "ยืนยันแล้ว", cancelled: "ยกเลิกแล้ว" };
       return map[s] || s;
-    }
-  }
+    },
+  },
 };
 </script>
 
@@ -207,7 +222,8 @@ export default {
   flex-wrap: wrap;
 }
 
-select, input[type="date"] {
+select,
+input[type="date"] {
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 8px;
@@ -238,7 +254,9 @@ input[type="date"] {
   transition: opacity 0.2s;
 }
 
-.btn-filter:hover { opacity: 0.9; }
+.btn-filter:hover {
+  opacity: 0.9;
+}
 
 /* ---------- Table (เหมือน Overview) ---------- */
 .table-card {
@@ -259,7 +277,8 @@ table {
   font-size: 13px;
 }
 
-th, td {
+th,
+td {
   padding: 12px;
   text-align: left;
   border-bottom: 1px solid rgba(255, 255, 255, 0.05);

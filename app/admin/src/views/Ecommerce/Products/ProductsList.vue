@@ -109,17 +109,17 @@ export default {
 
   methods: {
     increaseCartQty(index) {
-    const item = this.cart[index];
-    if (item.quantity < item.stock) {
-      item.quantity++;
-    }
-  },
-  decreaseCartQty(index) {
-    const item = this.cart[index];
-    if (item.quantity > 1) {
-      item.quantity--;
-    }
-  },
+      const item = this.cart[index];
+      if (item.quantity < item.stock) {
+        item.quantity++;
+      }
+    },
+    decreaseCartQty(index) {
+      const item = this.cart[index];
+      if (item.quantity > 1) {
+        item.quantity--;
+      }
+    },
     // *** ดึงรายการหมวดหมู่ (Category List) ***
     async addNewCategory() {
       // สร้างรายการ Icon ให้เลือก (อ้างอิงจากตัวแปร icons ที่คุณมี)
@@ -421,31 +421,47 @@ export default {
     },
 
     editProduct(product) {
-  this.isEditing = true;
-  this.editFormData = { ...product };
+      this.isEditing = true;
+      this.editFormData = { ...product };
 
-  this.editImages = (product.images || []).map(img => ({
-    preview: this.normalizeImageUrl(img.url),
-    isOld: true,
-    url: img.url
-  }));
-},
+      // 🔥 preload brand ตาม category ของสินค้านี้
+      this.fetchBrandsForEdit(product.category);
+
+      this.editImages = (product.images || []).map((img) => ({
+        preview: this.normalizeImageUrl(img.url),
+        isOld: true,
+        url: img.url,
+      }));
+    },
+    async fetchBrandsForEdit(categoryName) {
+      try {
+        const res = await axios.get(
+          `${SERVER_BASE_URL}/api/brands?category=${categoryName}`
+        );
+
+        const brandsFromDB = res.data.map((b) => b.name);
+        this.brands = Array.from(new Set([...brandsFromDB, "Other"])).sort();
+      } catch (err) {
+        console.error("Error preload brands:", err);
+        this.brands = ["Other"];
+      }
+    },
     handleEditImageUpload(e) {
-  const files = Array.from(e.target.files);
+      const files = Array.from(e.target.files);
 
-  files.forEach(file => {
-    this.editImages.push({
-      file,
-      preview: URL.createObjectURL(file),
-      isOld: false
-    });
-  });
+      files.forEach((file) => {
+        this.editImages.push({
+          file,
+          preview: URL.createObjectURL(file),
+          isOld: false,
+        });
+      });
 
-  e.target.value = null;
-},
-removeEditImage(index) {
-  this.editImages.splice(index, 1);
-},
+      e.target.value = null;
+    },
+    removeEditImage(index) {
+      this.editImages.splice(index, 1);
+    },
     // *** ฟังก์ชันยกเลิกการแก้ไข ***
     cancelEdit() {
       this.isEditing = false;
@@ -485,46 +501,54 @@ removeEditImage(index) {
       }
     },
     async addNewBrand() {
-      const { value: brandName } = await Swal.fire({
-        title: "ระบุชื่อยี่ห้อสินค้าใหม่",
-        input: "text",
-        inputPlaceholder: "กรอกชื่อยี่ห้อ...",
+      const { value: formValues } = await Swal.fire({
+        title: "เพิ่มยี่ห้อสินค้า",
+        html: `
+      <input id="brand-name" class="swal2-input" placeholder="ชื่อยี่ห้อ">
+      <input id="brand-abbr" class="swal2-input" placeholder="ชื่อย่อ (เช่น BOS, TOY)">
+    `,
+        focusConfirm: false,
         showCancelButton: true,
         confirmButtonText: "บันทึก",
-        cancelButtonText: "ยกเลิก",
-        inputValidator: (value) => {
-          if (!value) return "กรุณากรอกชื่อยี่ห้อ!";
+        preConfirm: () => {
+          const name = document.getElementById("brand-name").value;
+          const abbr = document.getElementById("brand-abbr").value;
+
+          if (!name || !abbr) {
+            Swal.showValidationMessage("กรุณากรอกชื่อและชื่อย่อ");
+            return;
+          }
+
+          return {
+            name: name.trim(),
+            abbreviation: abbr.trim().toUpperCase(),
+          };
         },
       });
 
-      if (brandName) {
-        const trimmedBrand = brandName.trim();
-        if (this.brands.includes(trimmedBrand)) {
-          Swal.fire("ข้อมูลซ้ำ", "ยี่ห้อนี้มีอยู่ในระบบแล้ว", "info");
-          return;
-        }
+      if (!formValues) return;
 
-        try {
-          this.isLoading = true;
-          await axios.post(`${SERVER_BASE_URL}/api/brands`, {
-            name: trimmedBrand,
-            category: this.selectedCategory.name,
-          });
-          this.brands.push(trimmedBrand);
-          this.brands.sort();
+      try {
+        this.isLoading = true;
 
-          Swal.fire({
-            icon: "success",
-            title: "สำเร็จ",
-            text: `เพิ่มยี่ห้อ ${trimmedBrand} เรียบร้อย`,
-            timer: 1500,
-            showConfirmButton: false,
-          });
-        } catch (error) {
-          Swal.fire("ผิดพลาด", "ไม่สามารถบันทึกได้", "error");
-        } finally {
-          this.isLoading = false;
-        }
+        await axios.post(`${SERVER_BASE_URL}/api/brands`, {
+          name: formValues.name,
+          abbreviation: formValues.abbreviation,
+          category: this.selectedCategory.name,
+        });
+
+        this.brands.push(formValues.name);
+        this.brands.sort();
+
+        Swal.fire("สำเร็จ", "เพิ่มยี่ห้อเรียบร้อย", "success");
+      } catch (err) {
+        Swal.fire(
+          "ผิดพลาด",
+          err.response?.data?.message || "ไม่สามารถเพิ่มยี่ห้อได้",
+          "error"
+        );
+      } finally {
+        this.isLoading = false;
       }
     },
     async deleteBrand(brandName) {
@@ -569,67 +593,66 @@ removeEditImage(index) {
     },
     // *** ฟังก์ชันบันทึกการแก้ไข (ส่งไป Backend) ***
     async updateProduct() {
-  this.isLoading = true;
+      this.isLoading = true;
 
-  try {
-    const productId = this.editFormData._id;
-    const formData = new FormData();
+      try {
+        const productId = this.editFormData._id;
+        const formData = new FormData();
 
-    // 1️⃣ ใส่ข้อมูลสินค้า
-    Object.keys(this.editFormData).forEach(key => {
-      if (key !== "images") {
-        formData.append(key, this.editFormData[key]);
+        // 1️⃣ ใส่ข้อมูลสินค้า
+        Object.keys(this.editFormData).forEach((key) => {
+          if (key !== "images") {
+            formData.append(key, this.editFormData[key]);
+          }
+        });
+
+        formData.set("price", Number(this.editFormData.price));
+
+        // 2️⃣ รูปเก่าที่ยังเก็บไว้
+        this.editImages
+          .filter((img) => img.isOld)
+          .forEach((img) => {
+            formData.append("oldImages[]", img.url);
+          });
+
+        // 3️⃣ รูปใหม่ที่อัปโหลด
+        // 3️⃣ รูปใหม่ที่อัปโหลด
+        this.editImages
+          .filter((img) => !img.isOld)
+          .forEach((img) => {
+            formData.append("productImages", img.file); // 👈 แก้ตรงนี้
+          });
+        // 4️⃣ ส่งไป Backend
+        const response = await axios.put(
+          `${SERVER_BASE_URL}${API_PRODUCTS_ENDPOINT}/${productId}`,
+          formData,
+          {
+            headers: {
+              "Content-Type": "multipart/form-data",
+            },
+          }
+        );
+
+        this.selectedProduct = response.data.product;
+        this.isEditing = false;
+
+        if (this.selectedCategory) {
+          this.fetchProductsByCategory(this.selectedCategory.name);
+        }
+
+        Swal.fire({
+          icon: "success",
+          title: "อัปเดตเรียบร้อย",
+          timer: 1500,
+          showConfirmButton: false,
+        });
+      } catch (error) {
+        console.error(error);
+        Swal.fire("เกิดข้อผิดพลาด", "ไม่สามารถบันทึกข้อมูลได้", "error");
+      } finally {
+        this.isLoading = false;
       }
-    });
-
-    formData.set("price", Number(this.editFormData.price));
-
-    // 2️⃣ รูปเก่าที่ยังเก็บไว้
-    this.editImages
-      .filter(img => img.isOld)
-      .forEach(img => {
-        formData.append("oldImages[]", img.url);
-      });
-
-    // 3️⃣ รูปใหม่ที่อัปโหลด
-    this.editImages
-      .filter(img => !img.isOld)
-      .forEach(img => {
-        formData.append("images", img.file);
-      });
-
-    // 4️⃣ ส่งไป Backend
-    const response = await axios.put(
-      `${SERVER_BASE_URL}${API_PRODUCTS_ENDPOINT}/${productId}`,
-      formData,
-      {
-        headers: {
-          "Content-Type": "multipart/form-data",
-        },
-      }
-    );
-
-    this.selectedProduct = response.data.product;
-    this.isEditing = false;
-
-    if (this.selectedCategory) {
-      this.fetchProductsByCategory(this.selectedCategory.name);
-    }
-
-    Swal.fire({
-      icon: "success",
-      title: "อัปเดตเรียบร้อย",
-      timer: 1500,
-      showConfirmButton: false,
-    });
-
-  } catch (error) {
-    console.error(error);
-    Swal.fire("เกิดข้อผิดพลาด", "ไม่สามารถบันทึกข้อมูลได้", "error");
-  } finally {
-    this.isLoading = false;
-  }
-},
+    },
     addToCart(product) {
       if (
         this.orderStatus === "confirmed" ||
@@ -644,13 +667,13 @@ removeEditImage(index) {
         existingItem.quantity++;
       } else {
         this.cart.push({
-  product: product._id,
-  productName: product.productName,
-  price: product.price,
-  quantity: 1,
-  stock: product.quantity, // ⭐ เพิ่มบรรทัดเดียว
-  image: product.images?.[0]?.url,
-});
+          product: product._id,
+          productName: product.productName,
+          price: product.price,
+          quantity: 1,
+          stock: product.quantity, // ⭐ เพิ่มบรรทัดเดียว
+          image: product.images?.[0]?.url,
+        });
       }
 
       // ใช้ Toast (แจ้งเตือนมุมจอ) แทน Alert ที่ต้องกด OK
@@ -836,6 +859,32 @@ removeEditImage(index) {
   },
   mounted() {
     this.fetchCategories();
+  },
+  watch: {
+    "editFormData.category": async function (newCategory) {
+      if (!this.isEditing) return;
+      if (!newCategory) return;
+
+      try {
+        const res = await axios.get(
+          `${SERVER_BASE_URL}/api/brands?category=${newCategory}`
+        );
+
+        const brandsFromDB = res.data.map((b) => b.name);
+
+        // กัน brand หาย
+        this.brands = Array.from(new Set([...brandsFromDB, "Other"])).sort();
+
+        // ถ้า brand เดิมไม่อยู่ในหมวดใหม่ → reset
+        if (!this.brands.includes(this.editFormData.productBrand)) {
+          this.editFormData.productBrand = "Other";
+        }
+      } catch (err) {
+        console.error("Error loading brands for edit:", err);
+        this.brands = ["Other"];
+        this.editFormData.productBrand = "Other";
+      }
+    },
   },
 };
 </script>
@@ -1059,39 +1108,39 @@ removeEditImage(index) {
               />
             </div>
             <!-- 🖼️ รูปสินค้า -->
-<div class="form-group">
-  <label>รูปสินค้า</label>
+            <div class="form-group">
+              <label>รูปสินค้า</label>
 
-  <div class="edit-image-grid">
-    <!-- รูปเดิม + รูปใหม่ -->
-    <div
-      v-for="(img, index) in editImages"
-      :key="index"
-      class="edit-image-item"
-    >
-      <img :src="img.preview" />
-      <button
-        type="button"
-        class="remove-image-btn"
-        @click="removeEditImage(index)"
-      >
-        ✕
-      </button>
-    </div>
+              <div class="edit-image-grid">
+                <!-- รูปเดิม + รูปใหม่ -->
+                <div
+                  v-for="(img, index) in editImages"
+                  :key="index"
+                  class="edit-image-item"
+                >
+                  <img :src="img.preview" />
+                  <button
+                    type="button"
+                    class="remove-image-btn"
+                    @click="removeEditImage(index)"
+                  >
+                    ✕
+                  </button>
+                </div>
 
-    <!-- ปุ่มเพิ่มรูป -->
-    <label class="add-image-box">
-      ➕ เพิ่มรูป
-      <input
-        type="file"
-        accept="image/*"
-        multiple
-        hidden
-        @change="handleEditImageUpload"
-      />
-    </label>
-  </div>
-</div>
+                <!-- ปุ่มเพิ่มรูป -->
+                <label class="add-image-box">
+                  ➕ เพิ่มรูป
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    hidden
+                    @change="handleEditImageUpload"
+                  />
+                </label>
+              </div>
+            </div>
 
             <div class="form-row">
               <div class="form-group">
@@ -1384,19 +1433,22 @@ removeEditImage(index) {
                 <div class="item-info">
                   <span class="item-name">{{ item.productName }}</span>
                   <div class="item-meta qty-control">
-  <button
-    @click="decreaseCartQty(index)"
-    :disabled="item.quantity <= 1"
-  >−</button>
+                    <button
+                      @click="decreaseCartQty(index)"
+                      :disabled="item.quantity <= 1"
+                    >
+                      −
+                    </button>
 
-  <span>{{ item.quantity }}</span>
+                    <span>{{ item.quantity }}</span>
 
-  <button
-    @click="increaseCartQty(index)"
-    :disabled="item.quantity >= item.stock"
-  >+</button>
-</div>
-
+                    <button
+                      @click="increaseCartQty(index)"
+                      :disabled="item.quantity >= item.stock"
+                    >
+                      +
+                    </button>
+                  </div>
                 </div>
                 <div class="item-right">
                   <span class="item-subtotal">{{
@@ -2878,13 +2930,13 @@ removeEditImage(index) {
   background: linear-gradient(135deg, #d32f2f, #b71c1c);
   color: #fff;
 
-  box-shadow: 0 6px 20px rgba(211,47,47,0.45);
+  box-shadow: 0 6px 20px rgba(211, 47, 47, 0.45);
   transition: all 0.25s ease;
 }
 
 .add-to-cart-under-image:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 10px 28px rgba(211,47,47,0.6);
+  box-shadow: 0 10px 28px rgba(211, 47, 47, 0.6);
 }
 
 .add-to-cart-under-image:disabled {
@@ -2967,5 +3019,4 @@ removeEditImage(index) {
   color: #007bff;
   cursor: pointer;
 }
-
 </style>
