@@ -9,19 +9,21 @@
       <div class="topbar-title">Stock</div>
 
       <div class="topbar-right">
-        <input class="search" placeholder="Search..." />
+  <div class="user-name-display" v-if="userName">
+    {{ userName }}
+  </div>
 
-        <!-- ตรงนี้คือโปรไฟล์ + เมนู -->
-        <div class="profile-wrapper">
-          <button class="avatar" @click="toggleProfileMenu">A</button>
+  <div class="profile-wrapper">
+    <button class="avatar" @click="toggleProfileMenu">
+      {{ userName ? userName.charAt(0).toUpperCase() : 'U' }}
+    </button>
 
-          <!-- Popup เมนูโปรไฟล์ -->
-          <div v-if="showProfileMenu" class="profile-menu">
-            <button class="profile-item" @click="goToSettings">Settings</button>
-            <button class="profile-item logout" @click="logout">Logout</button>
-          </div>
-        </div>
-      </div>
+    <div v-if="showProfileMenu" class="profile-menu">
+      <button class="profile-item" @click="goToSettings">Settings</button>
+      <button class="profile-item logout" @click="logout">Logout</button>
+    </div>
+  </div>
+</div>
     </header>
 
     <div class="body">
@@ -86,13 +88,15 @@
               >
             </button>
 
-            <transition name="submenu">
-              <div v-if="openProduct && !isCollapsed" class="submenu">
+            <transition name="submenu" >
+              <div v-if="openProduct && !isCollapsed" class="submenu" >
                 <router-link
                   to="/main/product/newproduct"
                   class="submenu-item"
                   active-class="is-active"
-                  >เพิ่มสินค้าใหม่</router-link
+                  >
+                  <!--  v-if="userRole === 'owner'"-->
+                    เพิ่มสินค้าใหม่</router-link
                 >
                 <router-link
                   to="/main/product/productslist"
@@ -106,6 +110,7 @@
 
           <!-- Stock -->
           <div class="nav-group">
+            <!--  v-if="userRole === 'owner'"-->
             <button class="nav-item nav-parent" @click="toggleStock">
               <span class="icon svg-icon" v-html="icons.stock"></span>
               <span class="label" v-if="!isCollapsed">Stock</span>
@@ -154,6 +159,7 @@
           </div>
           <!-- คำขอ -->
            <div class="nav-group">
+            <!--  v-if="userRole === 'owner'"-->
             <button class="nav-item nav-parent" @click="toggleRequest">
               <span class="icon svg-icon" v-html="icons.ecommerce"></span>
               <span class="label" v-if="!isCollapsed">Request</span>
@@ -172,6 +178,12 @@
                   class="submenu-item"
                   active-class="is-active"
                   >คำขอ</router-link
+                >
+                <router-link
+                  to="/main/request/requestHistoryPage"
+                  class="submenu-item"
+                  active-class="is-active"
+                  >ประวัติคำขอ</router-link
                 >
               </div>
             </transition>
@@ -204,22 +216,21 @@
 </template>
 
 <script>
+console.log("Current User Data:", localStorage.getItem("user"));
 export default {
   name: "MainLayout",
   data() {
     return {
       isCollapsed: false,
-
+      userRole: '',
+      userName: '',
       openEmployee: false,
       openEcommerce: false,
       openProduct: false,
       openOrder: false,
       openStock: false,
       openRequest: false,
-
-
       showProfileMenu: false, // <-- state ของ popup โปรไฟล์
-
       icons: {
         dashboard: `<svg viewBox="0 -0.5 25 25" fill="none" xmlns="http://www.w3.org/2000/svg">
           <path fill-rule="evenodd" clip-rule="evenodd" d="M9.918 10.0005H7.082C6.66587 9.99708 6.26541 10.1591 5.96873 10.4509C5.67204 10.7427 5.50343 11.1404 5.5 11.5565V17.4455C5.5077 18.3117 6.21584 19.0078 7.082 19.0005H9.918C10.3341 19.004 10.7346 18.842 11.0313 18.5502C11.328 18.2584 11.4966 17.8607 11.5 17.4445V11.5565C11.4966 11.1404 11.328 10.7427 11.0313 10.4509C10.7346 10.1591 10.3341 9.99708 9.918 10.0005Z" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
@@ -250,6 +261,26 @@ export default {
       },
     };
   },
+  mounted() {
+    // 1. เช็ค Token
+    const token = localStorage.getItem("token");
+    if (!token) {
+      this.$router.push("/");
+      return;
+    }
+
+    // 2. ดึงข้อมูล User และดึง employeeName มาแสดง
+    try {
+      const userData = JSON.parse(localStorage.getItem("user"));
+      if (userData) {
+        this.userRole = userData.role;
+        // ดึงจากฟิลด์ employeeName ตาม Schema ของคุณ
+        this.userName = userData.employeeName || userData.username || "Employee";
+      }
+    } catch (error) {
+      console.error("Error parsing user data:", error);
+    }
+  },
   computed: {
     pageTitle() {
       return this.$route.meta.title || "Dashboard";
@@ -277,8 +308,9 @@ export default {
     logout() {
       // ลบ token ที่เก็บไว้ (สมมติใช้ชื่อ 'token')
       localStorage.removeItem("token");
-      localStorage.removeItem("user"); // ถ้าคุณเก็บ user ไว้ด้วย ก็ลบได้
-
+      localStorage.removeItem("user");
+      this.showProfileMenu = false;
+      this.$router.push("/");
       this.showProfileMenu = false;
 
       // ส่งกลับไปหน้า Login
@@ -302,13 +334,6 @@ export default {
     toggleRequest() {
       this.openRequest = !this.openRequest;
     },
-  },
-  mounted() {
-    // ป้องกันคนเข้า /main ตรง ๆ โดยไม่ Login
-    const token = localStorage.getItem("token"); // ถ้าชื่อ key ของคุณต่างออกไป แก้ตรงนี้
-    if (!token) {
-      this.$router.push("/");
-    }
   },
 };
 </script>

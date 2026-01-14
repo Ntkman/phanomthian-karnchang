@@ -1,6 +1,8 @@
 <script setup>
 import { ref, onMounted, watch } from "vue";
 import axios from "axios";
+import Swal from "sweetalert2";
+
 const SERVER_BASE_URL = "http://localhost:5000";
 const URL = window.URL || window.webkitURL;
 const steps = [
@@ -11,35 +13,26 @@ const steps = [
 
 const currentStep = ref(1);
 const showSuccessMessage = ref(false);
-
 const currencies = ["THB", "USD", "EUR", "GBP", "CAD", "AUD"];
 
 const productBrands = ref([]);
+const categories = ref([]); // ลบ Mock Data ออก และรอรับจาก Database
 
-// *** แก้ไขหมวดหมู่ให้ตรงกับ Mongoose Schema ***
-const categories = ref([
-  "Engine Oil & Chemicals",
-  "Tires & Suspension",
-  "Brake Parts",
-  "Filters & Consumables",
-  "Tools",
-  "Other",
-]);
-
-// *** แก้ไข Model ให้ตรงกับ Mongoose Schema ***
 const product = ref({
-  productName: "", // ตรงกับ Schema
-  productBrand: "Other", // ตรงกับ Schema
-  description: "", // ตรงกับ Schema
-  category: "Other", // ตรงกับ Schema
+  productName: "",
+  productBrand: "Other",
+  description: "",
+  category: "Other",
   images: [],
-  price: 0, // ตรงกับ Schema
+  price: 0,
   currency: "THB",
-  quantity: 1
+  quantity: 1,
+  remark: "บันทึกสินค้าใหม่เข้าระบบ",
 });
 
 const isDragging = ref(false);
 
+// --- Functions จัดการไฟล์ ---
 function handleDrop(e) {
   e.preventDefault();
   isDragging.value = false;
@@ -64,11 +57,11 @@ function removeImage(index) {
   product.value.images.splice(index, 1);
 }
 
+// --- Navigation ---
 function nextStep() {
-  // เพิ่ม Validation ก่อนไป Step ถัดไป
   if (currentStep.value === 1) {
     if (!product.value.productName || !product.value.category) {
-      alert("กรุณากรอกชื่อสินค้าและเลือกหมวดหมู่ก่อน!");
+      Swal.fire("คำเตือน", "กรุณากรอกชื่อสินค้าและเลือกหมวดหมู่!", "warning");
       return;
     }
   }
@@ -85,8 +78,6 @@ function prevStep() {
 
 function resetForm() {
   currentStep.value = 1;
-  // แทนที่จะเขียน product.value = { ... }
-  // ให้เข้าถึงทีละ property หรือมั่นใจว่า Object ใหม่มีโครงสร้างครบ
   Object.assign(product.value, {
     productName: "",
     productBrand: "Other",
@@ -95,110 +86,103 @@ function resetForm() {
     images: [],
     price: 0,
     currency: "THB",
-    quantity: 1
+    quantity: 1,
+    remark: "บันทึกสินค้าใหม่เข้าระบบ",
   });
 }
+
+// --- API ค้นหายี่ห้อตามหมวดหมู่ ---
 watch(
-  () => product.value?.category, // ใช้ Optional Chaining (?.) เพื่อป้องกัน null
+  () => product.value?.category,
   (newCategory) => {
-    if (newCategory) { // ตรวจสอบว่ามีค่าหมวดหมู่ส่งมาจริงๆ
-      console.log("Category changed to:", newCategory);
+    if (newCategory) {
       product.value.productBrand = "Other";
       fetchBrandsByCategory(newCategory);
     }
   },
-  { immediate: false } // มั่นใจว่าจะไม่รันจนกว่าจะมีการเปลี่ยนค่าจริงๆ
+  { immediate: false }
 );
+
 async function fetchBrandsByCategory(categoryName) {
   if (!categoryName || categoryName === "Other") {
     productBrands.value = ["Other"];
     return;
   }
-
   try {
     const response = await axios.get(
       `${SERVER_BASE_URL}/api/brands?category=${categoryName}`
     );
-    // ดึงชื่อยี่ห้อออกมาจาก Object ที่ Backend ส่งมา
     const brandsFromDB = response.data.map((b) => b.name);
-
-    // รวมกับคำว่า "Other" และกำจัดชื่อที่ซ้ำกัน
     const combined = Array.from(new Set([...brandsFromDB, "Other"]));
     productBrands.value = combined.sort();
   } catch (error) {
     console.error("Error fetching brands:", error);
-    productBrands.value = ["Other"]; // กรณี Error ให้มีตัวเลือกพื้นฐาน
+    productBrands.value = ["Other"];
   }
 }
+
+// --- API ดึงหมวดหมู่จาก Database (เหมือนอันที่ 2) ---
 async function fetchCategories() {
   try {
     const response = await axios.get(`${SERVER_BASE_URL}/api/categories`);
-    // สมมติว่า Backend ส่งกลับมาเป็น Array ของ String เช่น ["Oil", "Tires"]
-    // หรือ Array ของ Object เช่น [{name: "Oil"}]
     const dynamicCategories = response.data.map((c) =>
       typeof c === "string" ? c : c.name
     );
 
-    // นำมารวมกับค่าเริ่มต้น (ใช้ Set เพื่อไม่ให้ชื่อซ้ำ)
-    const combined = Array.from(
-      new Set([...categories.value, ...dynamicCategories])
-    );
-
-    // เรียงลำดับให้ "Other" อยู่ท้ายสุดเสมอ
-    const filtered = combined.filter((name) => name !== "Other");
+    // กรองเอา Other ออกก่อนเพื่อมาใส่ท้ายสุด
+    const filtered = dynamicCategories.filter((name) => name !== "Other");
     categories.value = [...filtered, "Other"];
   } catch (error) {
     console.error("Error fetching categories:", error);
   }
 }
+
 onMounted(() => {
   fetchCategories();
 });
+
+// --- API บันทึกสินค้า ---
 async function saveProduct() {
-  // Basic Validation for Step 3
   if (product.value.price <= 0) {
-    alert("กรุณาระบุราคาและจำนวนสต็อกที่ถูกต้อง");
+    Swal.fire("ข้อมูลไม่ครบ", "กรุณาระบุราคาที่ถูกต้อง", "warning");
     return;
   }
 
   const formData = new FormData();
-
-  // *** แก้ไขการ append FormData ให้ตรงกับ Controller และ Schema ***
   for (const key in product.value) {
     if (key === "images") {
-      // ส่งรูปภาพในชื่อ 'productImages' ตาม Controller ที่แก้ไข
       product.value.images.forEach((file) => {
         formData.append("productImages", file);
       });
     } else {
-      // ส่งฟิลด์ที่เหลือทั้งหมดด้วยชื่อที่ถูกต้อง (productName, productBrand, ฯลฯ)
       formData.append(key, product.value[key]);
     }
   }
-  // SKU ไม่ต้องส่ง เพราะ Mongoose จะสร้างอัตโนมัติ
-  // ------------------------------------------------------------------
 
-  const API_URL = "http://localhost:5000/api/products";
+  const API_URL = `${SERVER_BASE_URL}/api/products`;
 
   try {
     const response = await axios.post(API_URL, formData, {
-      headers: {
-        "Content-Type": "multipart/form-data",
-      },
+      headers: { "Content-Type": "multipart/form-data" },
     });
 
     console.log("Product saved successfully:", response.data);
-    showSuccessMessage.value = true;
+    Swal.fire({
+      icon: "success",
+      title: "บันทึกสินค้าสำเร็จ!",
+      text: "ข้อมูลสินค้าและสต็อกเริ่มต้นถูกบันทึกแล้ว",
+      timer: 2000,
+      showConfirmButton: false,
+    });
+
     setTimeout(() => {
-      showSuccessMessage.value = false;
       resetForm();
-    }, 3000);
+    }, 2000);
   } catch (error) {
     console.error("Error saving product:", error.response || error);
-    // แสดงข้อความ error ที่ละเอียดขึ้น
     const errorMessage =
       error.response?.data?.message || "Failed to save product.";
-    alert(`การบันทึกสินค้าล้มเหลว: ${errorMessage}`);
+    Swal.fire("ล้มเหลว", errorMessage, "error");
   }
 }
 </script>

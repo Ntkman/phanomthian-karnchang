@@ -16,18 +16,6 @@ const CATEGORY_ABBREVIATIONS = {
  * @param {string} category - หมวดหมู่สินค้า
  * @returns {string} รหัส SKU ที่สร้างขึ้น
  */
-function generateSKU(category) {
-    // ดึงตัวย่อจากหมวดหมู่ หรือใช้ OTH ถ้าไม่พบ
-    const prefix = CATEGORY_ABBREVIATIONS[category] || 'OTH';
-
-    // สร้างรหัสสุ่ม 6 หลัก ที่ประกอบด้วยตัวเลขและตัวอักษร
-    // ใช้ Math.random() และ toString(36) เพื่อให้ได้ตัวอักษรและตัวเลข
-    const randomPart = Math.random().toString(36).substring(2, 8).toUpperCase();
-
-    // รวมกัน
-    return `${prefix}-${randomPart}`;
-}
-
 
 // ==========================================================
 // 3. PRODUCT MONGOOSE SCHEMA DEFINITION
@@ -112,36 +100,57 @@ const brandSchema = new mongoose.Schema({
 // ==========================================================
 // 4. PRE-SAVE HOOK: สร้างรหัส SKU อัตโนมัติก่อนบันทึก
 // ==========================================================
-productSchema.pre('save', async function(next) {
-    const product = this;
+productSchema.pre('save', async function (next) {
+  // สร้างใหม่ → ผ่าน
+  // แก้ไข → ผ่านเฉพาะตอน category หรือ brand เปลี่ยน
+  if (
+    !this.isNew &&
+    !this.isModified('category') &&
+    !this.isModified('productBrand')
+  ) {
+    return next();
+  }
 
-    // ตรวจสอบ: ถ้า category ไม่ถูกตั้งค่า จะไม่สามารถสร้าง SKU ที่มี Prefix ได้
-    if (!product.category) {
-        return next(new Error('Category must be set to generate SKU prefix automatically.'));
+  try {
+    const Category = mongoose.model('Category');
+    const Brand = mongoose.model('Brand');
+
+    // 1. หา category prefix
+    const foundCategory = await Category.findOne({ name: this.category });
+    const categoryPrefix = foundCategory?.abbreviation || 'OTH';
+
+    // 2. หา brand prefix
+    let brandPrefix = 'NOB';
+    if (this.productBrand) {
+      const foundBrand = await Brand.findOne({ name: this.productBrand });
+      if (foundBrand?.abbreviation) {
+        brandPrefix = foundBrand.abbreviation;
+      }
     }
 
-    // สร้าง SKU เฉพาะเมื่อเป็นสินค้าใหม่
-    if (product.isNew) {
-        // ค้นหาตัวย่อจาก Category Model ใน DB (ถ้ามี)
-        const CategoryModel = mongoose.model('Category');
-        const foundCategory = await CategoryModel.findOne({ name: product.category });
-        
-        const prefix = foundCategory ? foundCategory.abbreviation : 'OTH';
-        
-        let unique = false;
-        while (!unique) {
-            const randomPart = Math.random().toString(36).substring(2, 8).toUpperCase();
-            const attemptSKU = `${prefix}-${randomPart}`;
-            const exists = await product.constructor.findOne({ sku: attemptSKU });
-            if (!exists) {
-                product.sku = attemptSKU;
-                unique = true;
-            }
-        }
+    // 3. หา running number ใหม่ (reset ตาม category+brand)
+    const skuRegex = new RegExp(`^${categoryPrefix}-${brandPrefix}-`);
+    const lastProduct = await this.constructor
+      .findOne({ sku: skuRegex })
+      .sort({ createdAt: -1 })
+      .select('sku');
+
+    let nextNumber = 1;
+    if (lastProduct?.sku) {
+      const lastSeq = parseInt(lastProduct.sku.split('-')[2], 10);
+      if (!isNaN(lastSeq)) {
+        nextNumber = lastSeq + 1;
+      }
     }
+
+    // 4. ตั้ง SKU ใหม่
+    this.sku = `${categoryPrefix}-${brandPrefix}-${String(nextNumber).padStart(4, '0')}`;
+
     next();
+  } catch (err) {
+    next(err);
+  }
 });
-
 
 // ==========================================================
 // 5. EXPORT MODEL

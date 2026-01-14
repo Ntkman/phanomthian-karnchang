@@ -87,14 +87,13 @@ exports.adjustStock = async (req, res) => {
     const { productId, actualQty, remark } = req.body;
     const employeeId = req.user?.id || "000000000000000000000000";
 
-    let product = await Product.findOne({ product: productId });
-
+    const product = await Product.findById(productId);
     if (!product) {
-      product = await product.create({ product: productId, quantity: 0 });
+      return res.status(404).json({ message: "ไม่พบสินค้า" });
     }
 
-    const beforeQty = product.quantity;
-    const afterQty = actualQty;
+    const beforeQty = product.quantity || 0;
+    const afterQty = Number(actualQty);
 
     product.quantity = afterQty;
     await product.save();
@@ -114,6 +113,7 @@ exports.adjustStock = async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 };
+
 
 exports.getTransactions = async (req, res) => {
   try {

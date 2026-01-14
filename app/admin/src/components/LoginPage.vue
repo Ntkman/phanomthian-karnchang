@@ -50,6 +50,7 @@
 </template>
 
 <script>
+console.log("Current User Data:", localStorage.getItem("user"));
 import { useRouter } from "vue-router";
 import { ref } from "vue";
 import api from "@/services/api"; // ✅ ใช้ api.js แทน axios

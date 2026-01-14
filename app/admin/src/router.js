@@ -17,6 +17,7 @@ import StockOut from './views/Stock/StockOut.vue';
 import StockAdjustment from './views/Stock/StockAdjustment.vue';
 import Request from './views/Request/RequestPage.vue';
 import EmployeeSettingPage from './views/Employee/EmployeeSetting.vue';
+import RequestHistory from './views/Request/RequestHistory.vue';
 
 const routes = [
     {
@@ -181,7 +182,16 @@ const routes = [
                             title: 'requestPage',
                             breadcrumb: ['request', 'Request']
                         }
-                    }
+                    },
+                    {
+                        path: 'requestHistoryPage',
+                        name: 'requestHistoryPage',
+                        component: RequestHistory,
+                        meta: {
+                            title: 'requestHistoryPage',
+                            breadcrumb: ['request', 'RequestHistory']
+                        }
+                    },
                 ]
             }
         ]
