@@ -37,7 +37,7 @@
           </router-link>
 
           <!-- Employee -->
-          <div class="nav-group">
+          <div class="nav-group" v-if="canManageEmployee">
             <button class="nav-item nav-parent" @click="toggleEmployee">
               <span class="icon svg-icon" v-html="icons.employee"></span>
               <span class="label" v-if="!isCollapsed">Employee</span>
@@ -76,7 +76,7 @@
           </div>
 
           <!-- Ecommerce -->
-          <div class="nav-group">
+          <div class="nav-group" v-if="canSeeProduct">
             <button class="nav-item nav-parent" @click="toggleProduct">
               <span class="icon svg-icon" v-html="icons.ecommerce"></span>
               <span class="label" v-if="!isCollapsed">Product</span>
@@ -91,6 +91,7 @@
             <transition name="submenu" >
               <div v-if="openProduct && !isCollapsed" class="submenu" >
                 <router-link
+                v-if="canCreateProduct"
                   to="/main/product/newproduct"
                   class="submenu-item"
                   active-class="is-active"
@@ -102,14 +103,14 @@
                   to="/main/product/productslist"
                   class="submenu-item"
                   active-class="is-active"
-                  >ภาพรวมอะไหร่</router-link
+                  >ภาพรวมอะไหล่</router-link
                 >
               </div>
             </transition>
           </div>
 
           <!-- Stock -->
-          <div class="nav-group">
+          <div class="nav-group" v-if="canSeeStock">
             <!--  v-if="userRole === 'owner'"-->
             <button class="nav-item nav-parent" @click="toggleStock">
               <span class="icon svg-icon" v-html="icons.stock"></span>
@@ -137,18 +138,21 @@
                   >รับสินค้าเข้า</router-link
                 >
                 <router-link
+                v-if="canManageStock"
                   to="/main/stock/stock-out"
                   class="submenu-item"
                   active-class="is-active"
                   >เบิกสินค้าออก</router-link
                 >
                 <router-link
+                v-if="canManageStock"
                   to="/main/stock/stock-adjustment"
                   class="submenu-item"
                   active-class="is-active"
                   >ปรับสต๊อก</router-link
                 >
                 <router-link
+                v-if="canManageStock"
                   to="/main/stock/stock-history"
                   class="submenu-item"
                   active-class="is-active"
@@ -158,7 +162,7 @@
             </transition>
           </div>
           <!-- คำขอ -->
-           <div class="nav-group">
+           <div class="nav-group" v-if="canViewRequestPage">
             <!--  v-if="userRole === 'owner'"-->
             <button class="nav-item nav-parent" @click="toggleRequest">
               <span class="icon svg-icon" v-html="icons.ecommerce"></span>
@@ -296,6 +300,39 @@ beforeUnmount() {
       userName() {
     return this.userNameState;
   },
+  // ===== ROLE CHECK =====
+  isOwner() {
+    return this.userRole === "owner";
+  },
+
+  isEmployee() {
+    return this.userRole === "employee";
+  },
+
+  // ===== PERMISSION =====
+  canManageEmployee() {
+    return this.isOwner;
+  },
+
+  canCreateProduct() {
+    return this.isOwner || this.isEmployee;
+  },
+
+  canSeeProduct() {
+    return this.isOwner || this.isEmployee;
+  },
+
+  canSeeStock() {
+    return this.isOwner || this.isEmployee;
+  },
+
+  canManageStock() {
+    return this.isOwner
+  },
+
+  canViewRequestPage() {
+    return this.isOwner;
+  },
     pageTitle() {
       return this.$route.meta.title || "Dashboard";
     },
@@ -318,14 +355,11 @@ beforeUnmount() {
   },
 
     logout() {
-      // ลบ token ที่เก็บไว้ (สมมติใช้ชื่อ 'token')
       localStorage.removeItem("token");
       localStorage.removeItem("user");
       this.showProfileMenu = false;
       this.$router.push("/");
       this.showProfileMenu = false;
-
-      // ส่งกลับไปหน้า Login
       this.$router.push("/");
     },
     toggleEmployee() {
