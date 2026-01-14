@@ -16,6 +16,7 @@ const orderRoutes = require('./routes/orderRoutes');
 const divisionRoutes = require('./routes/divisionRoutes');
 const positionRoutes = require('./routes/positionRoutes');
 const dashboardRoutes = require('./routes/dashboardRoutes');
+const profileRoutes = require('./routes/profileRoutes')
 const app = express();
 
 /* ================= MIDDLEWARE ================= */
@@ -29,7 +30,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/employees', employeeRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/stocks', stockRoutes);
-
+app.use('/api', profileRoutes);
 app.use('/api/categories', categoryRoutes);
 app.use("/api/brands", brandRoutes);
 app.use('/api/orders', orderRoutes);
