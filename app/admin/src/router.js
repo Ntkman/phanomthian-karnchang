@@ -1,23 +1,29 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import LoginPage from './components/LoginPage.vue'
 import MainLayout from './components/MainLayout.vue'
-// import หน้าที่ต้องการเอามาใส่
+
 // Employee
 import CreateEmployeePage from './views/Employee/CreateEmployee.vue';
 import ManageEmplyeePage from './views/Employee/ManageEmployee.vue';
-
+import EmployeeSettingPage from './views/Employee/EmployeeSetting.vue';
 // Products
 import NewProductsPage from './views/Ecommerce/Products/NewProducts.vue';
 import ProductsListPage from './views/Ecommerce/Products/ProductsList.vue';
 import EditProductsPage from './views/Ecommerce/Products/EditProducts.vue';
+
+//stock
 import StockOverview from './views/Stock/StockOverview.vue';
 import StockIn from './views/Stock/StockIn.vue';
 import StockHistory from './views/Stock/StockHistory.vue';
 import StockOut from './views/Stock/StockOut.vue';
 import StockAdjustment from './views/Stock/StockAdjustment.vue';
+
+//request
 import Request from './views/Request/RequestPage.vue';
-import EmployeeSettingPage from './views/Employee/EmployeeSetting.vue';
 import RequestHistory from './views/Request/RequestHistory.vue';
+
+//setting
+import ProfileSettings from './views/Settings/ProfileSettings.vue';
 
 const routes = [
     {
@@ -192,6 +198,20 @@ const routes = [
                             breadcrumb: ['request', 'RequestHistory']
                         }
                     },
+                ]
+            },
+            {
+                path: 'settings',
+                children:[
+                    {
+                        path: 'profilesetting',
+                        name: 'profilesetting',
+                        component: ProfileSettings,
+                        meta: {
+                            title: 'profileSetting',
+                            breadcrumb: ['Settings', 'Profile']
+                        }
+                    }
                 ]
             }
         ]

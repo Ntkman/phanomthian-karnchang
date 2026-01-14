@@ -222,8 +222,8 @@ export default {
   data() {
     return {
       isCollapsed: false,
+      userNameState: "",
       userRole: '',
-      userName: '',
       openEmployee: false,
       openEcommerce: false,
       openProduct: false,
@@ -259,29 +259,43 @@ export default {
           <path class="cls-1" d="M49.33,21H46V18a6,6,0,0,0-6-6H8a6,6,0,0,0-6,6V42a6,6,0,0,0,6,6h2.68a7,7,0,1,0,12.64,0H37.68a7,7,0,1,0,12.64,0H56a6,6,0,0,0,6-6V33C62,26.38,56.32,21,49.33,21ZM6,42V18a2,2,0,0,1,2-2H40a2,2,0,0,1,2,2V44H8A2,2,0,0,1,6,42Zm14,9a3,3,0,1,1-3-3A3,3,0,0,1,20,51Zm27,0a3,3,0,1,1-3-3A3,3,0,0,1,47,51Zm11-9a2,2,0,0,1-2,2H46V25h3.33C54.11,25,58,28.59,58,33Z"></path>
         </svg>`,
       },
-    };
-  },
-  mounted() {
-    // 1. เช็ค Token
-    const token = localStorage.getItem("token");
-    if (!token) {
-      this.$router.push("/");
-      return;
-    }
-
-    // 2. ดึงข้อมูล User และดึง employeeName มาแสดง
+      syncUser() {
     try {
       const userData = JSON.parse(localStorage.getItem("user"));
       if (userData) {
         this.userRole = userData.role;
-        // ดึงจากฟิลด์ employeeName ตาม Schema ของคุณ
-        this.userName = userData.employeeName || userData.username || "Employee";
+        this.userNameState =
+          userData.employeeName || userData.username || "";
       }
     } catch (error) {
       console.error("Error parsing user data:", error);
     }
   },
+    };
+  },
+  mounted() {
+  // 1. เช็ค Token
+  const token = localStorage.getItem("token");
+  if (!token) {
+    this.$router.push("/");
+    return;
+  }
+
+  // 2. sync user ครั้งแรก
+  this.syncUser();
+
+  // 3. ฟัง event จาก ProfileSettings
+  window.addEventListener("user-updated", this.syncUser);
+},
+
+beforeUnmount() {
+  window.removeEventListener("user-updated", this.syncUser);
+},
+
   computed: {
+      userName() {
+    return this.userNameState;
+  },
     pageTitle() {
       return this.$route.meta.title || "Dashboard";
     },
@@ -299,11 +313,9 @@ export default {
     },
 
     goToSettings() {
-      this.showProfileMenu = false;
-      // ยังไม่มีหน้า settings ก็แค่ comment ไว้ก่อน หรือสร้าง route ภายหลัง
-      // this.$router.push('/settings');
-      alert("ยังไม่ได้ทำหน้า Settings เลย 😅");
-    },
+  this.showProfileMenu = false;
+  this.$router.push('/main/settings/profileSetting');
+  },
 
     logout() {
       // ลบ token ที่เก็บไว้ (สมมติใช้ชื่อ 'token')

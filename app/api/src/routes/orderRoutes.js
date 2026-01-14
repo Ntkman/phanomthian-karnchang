@@ -6,7 +6,7 @@ const { requireOwner } = require('../middleware/requireOwner');
 const orderController = require('../controllers/orders.controller');
 
 // CREATE
-router.post('/', auth, requireOwner, orderController.createOrder);
+router.post('/', auth, orderController.createOrder);
 
 // READ (list)
 router.get('/', orderController.getOrders);

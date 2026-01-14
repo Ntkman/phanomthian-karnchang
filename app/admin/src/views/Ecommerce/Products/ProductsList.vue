@@ -814,7 +814,7 @@ export default {
     // ฟังก์ชันตรวจสอบสถานะจาก Backend ทุกๆ 3 วินาที
     startPollingStatus() {
       const timer = setInterval(async () => {
-        if (!this.currentOrderId || !this.showCartModal) {
+        if (!this.currentOrderId) {
           clearInterval(timer);
           return;
         }
@@ -895,10 +895,21 @@ export default {
     <div class="page-content">
       <div class="cart-floating-btn" @click="showCartModal = true">
         <div class="cart-icon">
-          🛒
-          <span v-if="cartCount > 0" class="cart-badge">{{ cartCount }}</span>
+          <span v-if="orderStatus === 'pending'">⏳</span>
+          <span v-else>🛒</span>
+
+          <span
+            v-if="cartCount > 0 && orderStatus !== 'pending'"
+            class="cart-badge"
+          >
+            {{ cartCount }}
+          </span>
         </div>
-        <div class="cart-label">ตะกร้า: {{ formatPrice(cartTotal) }}</div>
+
+        <div class="cart-label">
+          <span v-if="orderStatus === 'pending'">รอการยืนยัน</span>
+          <span v-else>ตะกร้า: {{ formatPrice(cartTotal) }}</span>
+        </div>
       </div>
       <section v-if="!isCategorySelected" class="category-section">
         <h3 class="section-title">
@@ -954,15 +965,15 @@ export default {
             <button @click="clearCategory" class="back-button">
               &leftarrow;
             </button>
-            รายการสินค้า: {{ selectedCategory.name }}
+            รายการสินค้า {{ selectedCategory.name }}
             <span v-if="isLoading" class="loading-text">(กำลังโหลด...)</span>
           </h3>
           <div class="sort-options">
-            <label for="sort-by">จัดเรียงโดย : </label>
+            <label for="sort-by">จัดเรียงโดย  </label>
             <select id="sort-by" v-model="sortCriteria">
-              <option value="price_asc">ราคา: น้อยไปมาก</option>
-              <option value="price_desc">ราคา: มากไปน้อย</option>
-              <option value="name_asc">ชื่อสินค้า: A-Z</option>
+              <option value="price_asc">ราคา น้อยไปมาก</option>
+              <option value="price_desc">ราคา มากไปน้อย</option>
+              <option value="name_asc">ชื่อสินค้า A-Z</option>
             </select>
           </div>
         </div>
@@ -1368,16 +1379,7 @@ export default {
               <span v-if="!orderStatus">🛒 รายการสั่งซื้อของคุณ</span>
               <span v-else>📊 สถานะคำสั่งซื้อ</span>
             </h3>
-            <button
-              @click="
-                showCartModal = false;
-                orderStatus = null;
-                currentOrderId = null;
-              "
-              class="close-x"
-            >
-              ×
-            </button>
+            <button @click="showCartModal = false" class="close-x">×</button>
           </div>
 
           <div v-if="orderStatus" class="order-status-display">
@@ -1473,7 +1475,7 @@ export default {
               <button
                 @click="submitOrder"
                 class="btn-submit-order"
-                :disabled="isSubmitting"
+                :disabled="isSubmitting || orderStatus === 'pending'"
               >
                 <span v-if="!isSubmitting">ส่งคำขอสั่งซื้อ (Send Request)</span>
                 <span v-else class="small-loader"></span>
@@ -1813,13 +1815,6 @@ export default {
   text-align: left;
 }
 
-.product-name {
-  font-size: 1.1em;
-  font-weight: 600;
-  margin: 0 0 5px 0;
-  min-height: 40px;
-  color: #0056b3;
-}
 
 .product-specs {
   font-size: 0.8em;
@@ -2884,7 +2879,7 @@ export default {
 }
 
 .product-name {
-  font-size: 14px;
+  font-size: 2 em;
   font-weight: 600;
   margin: 8px 0;
   color: #333;
@@ -3018,5 +3013,8 @@ export default {
   font-weight: bold;
   color: #007bff;
   cursor: pointer;
+}
+.product-stock{
+  color: #000;
 }
 </style>
