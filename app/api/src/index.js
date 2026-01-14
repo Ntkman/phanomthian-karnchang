@@ -15,6 +15,7 @@ const brandRoutes = require("./routes/brandRoutes");
 const orderRoutes = require('./routes/orderRoutes');
 const divisionRoutes = require('./routes/divisionRoutes');
 const positionRoutes = require('./routes/positionRoutes');
+const dashboardRoutes = require('./routes/dashboardRoutes');
 const app = express();
 
 /* ================= MIDDLEWARE ================= */
@@ -34,6 +35,7 @@ app.use("/api/brands", brandRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/divisions', divisionRoutes);
 app.use('/api/positions', positionRoutes);
+app.use('/api/dashboard', dashboardRoutes);
 /* ================= CONFIG ================= */
 const PORT = process.env.PORT || 5000;
 const MONGO_URI = process.env.MONGO_URI;

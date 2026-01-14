@@ -6,7 +6,7 @@ const { requireOwner } = require('../middleware/requireOwner');
 const orderController = require('../controllers/orders.controller');
 
 // CREATE
-router.post('/', auth, requireOwner, orderController.createOrder);
+router.post('/', orderController.createOrder);
 
 // READ (list)
 router.get('/', orderController.getOrders);
@@ -15,6 +15,6 @@ router.get('/', orderController.getOrders);
 router.get('/:id', orderController.getOrderById);
 
 // UPDATE STATUS (confirm / cancel)
-router.put('/:id', auth, requireOwner, orderController.updateOrderStatus);
+router.put('/:id', orderController.updateOrderStatus);
 
 module.exports = router;

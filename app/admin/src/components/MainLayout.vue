@@ -174,17 +174,19 @@
             <transition name="submenu">
               <div v-if="openRequest && !isCollapsed" class="submenu">
                 <router-link
-                  to="/main/request/requestPage"
+                  to="/main/request"
                   class="submenu-item"
                   active-class="is-active"
-                  >คำขอ</router-link
                 >
+                  คำขอ
+                </router-link>
                 <router-link
-                  to="/main/request/requestHistoryPage"
+                  to="/main/request/history"
                   class="submenu-item"
                   active-class="is-active"
-                  >ประวัติคำขอ</router-link
                 >
+                  ประวัติคำขอ
+                </router-link>
               </div>
             </transition>
           </div>
