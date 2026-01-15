@@ -52,7 +52,7 @@ exports.createProduct = async (req, res) => {
         beforeQty: 0,
         afterQty: parsedQuantity,
         remark: remark || "บันทึกสินค้าใหม่เข้าระบบ",
-        performedBy: req.user?.id || "000000000000000000000000", // เปลี่ยนเป็น ID พนักงานจริงถ้ามีระบบ Auth
+        performedBy: req.user?.id || "000000000000000000000000",
       });
     }
 

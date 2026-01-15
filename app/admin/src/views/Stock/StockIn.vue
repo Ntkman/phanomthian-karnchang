@@ -7,14 +7,35 @@
 
       <div class="form-grid">
         <div class="form-group">
-          <label>สินค้า</label>
-          <select v-model="form.productId">
-            <option disabled value="">-- เลือกสินค้า --</option>
-            <option v-for="p in products" :key="p._id" :value="p._id">
-              {{ p.productName }} ({{ p.sku }})
-            </option>
-          </select>
-        </div>
+  <label>หมวดสินค้า</label>
+  <select v-model="form.category">
+    <option disabled value="">-- เลือกหมวด --</option>
+    <option v-for="c in categories" :key="c" :value="c">
+      {{ c }}
+    </option>
+  </select>
+</div>
+
+<div class="form-group">
+  <label>ยี่ห้อ</label>
+  <select v-model="form.brand" :disabled="!form.category">
+    <option disabled value="">-- เลือกยี่ห้อ --</option>
+    <option v-for="b in filteredBrands" :key="b" :value="b">
+      {{ b }}
+    </option>
+  </select>
+</div>
+
+<div class="form-group">
+  <label>สินค้า</label>
+  <select v-model="form.productId" :disabled="!form.brand">
+    <option disabled value="">-- เลือกสินค้า --</option>
+    <option v-for="p in filteredProducts" :key="p._id" :value="p._id">
+      {{ p.productName }} ({{ p.sku }})
+    </option>
+  </select>
+</div>
+
 
         <div class="form-group">
           <label>จำนวนที่รับเข้า</label>
@@ -78,18 +99,22 @@ import api from "@/services/api";
 
 export default {
   data() {
-    return {
-      products: [],
-      transactions: [],
+  return {
+    products: [],
+    transactions: [],
+    categories: [],
+    brands: [],
 
-      form: {
-        productId: "",
-        quantity: "",
-        date: new Date().toISOString().slice(0, 10),
-        remark: "",
-      },
-    };
-  },
+    form: {
+      category: "",
+      brand: "",
+      productId: "",
+      quantity: "",
+      date: new Date().toISOString().slice(0, 10),
+      remark: "",
+    },
+  };
+},
 
   mounted() {
     this.fetchProducts();
@@ -101,6 +126,7 @@ export default {
       try {
         const res = await api.get("/products");
         this.products = res.data;
+        this.categories = [...new Set(res.data.map(p => p.category))];
       } catch (err) {
         console.error("โหลดสินค้าไม่สำเร็จ", err);
       }
@@ -142,6 +168,23 @@ export default {
       }
     },
   },
+  computed: {
+  filteredBrands() {
+    if (!this.form.category) return [];
+    return [...new Set(
+      this.products
+        .filter(p => p.category === this.form.category)
+        .map(p => p.productBrand)
+    )];
+  },
+
+  filteredProducts() {
+    return this.products.filter(p =>
+      (!this.form.category || p.category === this.form.category) &&
+      (!this.form.brand || p.productBrand === this.form.brand)
+    );
+  }
+}
 };
 </script>
 

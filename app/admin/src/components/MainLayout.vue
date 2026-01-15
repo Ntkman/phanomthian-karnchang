@@ -39,7 +39,7 @@
       <aside :class="['sidebar', { collapsed: isCollapsed }]">
         <nav class="nav">
           <!-- Dashboard -->
-          <router-link to="/main" class="nav-item">
+          <router-link to="/main" class="nav-item" v-if="canseeDashboard">
             <span class="icon svg-icon" v-html="icons.dashboard"></span>
             <span class="label" v-if="!isCollapsed">Dashboard</span>
           </router-link>
@@ -325,6 +325,10 @@ beforeUnmount() {
   },
 
   // ===== PERMISSION =====
+  canseeDashboard() {
+    return this.isOwner;
+  },
+
   canManageEmployee() {
     return this.isOwner;
   },

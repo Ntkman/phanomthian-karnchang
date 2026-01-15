@@ -1,6 +1,5 @@
 <template>
   <div class="stock-history">
-
     <!-- Filters -->
     <div class="filter-card">
       <div class="filters">
@@ -46,7 +45,7 @@
 
             <td>
               <span class="badge" :class="changeClass(t.type)">
-                {{ t.type }}
+                {{ typeLabel(t.type) }}
               </span>
             </td>
 
@@ -65,7 +64,6 @@
         </tbody>
       </table>
     </div>
-
   </div>
 </template>
 
@@ -126,6 +124,18 @@ export default {
         this.transactions = res.data;
       } catch (err) {
         console.error("โหลดประวัติไม่สำเร็จ", err);
+      }
+    },
+    typeLabel(type) {
+      switch (type) {
+        case "IN":
+          return "รับเข้า";
+        case "OUT":
+          return "เบิกออก";
+        case "ADJUST":
+          return "ปรับสต๊อก";
+        default:
+          return type;
       }
     },
 
@@ -211,7 +221,8 @@ table {
   font-size: 13px;
 }
 
-th, td {
+th,
+td {
   padding: 10px;
   text-align: left;
 }

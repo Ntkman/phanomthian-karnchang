@@ -64,25 +64,31 @@ export default {
     const errorMsg = ref("");
 
     const login = async () => {
-      try {
-        errorMsg.value = "";
+  try {
+    errorMsg.value = "";
 
-        // ✅ ใช้ api แทน axios
-        const res = await api.post("/auth/login", {
-          username: username.value,
-          password: password.value,
-        });
+    const res = await api.post("/auth/login", {
+      username: username.value,
+      password: password.value,
+    });
 
-        // เก็บ token และ user
-        localStorage.setItem("token", res.data.token);
-        localStorage.setItem("user", JSON.stringify(res.data.user));
+    // เก็บ token และ user
+    localStorage.setItem("token", res.data.token);
+    localStorage.setItem("user", JSON.stringify(res.data.user));
 
-        router.push("/main");
-      } catch (err) {
-        errorMsg.value =
-          err.response?.data?.message || "เข้าสู่ระบบไม่สำเร็จ";
-      }
-    };
+    // 🔍 เช็ค role แล้ว redirect
+    if (res.data.user.role === "employee") {
+      router.push("/main/product/productslist");
+    } else {
+      router.push("/main");
+    }
+
+  } catch (err) {
+    errorMsg.value =
+      err.response?.data?.message || "เข้าสู่ระบบไม่สำเร็จ";
+  }
+};
+
 
     return {
       username,
