@@ -1364,8 +1364,8 @@ export default {
         <div class="cart-modal">
           <div class="cart-header">
             <h3>
-              <span v-if="!orderStatus">🛒 รายการสั่งซื้อของคุณ</span>
-              <span v-else>📊 สถานะคำสั่งซื้อ</span>
+              <span v-if="!orderStatus">🛒 รายการเบิกสินค้า</span>
+              <span v-else>📊 สถานะเบิกสินค้า</span>
             </h3>
             <button
               @click="
