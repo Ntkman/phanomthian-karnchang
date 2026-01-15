@@ -4,7 +4,12 @@ const StockTransaction = require("../models/stockTransaction.model");
 exports.stockIn = async (req, res) => {
   try {
     const { productId, quantity, remark } = req.body;
-    const employeeId = req.user?.id || "000000000000000000000000";
+    if (!req.user?.id) {
+  return res.status(401).json({ message: "กรุณาเข้าสู่ระบบ" });
+}
+
+const employeeId = req.user.id;
+
 
     // เปลี่ยนจาก Stock.findOne เป็น Product.findById
     let product = await Product.findById(productId);
@@ -40,7 +45,12 @@ exports.stockIn = async (req, res) => {
 exports.stockOut = async (req, res) => {
   try {
     const { productId, quantity, remark } = req.body;
-    const employeeId = req.user?.id || "000000000000000000000000";
+    if (!req.user?.id) {
+  return res.status(401).json({ message: "กรุณาเข้าสู่ระบบ" });
+}
+
+const employeeId = req.user.id;
+
 
     // เปลี่ยนจาก Stock.findOne เป็น Product.findById
     let product = await Product.findById(productId);
@@ -85,7 +95,12 @@ exports.getStockByProduct = async (req, res) => {
 exports.adjustStock = async (req, res) => {
   try {
     const { productId, actualQty, remark } = req.body;
-    const employeeId = req.user?.id || "000000000000000000000000";
+    if (!req.user?.id) {
+  return res.status(401).json({ message: "กรุณาเข้าสู่ระบบ" });
+}
+
+const employeeId = req.user.id;
+
 
     const product = await Product.findById(productId);
     if (!product) {

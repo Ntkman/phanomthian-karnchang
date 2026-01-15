@@ -100,8 +100,7 @@
 </template>
 
 <script>
-import axios from "axios";
-
+import api from "@/services/api";
 export default {
   data() {
     return {
@@ -172,8 +171,8 @@ export default {
     async fetchProducts() {
       try {
         this.loading = true;
-        const response = await axios.get("http://localhost:5000/api/products");
-        this.products = response.data;
+        const response = await api.get("/products");
+    this.products = response.data;
       } catch (error) {
         console.error("Error fetching data:", error);
       } finally {
