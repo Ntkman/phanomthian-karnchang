@@ -936,7 +936,6 @@ export default {
               @click="deleteCategory(category, $event)"
               >×</span
             >
-            <span class="category-icon" v-html="category.icon"></span>
             <span class="category-name">{{ category.name }}</span>
           </button>
           <button class="category-card add-btn-dashed" @click="addNewCategory">
@@ -1376,8 +1375,8 @@ export default {
         <div class="cart-modal">
           <div class="cart-header">
             <h3>
-              <span v-if="!orderStatus">🛒 รายการสั่งซื้อของคุณ</span>
-              <span v-else>📊 สถานะคำสั่งซื้อ</span>
+              <span v-if="!orderStatus">🛒 รายการเบิกสินค้า</span>
+              <span v-else>📊 สถานะเบิกสินค้า</span>
             </h3>
             <button @click="showCartModal = false" class="close-x">×</button>
           </div>
