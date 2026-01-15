@@ -55,7 +55,8 @@ exports.login = async (req, res) => {
         username: user.username,
         email: user.email,
         employeeName: user.employeeName,
-        role: user.role
+        role: user.role,
+        avatar: user.avatar
       }
     });
   } catch (error) {

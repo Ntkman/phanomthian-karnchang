@@ -9,21 +9,29 @@
       <div class="topbar-title">Stock</div>
 
       <div class="topbar-right">
-  <div class="user-name-display" v-if="userName">
-    {{ userName }}
-  </div>
+        <div class="user-name-display" v-if="userName">
+          {{ userName }}
+        </div>
 
-  <div class="profile-wrapper">
-    <button class="avatar" @click="toggleProfileMenu">
-      {{ userName ? userName.charAt(0).toUpperCase() : 'U' }}
-    </button>
+        <div class="profile-wrapper">
+          <button class="avatar" @click="toggleProfileMenu">
+            <img
+              v-if="userAvatar"
+              :src="fullAvatarUrl"
+              alt="avatar"
+              class="avatar-img"
+            />
+            <span v-else>
+              {{ userName ? userName.charAt(0).toUpperCase() : 'U' }}
+            </span>
+          </button>
 
-    <div v-if="showProfileMenu" class="profile-menu">
-      <button class="profile-item" @click="goToSettings">Settings</button>
-      <button class="profile-item logout" @click="logout">Logout</button>
-    </div>
-  </div>
-</div>
+          <div v-if="showProfileMenu" class="profile-menu">
+            <button class="profile-item" @click="goToSettings">Settings</button>
+            <button class="profile-item logout" @click="logout">Logout</button>
+          </div>
+        </div>
+      </div>
     </header>
 
     <div class="body">
@@ -226,13 +234,14 @@ export default {
       isCollapsed: false,
       userRole: '',
       userName: '',
+      userAvatar: '', // เช่น "/uploads/1768332207639-811682588.png"
+      showProfileMenu: false,
       openEmployee: false,
       openEcommerce: false,
       openProduct: false,
       openOrder: false,
       openStock: false,
       openRequest: false,
-      showProfileMenu: false, // <-- state ของ popup โปรไฟล์
       icons: {
         dashboard: `<svg viewBox="0 -0.5 25 25" fill="none" xmlns="http://www.w3.org/2000/svg">
           <path fill-rule="evenodd" clip-rule="evenodd" d="M9.918 10.0005H7.082C6.66587 9.99708 6.26541 10.1591 5.96873 10.4509C5.67204 10.7427 5.50343 11.1404 5.5 11.5565V17.4455C5.5077 18.3117 6.21584 19.0078 7.082 19.0005H9.918C10.3341 19.004 10.7346 18.842 11.0313 18.5502C11.328 18.2584 11.4966 17.8607 11.5 17.4445V11.5565C11.4966 11.1404 11.328 10.7427 11.0313 10.4509C10.7346 10.1591 10.3341 9.99708 9.918 10.0005Z" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
@@ -274,11 +283,17 @@ export default {
     // 2. ดึงข้อมูล User และดึง employeeName มาแสดง
     try {
       const userData = JSON.parse(localStorage.getItem("user"));
+
+      console.log("USER DATA:", userData);
+      console.log("AVATAR FROM USER:", userData?.avatar);
       if (userData) {
         this.userRole = userData.role;
         // ดึงจากฟิลด์ employeeName ตาม Schema ของคุณ
         this.userName = userData.employeeName || userData.username || "Employee";
+        this.userAvatar = userData.avatar || '';
       }
+      console.log("userAvatar in state:", this.userAvatar);
+      console.log("fullAvatarUrl:", this.fullAvatarUrl);
     } catch (error) {
       console.error("Error parsing user data:", error);
     }
@@ -289,6 +304,11 @@ export default {
     },
     breadcrumb() {
       return this.$route.meta.breadcrumb || [];
+    },
+    fullAvatarUrl() {
+      return this.userAvatar
+        ? `http://localhost:5000${this.userAvatar}`
+        : '';
     },
   },
   methods: {
@@ -690,4 +710,24 @@ export default {
   font-size: 22px;
   font-weight: 600;
 }
+
+.avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  overflow: hidden;
+  padding: 0;
+  background: #4f46e5;
+  color: white;
+  font-weight: bold;
+  border: none;
+  cursor: pointer;
+}
+
+.avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 </style>

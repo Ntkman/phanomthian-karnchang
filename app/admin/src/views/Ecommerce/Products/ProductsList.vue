@@ -925,7 +925,6 @@ export default {
               @click="deleteCategory(category, $event)"
               >×</span
             >
-            <span class="category-icon" v-html="category.icon"></span>
             <span class="category-name">{{ category.name }}</span>
           </button>
           <button class="category-card add-btn-dashed" @click="addNewCategory">
