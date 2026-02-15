@@ -27,6 +27,7 @@ const productSchema = new mongoose.Schema({
     required: [true, 'ชื่อสินค้าจำเป็นต้องระบุ'],
     trim: true,
     maxlength: [100, 'ชื่อสินค้าต้องมีความยาวไม่เกิน 100 ตัวอักษร'],
+    match: [/^[a-zA-Zก-๙0-9\s\-()]+$/, 'ชื่อสินค้าไม่ถูกต้อง']
   },
   
   productBrand: {

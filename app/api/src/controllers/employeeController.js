@@ -177,3 +177,39 @@ exports.toggleEmployeeStatus = async (req, res) => {
     res.status(500).json({ message: err.message });
   }
 };
+
+// PATCH /api/employees/:employeeCode/reset-password
+exports.resetPassword = async (req, res) => {
+  try {
+    const { employeeCode } = req.params;
+    const { password } = req.body;
+
+    if (!password || password.length < 6) {
+      return res.status(400).json({
+        message: 'รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร'
+      });
+    }
+
+    const employee = await Employee.findOne({ employeeCode });
+
+    if (!employee) {
+      return res.status(404).json({
+        message: 'ไม่พบพนักงาน'
+      });
+    }
+
+    // ใส่ password ใหม่ (จะถูก hash โดย pre('save'))
+    employee.password = password;
+    await employee.save();
+
+    res.json({
+      message: 'รีเซ็ตรหัสผ่านเรียบร้อยแล้ว'
+    });
+
+  } catch (err) {
+    console.error('resetPassword error:', err);
+    res.status(500).json({
+      message: 'ไม่สามารถรีเซ็ตรหัสผ่านได้'
+    });
+  }
+};

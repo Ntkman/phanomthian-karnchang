@@ -5,6 +5,11 @@ import Swal from "sweetalert2";
 
 const SERVER_BASE_URL = "http://localhost:5000";
 const URL = window.URL || window.webkitURL;
+
+/* ========================
+   STATE
+======================== */
+
 const steps = [
   { id: 1, label: "1. PRODUCT INFO" },
   { id: 2, label: "2. MEDIA" },
@@ -12,17 +17,17 @@ const steps = [
 ];
 
 const currentStep = ref(1);
-const showSuccessMessage = ref(false);
 const currencies = ["THB", "USD", "EUR", "GBP", "CAD", "AUD"];
 
 const productBrands = ref([]);
-const categories = ref([]); // ลบ Mock Data ออก และรอรับจาก Database
+const categories = ref([]);
+const isDragging = ref(false);
 
 const product = ref({
   productName: "",
   productBrand: "Other",
   description: "",
-  category: "Other",
+  category: "",
   images: [],
   price: 0,
   currency: "THB",
@@ -30,59 +35,131 @@ const product = ref({
   remark: "บันทึกสินค้าใหม่เข้าระบบ",
 });
 
-const isDragging = ref(false);
+/* ========================
+   HELPERS
+======================== */
 
-// --- Functions จัดการไฟล์ ---
+function warn(msg) {
+  Swal.fire("ข้อมูลไม่ถูกต้อง", msg, "warning");
+  return false;
+}
+
+/* ========================
+   VALIDATION
+======================== */
+
+function validateStep1() {
+  const name = product.value.productName?.trim();
+
+  if (!name) return warn("กรุณากรอกชื่อสินค้า");
+
+  if (name.length < 3 || name.length > 100)
+    return warn("ชื่อสินค้าต้องมี 3-100 ตัวอักษร");
+
+  if (!/^[a-zA-Zก-๙0-9\s\-()]+$/.test(name))
+    return warn("ชื่อสินค้ามีอักขระที่ไม่ถูกต้อง");
+
+  if (!product.value.category)
+    return warn("กรุณาเลือกหมวดหมู่สินค้า");
+
+  if (product.value.description.length > 500)
+    return warn("คำอธิบายต้องไม่เกิน 500 ตัวอักษร");
+
+  return true;
+}
+
+function validateStep2() {
+  const imgs = product.value.images;
+
+  if (!imgs.length) return warn("กรุณาอัปโหลดรูปสินค้า");
+
+  if (imgs.length > 5) return warn("อัปโหลดได้สูงสุด 5 รูป");
+
+  const allowed = ["image/jpeg", "image/png", "image/webp"];
+
+  for (const file of imgs) {
+    if (!allowed.includes(file.type))
+      return warn("รองรับเฉพาะ JPG PNG WEBP");
+
+    if (file.size > 2 * 1024 * 1024)
+      return warn("รูปต้องไม่เกิน 2MB");
+  }
+
+  return true;
+}
+
+function validateStep3() {
+  const price = Number(product.value.price);
+  const qty = Number(product.value.quantity);
+
+  if (!price || price <= 0)
+    return warn("กรุณาระบุราคาที่ถูกต้อง");
+
+  if (price > 10000000)
+    return warn("ราคาสูงเกินไป");
+
+  if (qty < 0 || !Number.isInteger(qty))
+    return warn("จำนวนสินค้าไม่ถูกต้อง");
+
+  return true;
+}
+
+/* ========================
+   FILE HANDLING
+======================== */
+
+function addFiles(files) {
+  if (product.value.images.length + files.length > 5) {
+    return warn("อัปโหลดได้สูงสุด 5 รูป");
+  }
+
+  for (const file of files) {
+    if (!file.type.startsWith("image/")) continue;
+
+    if (file.size > 2 * 1024 * 1024)
+      return warn("รูปต้องไม่เกิน 2MB");
+
+    product.value.images.push(file);
+  }
+}
+
 function handleDrop(e) {
   e.preventDefault();
   isDragging.value = false;
-  const files = e.dataTransfer.files;
-  addFiles(files);
+  addFiles(e.dataTransfer.files);
 }
 
 function handleFileInput(e) {
-  const files = e.target.files;
-  addFiles(files);
-}
-
-function addFiles(files) {
-  for (const file of files) {
-    if (file.type.startsWith("image/")) {
-      product.value.images.push(file);
-    }
-  }
+  addFiles(e.target.files);
 }
 
 function removeImage(index) {
   product.value.images.splice(index, 1);
 }
 
-// --- Navigation ---
+/* ========================
+   NAVIGATION
+======================== */
+
 function nextStep() {
-  if (currentStep.value === 1) {
-    if (!product.value.productName || !product.value.category) {
-      Swal.fire("คำเตือน", "กรุณากรอกชื่อสินค้าและเลือกหมวดหมู่!", "warning");
-      return;
-    }
-  }
-  if (currentStep.value < steps.length) {
-    currentStep.value++;
-  }
+  if (currentStep.value === 1 && !validateStep1()) return;
+  if (currentStep.value === 2 && !validateStep2()) return;
+
+  currentStep.value++;
 }
 
 function prevStep() {
-  if (currentStep.value > 1) {
-    currentStep.value--;
-  }
+  currentStep.value--;
 }
 
 function resetForm() {
   currentStep.value = 1;
+
   Object.assign(product.value, {
     productName: "",
     productBrand: "Other",
     description: "",
-    category: "Other",
+    category: "",
     images: [],
     price: 0,
     currency: "THB",
@@ -91,100 +168,76 @@ function resetForm() {
   });
 }
 
-// --- API ค้นหายี่ห้อตามหมวดหมู่ ---
-watch(
-  () => product.value?.category,
-  (newCategory) => {
-    if (newCategory) {
-      product.value.productBrand = "Other";
-      fetchBrandsByCategory(newCategory);
-    }
-  },
-  { immediate: false }
-);
+/* ========================
+   API
+======================== */
 
-async function fetchBrandsByCategory(categoryName) {
-  if (!categoryName || categoryName === "Other") {
-    productBrands.value = ["Other"];
-    return;
-  }
-  try {
-    const response = await axios.get(
-      `${SERVER_BASE_URL}/api/brands?category=${categoryName}`
-    );
-    const brandsFromDB = response.data.map((b) => b.name);
-    const combined = Array.from(new Set([...brandsFromDB, "Other"]));
-    productBrands.value = combined.sort();
-  } catch (error) {
-    console.error("Error fetching brands:", error);
-    productBrands.value = ["Other"];
-  }
-}
-
-// --- API ดึงหมวดหมู่จาก Database (เหมือนอันที่ 2) ---
 async function fetchCategories() {
-  try {
-    const response = await axios.get(`${SERVER_BASE_URL}/api/categories`);
-    const dynamicCategories = response.data.map((c) =>
-      typeof c === "string" ? c : c.name
-    );
-
-    // กรองเอา Other ออกก่อนเพื่อมาใส่ท้ายสุด
-    const filtered = dynamicCategories.filter((name) => name !== "Other");
-    categories.value = [...filtered, "Other"];
-  } catch (error) {
-    console.error("Error fetching categories:", error);
-  }
+  const res = await axios.get(`${SERVER_BASE_URL}/api/categories`);
+  categories.value = res.data.map(c => c.name || c);
 }
 
-onMounted(() => {
-  fetchCategories();
-});
+async function fetchBrandsByCategory(category) {
+  if (!category) return;
 
-// --- API บันทึกสินค้า ---
+  const res = await axios.get(
+    `${SERVER_BASE_URL}/api/brands?category=${category}`
+  );
+
+  productBrands.value = [...new Set(res.data.map(b => b.name))];
+}
+
+/* ========================
+   WATCHERS
+======================== */
+
+watch(() => product.value.category, fetchBrandsByCategory);
+
+/* ========================
+   SAVE PRODUCT
+======================== */
+
 async function saveProduct() {
-  if (product.value.price <= 0) {
-    Swal.fire("ข้อมูลไม่ครบ", "กรุณาระบุราคาที่ถูกต้อง", "warning");
-    return;
-  }
+  if (!validateStep3()) return;
 
   const formData = new FormData();
+
   for (const key in product.value) {
     if (key === "images") {
-      product.value.images.forEach((file) => {
-        formData.append("productImages", file);
-      });
+      product.value.images.forEach(file =>
+        formData.append("productImages", file)
+      );
     } else {
-      formData.append(key, product.value[key]);
+      const val = product.value[key];
+      formData.append(key, typeof val === "string" ? val.trim() : val);
     }
   }
 
-  const API_URL = `${SERVER_BASE_URL}/api/products`;
-
   try {
-    const response = await axios.post(API_URL, formData, {
-      headers: { "Content-Type": "multipart/form-data" },
-    });
+    await axios.post(`${SERVER_BASE_URL}/api/products`, formData);
 
-    console.log("Product saved successfully:", response.data);
     Swal.fire({
       icon: "success",
-      title: "บันทึกสินค้าสำเร็จ!",
-      text: "ข้อมูลสินค้าและสต็อกเริ่มต้นถูกบันทึกแล้ว",
-      timer: 2000,
+      title: "บันทึกสินค้าสำเร็จ",
+      timer: 1500,
       showConfirmButton: false,
     });
 
-    setTimeout(() => {
-      resetForm();
-    }, 2000);
-  } catch (error) {
-    console.error("Error saving product:", error.response || error);
-    const errorMessage =
-      error.response?.data?.message || "Failed to save product.";
-    Swal.fire("ล้มเหลว", errorMessage, "error");
+    setTimeout(resetForm, 1500);
+  } catch (err) {
+    Swal.fire(
+      "ผิดพลาด",
+      err.response?.data?.message || "ไม่สามารถบันทึกสินค้าได้",
+      "error"
+    );
   }
 }
+
+/* ========================
+   INIT
+======================== */
+
+onMounted(fetchCategories);
 </script>
 
 <template>

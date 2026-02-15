@@ -11,12 +11,15 @@ const employeeSchema = new mongoose.Schema(
 
     employeeName: {
       type: String,
-      required: true,
+      required: [true, "Employee name is required"],
       trim: true,
+      minlength: 3,
+      maxlength: 100
     },
 
     age: {
       type: Number,
+      required: true,
       min: 15,
       max: 80,
     },
@@ -34,6 +37,7 @@ const employeeSchema = new mongoose.Schema(
       unique: true,
       lowercase: true,
       trim: true,
+      match: [/^\S+@\S+\.\S+$/, "Invalid email format"]
     },
 
     username: {
@@ -41,6 +45,7 @@ const employeeSchema = new mongoose.Schema(
       required: true,
       unique: true,
       trim: true,
+      match: [/^[a-zA-Z0-9_]{4,20}$/, "Invalid username format"]
     },
 
     password: {
@@ -94,16 +99,40 @@ employeeSchema.pre('save', async function (next) {
   next();
 });
 
+employeeSchema.pre("validate", async function (next) {
+  const Position = mongoose.model("Position");
+
+  const pos = await Position.findById(this.position);
+
+  if (!pos || pos.division.toString() !== this.division.toString()) {
+    return next(new Error("Position does not belong to selected division"));
+  }
+
+  next();
+});
+
 employeeSchema.pre('save', async function (next) {
-  if (this.employeeCode) return next(); // ถ้ามีแล้วไม่ต้อง generate
+  if (this.employeeCode) return next();
 
-  const counter = await Counter.findOneAndUpdate(
-    { name: 'employee' },
-    { $inc: { seq: 1 } },
-    { new: true, upsert: true }
-  );
+  let generated = false;
 
-  this.employeeCode = 'EMP' + String(counter.seq).padStart(6, '0');
+  while (!generated) {
+    const counter = await Counter.findOneAndUpdate(
+      { name: 'employee' },
+      { $inc: { seq: 1 } },
+      { new: true, upsert: true }
+    );
+
+    const code = 'EMP' + String(counter.seq).padStart(6, '0');
+
+    const exists = await mongoose.models.Employee.exists({ employeeCode: code });
+
+    if (!exists) {
+      this.employeeCode = code;
+      generated = true;
+    }
+  }
+
   next();
 });
 

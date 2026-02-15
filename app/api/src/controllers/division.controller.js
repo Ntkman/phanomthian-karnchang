@@ -61,18 +61,25 @@ exports.deleteDivision = async (req, res) => {
 
     if (used) {
       return res.status(400).json({
-        message: 'Cannot delete division because it is used by positions'
+        message: 'ไม่สามารถลบฝ่ายนี้ได้ เนื่องจากมีตำแหน่งใช้งานอยู่'
       });
     }
 
     const division = await Division.findByIdAndDelete(divisionId);
 
     if (!division) {
-      return res.status(404).json({ message: 'Division not found' });
+      return res.status(404).json({ 
+        message: 'ไม่พบข้อมูลฝ่ายนี้ในระบบ' 
+      });
     }
 
-    res.json({ message: 'Division deleted successfully' });
+    res.json({ 
+      message: 'ลบฝ่ายเรียบร้อยแล้ว' 
+    });
+
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(500).json({ 
+      message: 'เกิดข้อผิดพลาดในระบบ' 
+    });
   }
 };

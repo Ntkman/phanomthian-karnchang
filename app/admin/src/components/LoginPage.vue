@@ -8,7 +8,7 @@
 
     <main class="login-main">
       <section class="login-card">
-        <h1 class="login-title">Sign in</h1>
+        <h1 class="login-title">Log in</h1>
         <p class="login-subtitle">เข้าสู่ระบบเพื่อจัดการสต็อกสินค้า</p>
 
         <form class="login-form" @submit.prevent="login">
@@ -24,12 +24,53 @@
 
           <label class="field">
             <span class="field-label">Password</span>
-            <input
-              type="password"
-              class="field-input"
-              placeholder="••••••••"
-              v-model="password"
-            >
+
+            <div class="password-wrapper">
+              <input
+                :type="showPassword ? 'text' : 'password'"
+                class="field-input"
+                placeholder="••••••••"
+                v-model="password"
+              />
+
+              <button
+                type="button"
+                class="eye-btn"
+                @click="showPassword = !showPassword"
+                aria-label="Toggle password visibility"
+              >
+                <!-- Eye open -->
+                <svg
+                  v-if="!showPassword"
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+
+                <!-- Eye closed -->
+                <svg
+                  v-else
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.78 21.78 0 0 1 5.06-6.94"/>
+                  <path d="M1 1l22 22"/>
+                  <path d="M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a21.82 21.82 0 0 1-3.06 4.94"/>
+                </svg>
+              </button>
+            </div>
           </label>
 
           <button type="submit" class="btn-primary">
@@ -62,6 +103,7 @@ export default {
     const username = ref("");
     const password = ref("");
     const errorMsg = ref("");
+    const showPassword = ref(false);
 
     const login = async () => {
   try {
@@ -95,6 +137,7 @@ export default {
       password,
       errorMsg,
       login,
+      showPassword,
     };
   },
 };
@@ -250,6 +293,38 @@ export default {
   font-size: 13px;
   color: #ff6b6b;
   text-align: center;
+}
+
+.password-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.password-wrapper .field-input {
+  padding-right: 44px; /* เว้นที่ให้ icon */
+}
+
+.eye-btn {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  color: #6c6f90;
+  display: flex;
+  align-items: center;
+}
+
+.eye-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+.eye-btn:hover {
+  color: #e5e7eb;
 }
 
 </style>
