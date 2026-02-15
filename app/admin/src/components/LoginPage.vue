@@ -8,12 +8,12 @@
 
     <main class="login-main">
       <section class="login-card">
-        <h1 class="login-title">Log in</h1>
+        <h1 class="login-title">เข้าสู่ระบบ</h1>
         <p class="login-subtitle">เข้าสู่ระบบเพื่อจัดการสต็อกสินค้า</p>
 
         <form class="login-form" @submit.prevent="login">
           <label class="field">
-            <span class="field-label">Email / Username</span>
+            <span class="field-label">ชื่อบัญชีผู้ใช้ / อีเมล</span>
             <input
               type="text"
               class="field-input"
@@ -23,7 +23,7 @@
           </label>
 
           <label class="field">
-            <span class="field-label">Password</span>
+            <span class="field-label">รหัสผ่าน</span>
 
             <div class="password-wrapper">
               <input

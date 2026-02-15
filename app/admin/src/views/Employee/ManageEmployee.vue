@@ -52,7 +52,7 @@
       <div class="table-header">
         <div class="table-title">
           รายชื่อพนักงาน
-          <span class="count-pill">{{ filteredEmployees.length }} people</span>
+          <span class="count-pill">{{ filteredEmployees.length }} คน</span>
         </div>
 
         <div class="search-wrapper">

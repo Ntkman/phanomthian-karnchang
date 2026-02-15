@@ -61,7 +61,7 @@
 
           <!-- Username -->
           <div class="form-group">
-            <label>Username</label>
+            <label>ชื่อบัญชีผู้ใช้</label>
             <input
               v-model="form.username"
               :class="{ 'input-error': errors.username }"
@@ -92,7 +92,7 @@
               @change="fetchPositionsByDivision"
               :class="{ 'input-error': errors.division }"
             >
-              <option disabled value="">-- เลือกฝ่าย --</option>
+              <option disabled value="">-- เลือกแผนก --</option>
               <option v-for="d in divisions" :key="d._id" :value="d._id">
                 {{ d.name }}
               </option>

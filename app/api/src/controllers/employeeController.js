@@ -27,7 +27,7 @@ exports.createEmployee = async (req, res) => {
     // ✅ ตรวจ division / position
     if (!division || !position) {
       return res.status(400).json({ 
-        message: 'กรุณาเลือกฝ่าย (Division) และตำแหน่ง (Position)' 
+        message: 'กรุณาเลือกแผนก (Division) และตำแหน่ง (Position)' 
       });
     }
 

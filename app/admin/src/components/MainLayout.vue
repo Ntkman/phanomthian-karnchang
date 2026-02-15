@@ -41,7 +41,7 @@
           <!-- Dashboard -->
           <router-link to="/main" class="nav-item" v-if="canseeDashboard">
             <span class="icon svg-icon" v-html="icons.dashboard"></span>
-            <span class="label" v-if="!isCollapsed">Dashboard</span>
+            <span class="label" v-if="!isCollapsed">แดรชบอร์ด</span>
           </router-link>
 
           <!-- Employee -->
@@ -122,7 +122,7 @@
             <!--  v-if="userRole === 'owner'"-->
             <button class="nav-item nav-parent" @click="toggleStock">
               <span class="icon svg-icon" v-html="icons.stock"></span>
-              <span class="label" v-if="!isCollapsed">คลังสินค้า</span>
+              <span class="label" v-if="!isCollapsed">คลังอะไหล่</span>
               <span
                 class="chevron"
                 v-if="!isCollapsed"
@@ -143,14 +143,14 @@
                   to="/main/stock/stock-in"
                   class="submenu-item"
                   active-class="is-active"
-                  >รับสินค้าเข้า</router-link
+                  >รับอะไหล่เข้า</router-link
                 >
                 <router-link
                 v-if="canManageStock"
                   to="/main/stock/stock-out"
                   class="submenu-item"
                   active-class="is-active"
-                  >เบิกสินค้าออก</router-link
+                  >เบิกอะไหล่ออก</router-link
                 >
                 <router-link
                 v-if="canManageStock"

@@ -42,8 +42,8 @@ const routes = [
                 name: 'Dashboard',
                 component: DashboardPage,
                 meta: {
-                    title: 'Dashboard',
-                    breadcrumb: ['Dashboard']
+                    title: 'แดรชบอร์ด',
+                    breadcrumb: ['แดรชบอร์ด']
                 }
             },
             { // Path หัวข้อใหญ่ ที่ต้องการ

@@ -1089,7 +1089,7 @@ export default {
                     @click.stop="addToCart(product)"
                     :disabled="product.quantity <= 0"
                   >
-                    <span v-if="product.quantity > 0">🛒 ใส่ตะกร้า</span>
+                    <span v-if="product.quantity > 0">ใส่ตะกร้า</span>
                     <span v-else>สินค้าหมด</span>
                   </button>
                 </div>
@@ -1102,7 +1102,7 @@ export default {
         <div class="detail-container">
           <div class="detail-header-actions">
             <h3 class="section-title" style="color: #333; margin: 0">
-              ✏️ แก้ไขข้อมูลสินค้า
+              แก้ไขข้อมูลสินค้า
             </h3>
             <button @click="cancelEdit" class="back-button">✖ ยกเลิก</button>
           </div>
@@ -1222,7 +1222,7 @@ export default {
                 style="background-color: #28a745"
                 :disabled="isLoading"
               >
-                {{ isLoading ? "กำลังบันทึก..." : "💾 บันทึกการเปลี่ยนแปลง" }}
+                {{ isLoading ? "กำลังบันทึก..." : "บันทึกการเปลี่ยนแปลง" }}
               </button>
             </div>
           </form>
@@ -1246,14 +1246,14 @@ export default {
                 class="edit-button"
                 :disabled="isLoading"
               >
-                ✏️ แก้ไขสินค้า (Edit Product)
+                แก้ไขสินค้า
               </button>
               <button
                 @click="confirmDelete(selectedProduct)"
                 class="delete-button"
                 :disabled="isLoading"
               >
-                🗑️ ลบสินค้า (Delete Product)
+                ลบสินค้า
               </button>
             </div>
           </div>
@@ -1303,7 +1303,7 @@ export default {
               >
                 {{
                   selectedProduct.quantity > 0
-                    ? "🛒 เพิ่มลงตะกร้า"
+                    ? "เพิ่มลงตะกร้า"
                     : "สินค้าหมด"
                 }}
               </button>
