@@ -1,7 +1,6 @@
 <template>
   <div class="employee-edit">
 
-    <!-- Header -->
     <div class="page-header">
       <h2>Edit Employee</h2>
 
@@ -13,20 +12,15 @@
           Cancel
         </router-link>
 
-        <button
-          class="btn-primary"
-          :disabled="loading"
-          @click="save"
-        >
+        <button class="btn-primary" :disabled="loading" @click="save">
           {{ loading ? 'Saving...' : 'Save Changes' }}
         </button>
       </div>
     </div>
 
-    <!-- Form Card -->
     <div class="profile-card" v-if="form">
 
-      <!-- Top Profile -->
+      <!-- Avatar -->
       <div class="profile-top">
         <div class="avatar-wrapper">
           <div class="avatar">
@@ -38,6 +32,10 @@
             Change Avatar
             <input type="file" accept="image/*" @change="handleAvatar" hidden />
           </label>
+
+          <small v-if="errors.avatar" class="error-text">
+            {{ errors.avatar }}
+          </small>
         </div>
 
         <div class="meta">
@@ -46,266 +44,235 @@
         </div>
       </div>
 
-      <!-- Form Grid -->
       <div class="form-grid">
 
+        <!-- Name -->
         <div class="form-item">
           <label>Employee Name</label>
-          <input v-model="form.employeeName" :disabled="!canEditSensitive" />
+          <input v-model="form.employeeName"
+                 :class="{ 'input-error': errors.employeeName }" />
+          <small v-if="errors.employeeName" class="error-text">
+            {{ errors.employeeName }}
+          </small>
         </div>
 
+        <!-- Username -->
         <div class="form-item">
           <label>Username</label>
           <input v-model="form.username" disabled />
         </div>
 
+        <!-- Email -->
         <div class="form-item">
           <label>Email</label>
-          <input v-model="form.email" :disabled="!canEditSensitive" />
+          <input v-model="form.email"
+                 :class="{ 'input-error': errors.email }" />
+          <small v-if="errors.email" class="error-text">
+            {{ errors.email }}
+          </small>
         </div>
 
+        <!-- Phone -->
         <div class="form-item">
           <label>Phone Number</label>
-          <input v-model="form.phoneNumber" :disabled="!canEditSensitive" />
+          <input v-model="form.phoneNumber"
+                 :class="{ 'input-error': errors.phoneNumber }" />
+          <small v-if="errors.phoneNumber" class="error-text">
+            {{ errors.phoneNumber }}
+          </small>
         </div>
 
+        <!-- Age -->
         <div class="form-item">
           <label>Age</label>
-          <input type="number" v-model="form.age" :disabled="!canEditSensitive" />
+          <input type="number"
+                 v-model="form.age"
+                 :class="{ 'input-error': errors.age }" />
+          <small v-if="errors.age" class="error-text">
+            {{ errors.age }}
+          </small>
         </div>
 
-        <div class="form-item">
-          <label>Role</label>
-          <select v-model="form.role" :disabled="!isOwner">
-            <option value="employee">Employee</option>
-            <option value="owner">Owner</option>
-          </select>
-        </div>
-
+        <!-- Division -->
         <div class="form-item">
           <label>Division</label>
-          <select v-model="form.division" @change="fetchPositionsByDivision">
+          <select v-model="form.division"
+                  @change="fetchPositionsByDivision"
+                  :class="{ 'input-error': errors.division }">
             <option disabled value="">-- เลือกฝ่าย --</option>
             <option v-for="d in divisions" :key="d._id" :value="d._id">
               {{ d.name }}
             </option>
           </select>
+          <small v-if="errors.division" class="error-text">
+            {{ errors.division }}
+          </small>
         </div>
 
+        <!-- Position -->
         <div class="form-item">
           <label>Position</label>
-          <select v-model="form.position" :disabled="!form.division">
+          <select v-model="form.position"
+                  :disabled="!form.division"
+                  :class="{ 'input-error': errors.position }">
             <option disabled value="">-- เลือกตำแหน่ง --</option>
             <option v-for="p in positions" :key="p._id" :value="p._id">
               {{ p.name }}
             </option>
           </select>
-        </div>
-
-        <div class="form-item">
-          <label>Status</label>
-          <select v-model="form.status" :disabled="!isOwner">
-            <option value="active">Active</option>
-            <option value="inactive">Inactive</option>
-          </select>
-        </div>
-
-        <div class="form-item">
-          <label>Start Date</label>
-          <input type="date" v-model="form.startDate" />
-        </div>
-
-        <div v-if="isSelf" style="margin-top:20px">
-          <button class="btn-outline" @click="resetPassword">
-            Reset Password
-          </button>
+          <small v-if="errors.position" class="error-text">
+            {{ errors.position }}
+          </small>
         </div>
 
       </div>
-
-      <p v-if="error" class="error-msg">{{ error }}</p>
-      <p v-if="success" class="success-msg">บันทึกข้อมูลสำเร็จ</p>
     </div>
-
   </div>
 </template>
 
 <script>
-import api from '@/services/api';
-import Swal from 'sweetalert2';
+import api from '@/services/api'
+import Swal from 'sweetalert2'
 
 export default {
-  name: 'EditEmployee',
   data() {
     return {
       employeeCode: this.$route.params.employeeCode,
       form: null,
       loading: false,
-      error: '',
       avatarFile: null,
       previewAvatar: null,
-
       divisions: [],
       positions: [],
-
-      currentUser: JSON.parse(localStorage.getItem('user'))
-    };
-  },
-  computed: {
-    isOwner() {
-      return this.currentUser?.role === 'owner';
-    },
-    isSelf() {
-      return this.currentUser?.employeeCode === this.form?.employeeCode;
-    },
-
-    canEditSensitive() {
-      // แก้ข้อมูล sensitive ได้ เฉพาะ:
-      // - แก้ของตัวเอง
-      return this.isSelf;
+      errors: {}
     }
   },
+
   methods: {
     async fetchDivisions() {
-      const res = await api.get('/divisions');
-      this.divisions = res.data;
+      const res = await api.get('/divisions')
+      this.divisions = res.data
     },
 
     async fetchPositionsByDivision() {
-      if (!this.form.division) {
-        this.positions = [];
-        return;
-      }
-
-      const res = await api.get(`/positions?division=${this.form.division}`);
-      this.positions = res.data;
+      if (!this.form.division) return this.positions = []
+      const res = await api.get(`/positions?division=${this.form.division}`)
+      this.positions = res.data
     },
 
     async fetchEmployee() {
-      try {
-        this.loading = true;
+      const res = await api.get(`/employees/${this.employeeCode}`)
+      const emp = res.data.employee
 
-        await this.fetchDivisions();
+      this.form = {
+        employeeCode: emp.employeeCode,
+        employeeName: emp.employeeName,
+        username: emp.username,
+        email: emp.email,
+        phoneNumber: emp.phoneNumber,
+        age: emp.age,
+        division: emp.division?._id,
+        position: emp.position?._id
+      }
 
-        const res = await api.get(`/employees/${this.employeeCode}`);
-        const emp = res.data.employee;
+      await this.fetchDivisions()
+      await this.fetchPositionsByDivision()
 
-        this.form = {
-          employeeCode: emp.employeeCode,
-          employeeName: emp.employeeName,
-          username: emp.username,
-          email: emp.email,
-          phoneNumber: emp.phoneNumber,
-          age: emp.age,
-          division: emp.division?._id || '',
-          position: emp.position?._id || '',
-          role: emp.role,
-          status: emp.status,
-          startDate: emp.startDate?.substring(0, 10) || '',
-        };
-
-        await this.fetchPositionsByDivision();
-
-        if (emp.avatar) {
-          this.previewAvatar = `http://localhost:5000${emp.avatar}`;
-        }
-      } catch (err) {
-        this.error = 'ไม่พบข้อมูลพนักงาน';
-      } finally {
-        this.loading = false;
+      if (emp.avatar) {
+        this.previewAvatar = `http://localhost:5000${emp.avatar}`
       }
     },
 
     handleAvatar(e) {
-      const file = e.target.files[0];
-      if (!file) return;
+      const file = e.target.files[0]
+      if (!file) return
 
-      if (!file.type.startsWith('image/')) {
-        return Swal.fire('ไฟล์ไม่ถูกต้อง', 'กรุณาเลือกไฟล์รูป', 'warning');
+      const allowed = ["image/jpeg","image/png","image/webp"]
+
+      if (!allowed.includes(file.type)) {
+        this.errors.avatar = "ไฟล์ต้องเป็น JPG PNG WEBP"
+        return
       }
 
-      this.avatarFile = file;
-      this.previewAvatar = URL.createObjectURL(file);
+      if (file.size > 2 * 1024 * 1024) {
+        this.errors.avatar = "ไฟล์ต้องไม่เกิน 2MB"
+        return
+      }
+
+      this.errors.avatar = ""
+      this.avatarFile = file
+      this.previewAvatar = URL.createObjectURL(file)
+    },
+
+    validateForm() {
+      this.errors = {}
+      let valid = true
+
+      if (!this.form.employeeName?.trim()) {
+        this.errors.employeeName = "กรุณากรอกชื่อ"
+        valid = false
+      }
+
+      if (!/\S+@\S+\.\S+/.test(this.form.email)) {
+        this.errors.email = "อีเมลไม่ถูกต้อง"
+        valid = false
+      }
+
+      if (!/^0\d{9}$/.test(this.form.phoneNumber)) {
+        this.errors.phoneNumber = "เบอร์โทรไม่ถูกต้อง"
+        valid = false
+      }
+
+      if (this.form.age === null || this.form.age === '') {
+        this.errors.age = "กรุณากรอกอายุ"
+        valid = false
+      } else if (this.form.age < 15 || this.form.age > 80) {
+        this.errors.age = "อายุต้องมากกว่า 15 และน้อยกว่า 80"
+        valid = false
+      }
+
+      if (!this.form.division) {
+        this.errors.division = "กรุณาเลือกฝ่าย"
+        valid = false
+      }
+
+      if (!this.form.position) {
+        this.errors.position = "กรุณาเลือกตำแหน่ง"
+        valid = false
+      }
+
+      return valid
     },
 
     async save() {
+      if (!this.validateForm()) return
+
       const confirm = await Swal.fire({
         title: 'ยืนยันการบันทึก?',
-        icon: 'question',
-        showCancelButton: true,
-        confirmButtonText: 'บันทึก',
-        cancelButtonText: 'ยกเลิก'
-      });
-
-      if (!confirm.isConfirmed) return;
-
-      if (!this.form.employeeName.trim()) {
-        return Swal.fire('ข้อมูลไม่ครบ', 'กรุณากรอกชื่อ', 'warning');
-      }
-
-      try {
-        this.loading = true;
-
-        const fd = new FormData();
-        for (const key in this.form) {
-          fd.append(key, this.form[key]);
-        }
-
-        if (this.avatarFile) {
-          fd.append('avatar', this.avatarFile);
-        }
-
-        await api.put(`/employees/${this.employeeCode}`, fd);
-
-        await Swal.fire({
-          icon: 'success',
-          title: 'บันทึกสำเร็จ',
-          timer: 1200,
-          showConfirmButton: false
-        });
-
-        this.$router.push({
-          name: 'ViewEmployee',
-          params: { employeeCode: this.employeeCode },
-        });
-
-      } catch (err) {
-        Swal.fire(
-          'บันทึกไม่สำเร็จ',
-          err.response?.data?.message || 'เกิดข้อผิดพลาด',
-          'error'
-        );
-      } finally {
-        this.loading = false;
-      }
-    },
-
-    async resetPassword() {
-      const { value: newPass } = await Swal.fire({
-        title: 'ตั้งรหัสผ่านใหม่',
-        input: 'password',
-        inputLabel: 'อย่างน้อย 6 ตัวอักษร',
         showCancelButton: true
-      });
+      })
 
-      if (!newPass || newPass.length < 6) return;
+      if (!confirm.isConfirmed) return
 
-      try {
-        await api.patch(`/employees/${this.employeeCode}/reset-password`, {
-          password: newPass
-        });
+      const fd = new FormData()
 
-        Swal.fire('สำเร็จ', 'รีเซ็ตรหัสผ่านเรียบร้อย', 'success');
-      } catch {
-        Swal.fire('ผิดพลาด', 'ไม่สามารถรีเซ็ตรหัสผ่านได้', 'error');
+      for (const key in this.form) {
+        const val = this.form[key]
+        fd.append(key, typeof val === "string" ? val.trim() : val)
       }
+
+      if (this.avatarFile) fd.append('avatar', this.avatarFile)
+
+      await api.put(`/employees/${this.employeeCode}`, fd)
+
+      Swal.fire('บันทึกสำเร็จ','','success')
     }
   },
 
   mounted() {
-    this.fetchEmployee();
+    this.fetchEmployee()
   }
-};
+}
 </script>
 
 <style scoped>
@@ -450,5 +417,14 @@ export default {
 .upload-btn:hover {
   background: rgba(30, 64, 175, 0.6);
   border-color: rgba(129, 140, 248, 0.9);
+}
+.input-error {
+  border-color: #ef4444 !important;
+  box-shadow: 0 0 0 1px rgba(239,68,68,0.4);
+}
+
+.error-text {
+  font-size: 12px;
+  color: #f87171;
 }
 </style>

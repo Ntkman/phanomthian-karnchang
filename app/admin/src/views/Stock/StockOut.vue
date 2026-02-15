@@ -54,11 +54,12 @@
 
         <div class="form-group">
           <label>ประเภทการเบิก</label>
-          <select v-model="form.type">
-            <option>ใช้งานซ่อม</option>
-            <option>ขายหน้าร้าน</option>
-            <option>เบิกภายใน</option>
-          </select>
+          <input
+            type="text"
+            v-model.trim="form.type"
+            placeholder="เช่น ซ่อมเครื่องยนต์ / ขายหน้าร้าน"
+            maxlength="50"
+          />
         </div>
 
         <div class="form-group full">
@@ -123,7 +124,7 @@ export default {
       productId: "",
       quantity: "",
       date: new Date().toISOString().slice(0, 10),
-      type: "ใช้งานซ่อม",
+      type: "",
       remark: "",
     },
   };

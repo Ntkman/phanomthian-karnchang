@@ -5,65 +5,128 @@
 
       <form @submit.prevent="submitForm">
         <div class="form-grid">
+          <!-- Employee Name -->
           <div class="form-group">
             <label>Employee Name</label>
-            <input v-model="form.employeeName" required placeholder="Full name" />
+            <input
+              v-model="form.employeeName"
+              :class="{ 'input-error': errors.employeeName }"
+              placeholder="Full name"
+            />
+            <small v-if="errors.employeeName" class="error-text">
+              {{ errors.employeeName }}
+            </small>
           </div>
 
+          <!-- Age -->
           <div class="form-group">
             <label>Age</label>
-            <input type="number" v-model.number="form.age" min="15" max="80" />
+            <input
+              type="number"
+              v-model.number="form.age"
+              min="15"
+              max="80"
+              :class="{ 'input-error': errors.age }"
+            />
+            <small v-if="errors.age" class="error-text">
+              {{ errors.age }}
+            </small>
           </div>
 
+          <!-- Phone -->
           <div class="form-group">
             <label>Phone Number</label>
-            <input v-model="form.phoneNumber" required placeholder="0xxxxxxxxx" />
+            <input
+              v-model="form.phoneNumber"
+              placeholder="0xxxxxxxxx"
+              :class="{ 'input-error': errors.phoneNumber }"
+            />
+            <small v-if="errors.phoneNumber" class="error-text">
+              {{ errors.phoneNumber }}
+            </small>
           </div>
 
+          <!-- Email -->
           <div class="form-group">
             <label>Email</label>
-            <input type="email" v-model="form.email" required />
+            <input
+              type="email"
+              v-model="form.email"
+              :class="{ 'input-error': errors.email }"
+            />
+            <small v-if="errors.email" class="error-text">
+              {{ errors.email }}
+            </small>
           </div>
 
+          <!-- Username -->
           <div class="form-group">
             <label>Username</label>
-            <input v-model="form.username" required />
+            <input
+              v-model="form.username"
+              :class="{ 'input-error': errors.username }"
+            />
+            <small v-if="errors.username" class="error-text">
+              {{ errors.username }}
+            </small>
           </div>
 
+          <!-- Password -->
           <div class="form-group">
             <label>Password</label>
-            <input type="password" v-model="form.password" required minlength="6" />
+            <input
+              type="password"
+              v-model="form.password"
+              :class="{ 'input-error': errors.password }"
+            />
+            <small v-if="errors.password" class="error-text">
+              {{ errors.password }}
+            </small>
           </div>
 
-          <!-- 🔧 NEW: Division -->
+          <!-- Division -->
           <div class="form-group">
             <label>Division</label>
-            <select v-model="form.division" @change="fetchPositionsByDivision" required>
+            <select
+              v-model="form.division"
+              @change="fetchPositionsByDivision"
+              :class="{ 'input-error': errors.division }"
+            >
               <option disabled value="">-- เลือกฝ่าย --</option>
               <option v-for="d in divisions" :key="d._id" :value="d._id">
                 {{ d.name }}
               </option>
             </select>
-            <small v-if="loadingDivisions" class="hint">กำลังโหลดข้อมูล...</small>
+            <small v-if="errors.division" class="error-text">
+              {{ errors.division }}
+            </small>
+            <small v-if="loadingDivisions" class="hint">
+              กำลังโหลดข้อมูล...
+            </small>
           </div>
 
-          <!-- 🔧 NEW: Position -->
+          <!-- Position -->
           <div class="form-group">
             <label>Position</label>
             <select
               v-model="form.position"
               :disabled="!form.division || loadingPositions"
-              :title="!form.division ? 'กรุณาเลือก Division ก่อน' : ''"
-              required
+              :class="{ 'input-error': errors.position }"
             >
               <option disabled value="">-- เลือกตำแหน่ง --</option>
               <option v-for="p in positions" :key="p._id" :value="p._id">
                 {{ p.name }}
               </option>
             </select>
-            <small v-if="loadingPositions" class="hint">กำลังโหลดตำแหน่ง...</small>
+            <small v-if="errors.position" class="error-text">
+              {{ errors.position }}
+            </small>
+            <small v-if="loadingPositions" class="hint">
+              กำลังโหลดตำแหน่ง...
+            </small>
           </div>
 
+          <!-- Role -->
           <div class="form-group">
             <label>Role</label>
             <select v-model="form.role">
@@ -72,6 +135,7 @@
             </select>
           </div>
 
+          <!-- Status -->
           <div class="form-group">
             <label>Status</label>
             <select v-model="form.status">
@@ -80,9 +144,18 @@
             </select>
           </div>
 
+          <!-- Avatar -->
           <div class="form-group">
             <label>Avatar</label>
-            <input type="file" @change="handleFile" accept="image/*" />
+            <input
+              type="file"
+              @change="handleFile"
+              accept="image/*"
+              :class="{ 'input-error': errors.avatar }"
+            />
+            <small v-if="errors.avatar" class="error-text">
+              {{ errors.avatar }}
+            </small>
           </div>
         </div>
 
@@ -115,6 +188,7 @@ export default {
       positions: [],
       loadingDivisions: false,
       loadingPositions: false,
+      errors: {},
 
       form: {
         employeeName: '',
@@ -180,28 +254,142 @@ export default {
       }
     },
 
+    validateForm() {
+      this.errors = {};
+      let valid = true;
+
+      const name = this.form.employeeName?.trim();
+      const username = this.form.username?.trim();
+
+      // ===== Name =====
+      if (!name) {
+        this.errors.employeeName = "กรุณากรอกชื่อพนักงาน";
+        valid = false;
+      } else if (name.length < 3) {
+        this.errors.employeeName = "ชื่อต้องมีอย่างน้อย 3 ตัวอักษร";
+        valid = false;
+      }
+
+      // ===== Age =====
+      if (this.form.age !== null) {
+        if (this.form.age < 15 || this.form.age > 80) {
+          this.errors.age = "อายุต้องอยู่ระหว่าง 15 - 80";
+          valid = false;
+        }
+      }
+
+      // ===== Phone =====
+      if (!this.form.phoneNumber) {
+        this.errors.phoneNumber = "กรุณากรอกเบอร์โทร";
+        valid = false;
+      } else if (!/^0\d{9}$/.test(this.form.phoneNumber)) {
+        this.errors.phoneNumber = "เบอร์โทรต้องเป็นตัวเลข 10 หลัก และขึ้นต้นด้วย 0";
+        valid = false;
+      }
+
+      // ===== Email =====
+      if (!this.form.email) {
+        this.errors.email = "กรุณากรอกอีเมล";
+        valid = false;
+      } else if (!/\S+@\S+\.\S+/.test(this.form.email)) {
+        this.errors.email = "รูปแบบอีเมลไม่ถูกต้อง";
+        valid = false;
+      }
+
+      // ===== Username =====
+      if (!username) {
+        this.errors.username = "กรุณากรอก Username";
+        valid = false;
+      } else if (!/^[a-zA-Z0-9_]{4,20}$/.test(username)) {
+        this.errors.username =
+          "Username ต้องมี 4-20 ตัว และใช้ได้เฉพาะ a-z 0-9 _";
+        valid = false;
+      }
+
+      // ===== Password =====
+      if (!this.form.password) {
+        this.errors.password = "กรุณากรอกรหัสผ่าน";
+        valid = false;
+      } else if (this.form.password.length < 6) {
+        this.errors.password = "รหัสผ่านต้องอย่างน้อย 6 ตัว";
+        valid = false;
+      }
+
+      // ===== Division / Position =====
+      if (!this.form.division) {
+        this.errors.division = "กรุณาเลือก Division";
+        valid = false;
+      }
+
+      if (!this.form.position) {
+        this.errors.position = "กรุณาเลือก Position";
+        valid = false;
+      }
+
+      // ===== Relationship Check =====
+      const validRelation = this.positions.some(
+        (p) => p._id === this.form.position
+      );
+
+      if (this.form.position && !validRelation) {
+        this.errors.position = "ตำแหน่งไม่สัมพันธ์กับฝ่าย";
+        valid = false;
+      }
+
+      // ===== Avatar Validation =====
+      if (this.avatarFile) {
+        const allowed = ["image/jpeg", "image/png", "image/webp"];
+
+        if (!allowed.includes(this.avatarFile.type)) {
+          this.errors.avatar = "รองรับเฉพาะไฟล์ JPG PNG WEBP";
+          valid = false;
+        }
+
+        if (this.avatarFile.size > 2 * 1024 * 1024) {
+          this.errors.avatar = "ขนาดไฟล์ต้องไม่เกิน 2MB";
+          valid = false;
+        }
+      }
+
+      return valid;
+    },
+    resetForm() {
+      this.form = {
+        employeeName: '',
+        age: null,
+        phoneNumber: '',
+        email: '',
+        username: '',
+        password: '',
+        division: '',
+        position: '',
+        role: 'employee',
+        status: 'active'
+      };
+
+      this.errors = {};
+      this.positions = [];
+      this.loadingPositions = false;
+      this.avatarFile = null;
+
+      // ⭐ Clear file input UI
+      const fileInput = document.querySelector('input[type="file"]');
+      if (fileInput) fileInput.value = '';
+    },
     async submitForm() {
       this.error = '';
-      this.loading = true;
 
-      // 🔧 NEW: validate ความสัมพันธ์
-      const valid = this.positions.some(p => p._id === this.form.position);
-      if (!valid) {
-        this.loading = false;
-        return Swal.fire({
-          icon: 'warning',
-          title: 'ข้อมูลไม่ถูกต้อง',
-          text: 'ตำแหน่งที่เลือกไม่สัมพันธ์กับฝ่าย'
-        });
-      }
+      // ⭐ RUN VALIDATION
+      if (!this.validateForm()) return;
+
+      this.loading = true;
 
       try {
         const formData = new FormData();
 
         Object.keys(this.form).forEach((key) => {
-          if (this.form[key] !== null) {
-            formData.append(key, this.form[key]);
-          }
+          const value = this.form[key];
+          formData.append(key, typeof value === "string" ? value.trim() : value);
         });
 
         if (this.avatarFile) {
@@ -213,33 +401,17 @@ export default {
         await Swal.fire({
           icon: 'success',
           title: 'สร้างสำเร็จ',
-          text: 'เพิ่มพนักงานเรียบร้อยแล้ว',
           timer: 1200,
           showConfirmButton: false
         });
 
-        // reset
-        this.form = {
-          employeeName: '',
-          age: null,
-          phoneNumber: '',
-          email: '',
-          username: '',
-          password: '',
-          division: '',
-          position: '',
-          role: 'employee',
-          status: 'active'
-        };
-
-        this.positions = [];
-        this.avatarFile = null;
+        this.resetForm();
 
       } catch (err) {
         Swal.fire({
           icon: 'error',
           title: 'สร้างไม่สำเร็จ',
-          text: err.response?.data?.message || 'เกิดข้อผิดพลาดจากเซิร์ฟเวอร์'
+          text: err.response?.data?.message || 'เกิดข้อผิดพลาด'
         });
       } finally {
         this.loading = false;
@@ -343,5 +515,20 @@ select:focus {
   .form-grid {
     grid-template-columns: 1fr;
   }
+}
+
+.input-error {
+  border-color: #ef4444 !important;
+  box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.4);
+}
+
+.error-text {
+  color: #f87171;
+  font-size: 12px;
+}
+
+.hint {
+  font-size: 12px;
+  color: #94a3b8;
 }
 </style>

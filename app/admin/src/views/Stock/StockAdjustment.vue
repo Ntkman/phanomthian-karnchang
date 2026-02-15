@@ -54,12 +54,12 @@
 
         <div class="form-group">
           <label>เหตุผลในการปรับ</label>
-          <select v-model="form.reason">
-            <option>ตรวจนับสต๊อก</option>
-            <option>สินค้าชำรุด</option>
-            <option>สูญหาย</option>
-            <option>แก้ไขข้อมูลผิดพลาด</option>
-          </select>
+          <input
+            type="text"
+            v-model.trim="form.reason"
+            placeholder="เช่น ตรวจนับสต๊อก / สินค้าชำรุด / สูญหาย"
+            maxlength="100"
+          />
         </div>
 
         <div class="form-group full">
@@ -131,7 +131,7 @@ export default {
       brand: "",
       productId: "",
       actualQty: "",
-      reason: "ตรวจนับสต๊อก",
+      reason: "",
       remark: "",
     },
   };
