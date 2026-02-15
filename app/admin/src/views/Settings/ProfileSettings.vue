@@ -5,7 +5,7 @@
       <h2>Profile Settings</h2>
       <div class="actions">
         <button class="btn-primary" :disabled="loading || !form" @click="save">
-          {{ loading ? "Saving..." : "Save Changes" }}
+          {{ loading ? "Saving..." : "บันทึก" }}
         </button>
       </div>
     </div>
@@ -37,7 +37,7 @@
       <!-- Form Grid -->
       <div class="form-grid">
         <div class="form-item">
-          <label>Employee Name</label>
+          <label>ชื่อพนักงาน</label>
           <input v-model="form.employeeName" />
         </div>
 
@@ -52,17 +52,17 @@
         </div>
 
         <div class="form-item">
-          <label>Phone Number</label>
+          <label>เบอร์โทรศัพท์</label>
           <input v-model="form.phoneNumber" />
         </div>
 
         <div class="form-item">
-          <label>Age</label>
+          <label>อายุ</label>
           <input type="number" v-model="form.age" min="15" max="80" />
         </div>
         <div style="margin-top: 20px">
           <button class="btn-outline" @click="resetPassword">
-            Reset Password
+            เปลี่ยนรหัสผ่าน
           </button>
         </div>
       </div>

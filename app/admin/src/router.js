@@ -55,8 +55,8 @@ const routes = [
                         name: 'ManagelistEmployee',
                         component: ManageEmplyeePage,
                         meta: {
-                            title: 'Manage Employee',
-                            breadcrumb: ['Employee', 'Manage Employee']
+                            title: 'จัดการพนักงาน',
+                            breadcrumb: ['พนักงาน', 'จัดการพนักงาน']
                         }
                     },
                     {
@@ -64,8 +64,8 @@ const routes = [
                         name: 'CreateEmployee',
                         component: CreateEmployeePage,
                         meta: {
-                            title: 'Create Employee',
-                            breadcrumb: ['Employee', 'Create Employee']
+                            title: 'เพิ่มพนักงาน',
+                            breadcrumb: ['พนักงาน', 'เพิ่มพนักงาน']
                         }
                     },
                     {
@@ -73,8 +73,8 @@ const routes = [
                         name: 'ViewEmployee',
                         component: () => import('./views/Employee/ViewEmployee.vue'),
                         meta: {
-                            title: 'View Employee',
-                            breadcrumb: ['Employee', 'Manage Employee', 'View']
+                            title: 'รายชื่อพนักงาน',
+                            breadcrumb: ['พนักงาน', 'จัดการพนักงาน', 'ดูรายชื่อพนักงาน']
                         }
                         },
                         {
@@ -82,8 +82,8 @@ const routes = [
                         name: 'EditEmployee',
                         component: () => import('./views/Employee/EditEmployee.vue'),
                         meta: {
-                            title: 'Edit Employee',
-                            breadcrumb: ['Employee', 'Manage Employee', 'Edit']
+                            title: 'แก้ไขรายละเอียดพนักงาย',
+                            breadcrumb: ['พนักงาน', 'จัดการพนักงาน', 'แก้ไขรายละเอียดพนักงาย']
                         }
                     },
                     {
@@ -91,8 +91,8 @@ const routes = [
                         name: 'EmployeeSetting',
                         component: EmployeeSettingPage,
                         meta: {
-                            title: 'Employee Setting',
-                            breadcrumb: ['Employee', 'Division & Position']
+                            title: 'แผนก & ตำแหน่ง',
+                            breadcrumb: ['พนักงาน', 'แผนก & ตำแหน่ง']
                         }
                     }
                 ]
@@ -105,8 +105,8 @@ const routes = [
                         name: 'NewProducts',
                         component: NewProductsPage,
                         meta: {
-                            title: 'New Products',
-                            breadcrumb: ['product', 'New Products']
+                            title: 'เพิ่มอะไหล่ใหม่',
+                            breadcrumb: ['อะไหล่', 'เพิ่มอะไหล่ใหม่']
                         }
                     },
                     {
@@ -114,8 +114,8 @@ const routes = [
                         name: 'ProductsList',
                         component: ProductsListPage,
                         meta: {
-                            title: 'Products List',
-                            breadcrumb: ['product', 'Products List']
+                            title: 'รายชื่ออะไหล่',
+                            breadcrumb: ['อะไหล่', 'รายชื่ออะไหล่']
                         },
                         children: [
                             {
@@ -123,8 +123,8 @@ const routes = [
                                 name: 'Edit Products',
                                 component: EditProductsPage,
                                 meta: {
-                                    title: 'EditProducts',
-                                    breadcrumb: ['product', 'Edit Products']
+                                    title: 'แก้ไขรายละเอียดอะไหล่',
+                                    breadcrumb: ['อะไหล่', 'แก้ไขรายละเอียดอะไหล่']
                                 }
                             },
                         ]
@@ -140,8 +140,8 @@ const routes = [
                         name: 'stock-overview',
                         component: StockOverview,
                         meta: {
-                            title: 'Stock Overview',
-                            breadcrumb: ['stock', 'Stock Overview']
+                            title: 'ภาพรวมคลังอะไหล่',
+                            breadcrumb: ['คลังอะไหล่', 'ภาพรวมคลังอะไหล่']
                         }
                     },
                     {
@@ -149,8 +149,8 @@ const routes = [
                         name: 'stock-in',
                         component: StockIn,
                         meta: {
-                            title: 'Stock In',
-                            breadcrumb: ['stock', 'Stock In']
+                            title: 'เพิ่มอะไหล่',
+                            breadcrumb: ['คลังอะไหล่', 'เพิ่มอะไหล่']
                         }
                     },
                     {
@@ -158,8 +158,8 @@ const routes = [
                         name: 'stock-out',
                         component: StockOut,
                         meta: {
-                            title: 'Stock Out',
-                            breadcrumb: ['stock', 'Stock Out']
+                            title: 'เบิกอะไหล่',
+                            breadcrumb: ['คลังอะไหล่', 'เบิกอะไหล่']
                         }
                     },
                     {
@@ -167,8 +167,8 @@ const routes = [
                         name: 'stock-history',
                         component: StockHistory,
                         meta: {
-                            title: 'Stock History',
-                            breadcrumb: ['stock', 'Stock History']
+                            title: 'ประวัติการเคลื่อนไหวคลังอะไหล่',
+                            breadcrumb: ['คลังอะไหล่', 'ประวัติการเคลื่อนไหวคลังอะไหล่']
                         }
                     },
                     {
@@ -176,8 +176,8 @@ const routes = [
                         name: 'stock-adjustment',
                         component: StockAdjustment,
                         meta: {
-                            title: 'Stock Adjustment',
-                            breadcrumb: ['stock', 'Stock-Adjustment']
+                            title: 'ปรับดุลคลังอะไหล่',
+                            breadcrumb: ['คลังอะไหล่', 'ปรับดุลคลังอะไหล่']
                         }
                     },
                 ]
@@ -190,8 +190,8 @@ const routes = [
                     name: 'Request',
                     component: Request,
                     meta: {
-                        title: 'Request',
-                        breadcrumb: ['Request']
+                        title: 'คำร้องขอ',
+                        breadcrumb: ['คำร้องขอ']
                     }
                     },
                     {
@@ -199,8 +199,8 @@ const routes = [
                     name: 'RequestHistory',
                     component: RequestHistory,
                     meta: {
-                        title: 'Request History',
-                        breadcrumb: ['Request', 'History']
+                        title: 'ประวัติคำร้องขอ',
+                        breadcrumb: ['คำร้องขอ', 'ประวัติคำร้องขอ']
                     }
                     },
                 ]
@@ -213,8 +213,8 @@ const routes = [
                         name: 'profilesetting',
                         component: ProfileSettings,
                         meta: {
-                            title: 'profileSetting',
-                            breadcrumb: ['Settings', 'Profile']
+                            title: 'แก้ไขโปรไฟล์',
+                            breadcrumb: ['การตั้งค่า', 'โปรไฟล์']
                         }
                     }
                 ]

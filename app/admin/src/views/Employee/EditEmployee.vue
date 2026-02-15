@@ -3,14 +3,14 @@
 
     <!-- Header -->
     <div class="page-header">
-      <h2>Edit Employee</h2>
+      <h2>แก้ข้อมูลพนักงาน</h2>
 
       <div class="actions">
         <router-link
           :to="{ name: 'ViewEmployee', params: { employeeCode } }"
           class="btn-outline"
         >
-          Cancel
+          ยกเลิก
         </router-link>
 
         <button
@@ -18,7 +18,7 @@
           :disabled="loading"
           @click="save"
         >
-          {{ loading ? 'Saving...' : 'Save Changes' }}
+          {{ loading ? 'Saving...' : 'บันทึก' }}
         </button>
       </div>
     </div>
@@ -50,7 +50,7 @@
       <div class="form-grid">
 
         <div class="form-item">
-          <label>Employee Name</label>
+          <label>ชื่อพนักงาน</label>
           <input v-model="form.employeeName" :disabled="!canEditSensitive" />
         </div>
 
@@ -65,17 +65,17 @@
         </div>
 
         <div class="form-item">
-          <label>Phone Number</label>
+          <label>เบอร์โทรศัพท์</label>
           <input v-model="form.phoneNumber" :disabled="!canEditSensitive" />
         </div>
 
         <div class="form-item">
-          <label>Age</label>
+          <label>อายุ</label>
           <input type="number" v-model="form.age" :disabled="!canEditSensitive" />
         </div>
 
         <div class="form-item">
-          <label>Role</label>
+          <label>บทบาท</label>
           <select v-model="form.role" :disabled="!isOwner">
             <option value="employee">Employee</option>
             <option value="owner">Owner</option>
@@ -83,7 +83,7 @@
         </div>
 
         <div class="form-item">
-          <label>Division</label>
+          <label>แผนก</label>
           <select v-model="form.division" @change="fetchPositionsByDivision">
             <option disabled value="">-- เลือกฝ่าย --</option>
             <option v-for="d in divisions" :key="d._id" :value="d._id">
@@ -93,7 +93,7 @@
         </div>
 
         <div class="form-item">
-          <label>Position</label>
+          <label>ตำแหน่ง</label>
           <select v-model="form.position" :disabled="!form.division">
             <option disabled value="">-- เลือกตำแหน่ง --</option>
             <option v-for="p in positions" :key="p._id" :value="p._id">
@@ -103,21 +103,21 @@
         </div>
 
         <div class="form-item">
-          <label>Status</label>
+          <label>สถานะ</label>
           <select v-model="form.status" :disabled="!isOwner">
-            <option value="active">Active</option>
-            <option value="inactive">Inactive</option>
+            <option value="active">ทำงานอยู่</option>
+            <option value="inactive">ไม่ได้ทำงาน</option>
           </select>
         </div>
 
         <div class="form-item">
-          <label>Start Date</label>
+          <label>วันเริ่มงาน</label>
           <input type="date" v-model="form.startDate" />
         </div>
 
         <div v-if="isSelf" style="margin-top:20px">
           <button class="btn-outline" @click="resetPassword">
-            Reset Password
+            เปลี่ยนรหัสผ่าน
           </button>
         </div>
 
