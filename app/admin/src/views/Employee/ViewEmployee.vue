@@ -3,13 +3,13 @@
 
     <!-- Header -->
     <div class="page-header">
-      <h2>Employee Profile</h2>
+      <h2>รายละเอียดพนักงาน</h2>
 
       <router-link
         :to="{ name: 'EditEmployee', params: { employeeCode } }"
         class="btn-primary"
       >
-        Edit
+        แก้ไข
       </router-link>
     </div>
 
@@ -55,7 +55,7 @@
       <div class="info-grid">
 
         <div class="info-item">
-          <label>Username</label>
+          <label>ชื่อพนักงาน</label>
           <span>{{ employee.username }}</span>
         </div>
 
@@ -65,32 +65,32 @@
         </div>
 
         <div class="info-item">
-          <label>Phone</label>
+          <label>เบอร์โทรศัพท์</label>
           <span>{{ employee.phoneNumber }}</span>
         </div>
 
         <div class="info-item">
-          <label>Age</label>
+          <label>อายุ</label>
           <span>{{ employee.age || '-' }}</span>
         </div>
 
         <div class="info-item">
-          <label>Division</label>
+          <label>แผนก</label>
           <span>{{ employee.division?.name || '-' }}</span>
         </div>
 
         <div class="info-item">
-          <label>Position</label>
+          <label>ตำแหน่ง</label>
           <span>{{ employee.position?.name || '-' }}</span>
         </div>
 
         <div class="info-item">
-          <label>Role</label>
+          <label>หน้าที่</label>
           <span>{{ employee.role }}</span>
         </div>
 
         <div class="info-item">
-          <label>Start Date</label>
+          <label>วันเริ่มงาน</label>
           <span>{{ formatDate(employee.startDate) }}</span>
         </div>
 

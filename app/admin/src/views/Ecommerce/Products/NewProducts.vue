@@ -11,9 +11,9 @@ const URL = window.URL || window.webkitURL;
 ======================== */
 
 const steps = [
-  { id: 1, label: "1. PRODUCT INFO" },
-  { id: 2, label: "2. MEDIA" },
-  { id: 3, label: "3. PRICING & STOCK" },
+  { id: 1, label: "1. ข้อมูลอะไหล่" },
+  { id: 2, label: "2. รูปภาพ" },
+  { id: 3, label: "3. ราคา" },
 ];
 
 const currentStep = ref(1);
@@ -272,16 +272,16 @@ onMounted(fetchCategories);
     </div>
 
     <div class="card" v-if="currentStep === 1">
-      <h2>Product Information</h2>
+      <h2>รายละเอียดสินค้า</h2>
       <div class="form-grid">
         <div class="column">
-          <label>Product Name</label>
+          <label>ชื่ออะไหล่</label>
           <input
             v-model="product.productName"
             type="text"
             placeholder="Product name (เช่น น้ำมันเครื่องสังเคราะห์ 5W-30)"
           />
-          <label class="top-margin">Product Brand (ยี่ห้อ)</label>
+          <label class="top-margin">ยี่ห้อ</label>
           <select v-model="product.productBrand" :disabled="!product.category">
             <option v-for="brand in productBrands" :key="brand" :value="brand">
               {{ brand }}
@@ -290,7 +290,7 @@ onMounted(fetchCategories);
           <p v-if="!product.category" style="font-size: 12px; color: #666">
             * กรุณาเลือกหมวดหมู่ก่อนเพื่อดูรายชื่อยี่ห้อ
           </p>
-          <label class="top-margin">Description (คำอธิบาย)</label>
+          <label class="top-margin">คำอธิบาย</label>
           <textarea
             v-model="product.description"
             rows="5"
@@ -298,7 +298,7 @@ onMounted(fetchCategories);
           ></textarea>
         </div>
         <div class="column">
-          <label>Category (หมวดหมู่) *</label>
+          <label>หมวดหมู่</label>
           <div style="display: flex; gap: 8px">
             <select v-model="product.category" style="flex: 1">
               <option v-for="cat in categories" :key="cat" :value="cat">
@@ -315,7 +315,7 @@ onMounted(fetchCategories);
     </div>
     <div class="card" v-if="currentStep === 2">
       <h2>Media</h2>
-      <label>Product Image</label>
+      <label>รูปภาพอะไหล่</label>
       <div
         class="dropzone"
         :class="{ dragging: isDragging }"
@@ -358,7 +358,7 @@ onMounted(fetchCategories);
       <div class="pricing-fields-list">
         <div class="price-sku-row-v2">
           <div class="price-field-item">
-            <label>Price (ราคา) *</label>
+            <label>ราคา</label>
             <input
               v-model="product.price"
               type="number"

@@ -1,17 +1,17 @@
 <template>
   <div class="create-employee">
     <div class="card">
-      <h2>Create Employee</h2>
+      <h2>เพิ่มพนักงานใหม่</h2>
 
       <form @submit.prevent="submitForm">
         <div class="form-grid">
           <!-- Employee Name -->
           <div class="form-group">
-            <label>Employee Name</label>
+            <label>ชื่อพนักงาน</label>
             <input
               v-model="form.employeeName"
               :class="{ 'input-error': errors.employeeName }"
-              placeholder="Full name"
+              placeholder="ชื่อ นามสกุล"
             />
             <small v-if="errors.employeeName" class="error-text">
               {{ errors.employeeName }}
@@ -20,7 +20,7 @@
 
           <!-- Age -->
           <div class="form-group">
-            <label>Age</label>
+            <label>อายุ</label>
             <input
               type="number"
               v-model.number="form.age"
@@ -35,7 +35,7 @@
 
           <!-- Phone -->
           <div class="form-group">
-            <label>Phone Number</label>
+            <label>เบอร์โทรศัพท์</label>
             <input
               v-model="form.phoneNumber"
               placeholder="0xxxxxxxxx"
@@ -73,7 +73,7 @@
 
           <!-- Password -->
           <div class="form-group">
-            <label>Password</label>
+            <label>รหัสผ่าน</label>
             <input
               type="password"
               v-model="form.password"
@@ -86,7 +86,7 @@
 
           <!-- Division -->
           <div class="form-group">
-            <label>Division</label>
+            <label>แผนก</label>
             <select
               v-model="form.division"
               @change="fetchPositionsByDivision"
@@ -107,7 +107,7 @@
 
           <!-- Position -->
           <div class="form-group">
-            <label>Position</label>
+            <label>ตำแหน่ง</label>
             <select
               v-model="form.position"
               :disabled="!form.division || loadingPositions"
@@ -128,7 +128,7 @@
 
           <!-- Role -->
           <div class="form-group">
-            <label>Role</label>
+            <label>สถานะ</label>
             <select v-model="form.role">
               <option value="employee">Employee</option>
               <option value="owner">Owner</option>
@@ -137,7 +137,7 @@
 
           <!-- Status -->
           <div class="form-group">
-            <label>Status</label>
+            <label>บทบาท</label>
             <select v-model="form.status">
               <option value="active">Active</option>
               <option value="inactive">Inactive</option>
@@ -161,7 +161,7 @@
 
         <div class="actions">
           <button type="submit" class="btn-primary" :disabled="loading">
-            {{ loading ? 'Creating...' : 'Create Employee' }}
+            {{ loading ? 'Creating...' : 'เพิ่มพนักงาน' }}
           </button>
         </div>
 

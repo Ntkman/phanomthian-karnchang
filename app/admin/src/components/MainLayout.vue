@@ -6,7 +6,7 @@
         <span></span><span></span><span></span>
       </button>
 
-      <div class="topbar-title">Stock</div>
+      <div class="topbar-title">คลังอะไหล่</div>
 
       <div class="topbar-right">
         <div class="user-name-display" v-if="userName">
@@ -27,8 +27,8 @@
           </button>
 
           <div v-if="showProfileMenu" class="profile-menu">
-            <button class="profile-item" @click="goToSettings">Settings</button>
-            <button class="profile-item logout" @click="logout">Logout</button>
+            <button class="profile-item" @click="goToSettings">ตั้งค่าโปรไฟล์</button>
+            <button class="profile-item logout" @click="logout">ออกจากระบบ</button>
           </div>
         </div>
       </div>
@@ -48,7 +48,7 @@
           <div class="nav-group" v-if="canManageEmployee">
             <button class="nav-item nav-parent" @click="toggleEmployee">
               <span class="icon svg-icon" v-html="icons.employee"></span>
-              <span class="label" v-if="!isCollapsed">Employee</span>
+              <span class="label" v-if="!isCollapsed">พนักงาน</span>
               <span
                 class="chevron"
                 v-if="!isCollapsed"
@@ -77,7 +77,7 @@
                   class="submenu-item"
                   active-class="is-active"
                 >
-                  Division & Position
+                  แผนก & ตำแหน่ง
                 </router-link>
               </div>
             </transition>
@@ -87,7 +87,7 @@
           <div class="nav-group" v-if="canSeeProduct">
             <button class="nav-item nav-parent" @click="toggleProduct">
               <span class="icon svg-icon" v-html="icons.ecommerce"></span>
-              <span class="label" v-if="!isCollapsed">Product</span>
+              <span class="label" v-if="!isCollapsed">อะไหล่</span>
               <span
                 class="chevron"
                 v-if="!isCollapsed"
@@ -105,7 +105,7 @@
                   active-class="is-active"
                   >
                   <!--  v-if="userRole === 'owner'"-->
-                    เพิ่มสินค้าใหม่</router-link
+                    เพิ่มอะไหล่ใหม่</router-link
                 >
                 <router-link
                   to="/main/product/productslist"
@@ -122,7 +122,7 @@
             <!--  v-if="userRole === 'owner'"-->
             <button class="nav-item nav-parent" @click="toggleStock">
               <span class="icon svg-icon" v-html="icons.stock"></span>
-              <span class="label" v-if="!isCollapsed">Stock</span>
+              <span class="label" v-if="!isCollapsed">คลังสินค้า</span>
               <span
                 class="chevron"
                 v-if="!isCollapsed"
@@ -174,7 +174,7 @@
             <!--  v-if="userRole === 'owner'"-->
             <button class="nav-item nav-parent" @click="toggleRequest">
               <span class="icon svg-icon" v-html="icons.ecommerce"></span>
-              <span class="label" v-if="!isCollapsed">Request</span>
+              <span class="label" v-if="!isCollapsed">คำร้องขอ</span>
               <span
                 class="chevron"
                 v-if="!isCollapsed"

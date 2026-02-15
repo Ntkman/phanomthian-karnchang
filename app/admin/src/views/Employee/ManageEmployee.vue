@@ -7,7 +7,7 @@
         :to="{ name: 'CreateEmployee' }"
         class="btn-primary"
       >
-        New Employee
+        เพิ่มพนักงานใหม่
       </router-link>
 
       <div class="right-actions">
@@ -21,27 +21,27 @@
     </div>
     <div v-if="showFilter" class="filter-panel">
       <div class="filter-item">
-        <label>Division</label>
+        <label>แผนก</label>
         <select v-model="filters.division" class="filter-select">
-          <option value="">All Divisions</option>
+          <option value="">แผนกทั้งหมด</option>
           <option v-for="d in divisionOptions" :key="d" :value="d">{{ d }}</option>
         </select>
       </div>
 
       <div class="filter-item">
-        <label>Position</label>
+        <label>ตำแหน่ง</label>
         <select v-model="filters.position" class="filter-select">
-          <option value="">All Positions</option>
+          <option value="">ตำแหน่งทั้งหมด</option>
           <option v-for="p in positionOptions" :key="p" :value="p">{{ p }}</option>
         </select>
       </div>
 
       <div class="filter-item">
-        <label>Status</label>
+        <label>สถานะ</label>
         <select v-model="filters.status" class="filter-select">
-          <option value="">All Status</option>
-          <option value="active">Active</option>
-          <option value="inactive">Inactive</option>
+          <option value="">ทุกสถานะ</option>
+          <option value="active">ทำงานอยู่</option>
+          <option value="inactive">ไม่ได้ทำงาน</option>
         </select>
       </div>
     </div>
@@ -51,7 +51,7 @@
       <!-- table header: search -->
       <div class="table-header">
         <div class="table-title">
-          Employees
+          รายชื่อพนักงาน
           <span class="count-pill">{{ filteredEmployees.length }} people</span>
         </div>
 
@@ -77,12 +77,12 @@
                   @change="toggleSelectAll"
                 />
               </th>
-              <th>ID</th>
-              <th>NAME</th>
-              <th>DIVISION</th>
-              <th>POSITION</th>
-              <th>STATUS</th>
-              <th>START DATE</th>
+              <th>รหัสพนักงาน</th>
+              <th>ชื่อพนักงาน</th>
+              <th>แผนก</th>
+              <th>ตำแหน่ง</th>
+              <th>สถานะ</th>
+              <th>วันเริ่มงาน</th>
               <th class="col-actions"></th>
             </tr>
           </thead>
@@ -264,8 +264,8 @@ export default {
   methods: {
     formatStatus(status) {
       switch (status) {
-        case 'active': return 'Active';
-        case 'inactive': return 'Inactive';
+        case 'active': return 'ทำงานอยู่';
+        case 'inactive': return 'ไม่ได้ทำงาน';
         default: return status;
       }
     },

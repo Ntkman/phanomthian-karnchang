@@ -216,7 +216,7 @@ async function saveProduct() {
       <h2>Product Information</h2>
       <div class="form-grid">
         <div class="column">
-          <label>Product Name</label>
+          <label>ชื่ออะไหล่</label>
           <input
             v-model="product.productName"
             type="text"
@@ -236,7 +236,7 @@ async function saveProduct() {
           ></textarea>
         </div>
         <div class="column">
-          <label>Category (หมวดหมู่) *</label>
+          <label>หมวดหมู่</label>
           <select v-model="product.category">
             <option v-for="cat in categories" :key="cat" :value="cat">
               {{ cat }}
@@ -251,7 +251,7 @@ async function saveProduct() {
     </div>
     <div class="card" v-if="currentStep === 2">
       <h2>Media</h2>
-      <label>Product Image</label>
+      <label>รูปภาพอะไหล่</label>
       <div
         class="dropzone"
         :class="{ dragging: isDragging }"
@@ -294,7 +294,7 @@ async function saveProduct() {
       <div class="pricing-fields-list">
         <div class="price-sku-row-v2">
           <div class="price-field-item">
-            <label>Price (ราคา) *</label>
+            <label>ราคาอะไหล่</label>
             <input
               v-model="product.price"
               type="number"
