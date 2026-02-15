@@ -12,8 +12,8 @@
         </div>
 
         <div class="tab-switch">
-          <button class="tab-btn" :class="{ active: tab === 'division' }" @click="tab = 'division'">Division</button>
-          <button class="tab-btn" :class="{ active: tab === 'position' }" @click="tab = 'position'">Position</button>
+          <button class="tab-btn" :class="{ active: tab === 'division' }" @click="tab = 'division'">แผนก</button>
+          <button class="tab-btn" :class="{ active: tab === 'position' }" @click="tab = 'position'">ตำแหน่ง</button>
         </div>
       </div>
 
@@ -22,19 +22,19 @@
         <input
           v-if="tab === 'division'"
           v-model="divisionName"
-          placeholder="New division name..."
+          placeholder="ใส่ชื่อแผนกใหม่..."
           class="search-input"
         />
 
         <template v-if="tab === 'position'">
           <input
             v-model="positionName"
-            placeholder="New position name..."
+            placeholder="ใส่ชื่อตำแหน่งใหม่..."
             class="search-input"
           />
 
           <select v-model="selectedDivision" class="search-input">
-            <option disabled value="">Select division</option>
+            <option disabled value="">เลือกแผนก</option>
             <option v-for="d in divisions" :key="d._id" :value="d._id">
               {{ d.name }}
             </option>
@@ -42,7 +42,7 @@
         </template>
 
         <button class="btn-primary" @click="tab === 'division' ? addDivision() : addPosition()">
-          + Add
+          + เพิ่ม
         </button>
       </div>
 
@@ -52,7 +52,7 @@
           <thead>
             <tr v-if="tab === 'division'">
               <th>#</th>
-              <th>DIVISION NAME</th>
+              <th>ชื่อแผนก</th>
               <th class="col-actions"></th>
             </tr>
             <tr v-else>
@@ -283,7 +283,7 @@ export default {
             return Swal.fire({
             icon: 'warning',
             title: 'ข้อมูลไม่ครบ',
-            text: 'กรุณากรอกชื่อตำแหน่งและเลือกฝ่าย'
+            text: 'กรุณากรอกชื่อตำแหน่งและเลือกแผนก'
             });
         }
 
@@ -361,7 +361,7 @@ export default {
             return Swal.fire({
             icon: 'warning',
             title: 'ข้อมูลไม่ครบ',
-            text: 'กรุณากรอกชื่อตำแหน่งและเลือกฝ่าย'
+            text: 'กรุณากรอกชื่อตำแหน่งและเลือกแผนก'
             });
         }
 

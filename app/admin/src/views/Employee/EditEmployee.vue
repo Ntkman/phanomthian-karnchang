@@ -251,7 +251,7 @@ export default {
       }
 
       if (!this.form.division) {
-        this.errors.division = "กรุณาเลือกฝ่าย"
+        this.errors.division = "กรุณาเลือกแผนก"
         valid = false
       }
 
