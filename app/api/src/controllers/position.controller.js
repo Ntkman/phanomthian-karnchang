@@ -70,23 +70,30 @@ exports.deletePosition = async (req, res) => {
   try {
     const positionId = req.params.id;
 
-    // ตรวจสอบว่ามี employee ใช้อยู่ไหม
+    // ตรวจสอบว่ามี employee ใช้งานอยู่ไหม
     const used = await Employee.findOne({ position: positionId });
 
     if (used) {
       return res.status(400).json({
-        message: 'Cannot delete position because it is used by employees'
+        message: 'ไม่สามารถลบตำแหน่งนี้ได้ เนื่องจากมีพนักงานใช้งานอยู่'
       });
     }
 
     const position = await Position.findByIdAndDelete(positionId);
 
     if (!position) {
-      return res.status(404).json({ message: 'Position not found' });
+      return res.status(404).json({ 
+        message: 'ไม่พบข้อมูลตำแหน่งที่ต้องการลบ' 
+      });
     }
 
-    res.json({ message: 'Position deleted successfully' });
+    res.json({ 
+      message: 'ลบตำแหน่งเรียบร้อยแล้ว' 
+    });
+
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(500).json({ 
+      message: 'เกิดข้อผิดพลาดในระบบ' 
+    });
   }
 };

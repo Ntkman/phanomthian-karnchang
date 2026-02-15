@@ -95,15 +95,27 @@ employeeSchema.pre('save', async function (next) {
 });
 
 employeeSchema.pre('save', async function (next) {
-  if (this.employeeCode) return next(); // ถ้ามีแล้วไม่ต้อง generate
+  if (this.employeeCode) return next();
 
-  const counter = await Counter.findOneAndUpdate(
-    { name: 'employee' },
-    { $inc: { seq: 1 } },
-    { new: true, upsert: true }
-  );
+  let generated = false;
 
-  this.employeeCode = 'EMP' + String(counter.seq).padStart(6, '0');
+  while (!generated) {
+    const counter = await Counter.findOneAndUpdate(
+      { name: 'employee' },
+      { $inc: { seq: 1 } },
+      { new: true, upsert: true }
+    );
+
+    const code = 'EMP' + String(counter.seq).padStart(6, '0');
+
+    const exists = await mongoose.models.Employee.exists({ employeeCode: code });
+
+    if (!exists) {
+      this.employeeCode = code;
+      generated = true;
+    }
+  }
+
   next();
 });
 

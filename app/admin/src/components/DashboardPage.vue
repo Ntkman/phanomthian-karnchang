@@ -47,27 +47,29 @@
           </select>
         </div>
 
-        <table>
-          <thead>
-            <tr>
-              <th>สินค้า</th>
-              <th>SKU</th>
-              <th>หมวดหมู่</th>
-              <th>ขายได้</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-if="!topProducts.length">
-              <td colspan="4" class="empty">ไม่มีข้อมูล</td>
-            </tr>
-            <tr v-for="p in topProducts" :key="p.sku">
-              <td>{{ p.name }}</td>
-              <td>{{ p.sku }}</td>
-              <td>{{ p.category }}</td>
-              <td>{{ p.qty }}</td>
-            </tr>
-          </tbody>
-        </table>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>สินค้า</th>
+                <th>SKU</th>
+                <th>หมวดหมู่</th>
+                <th>ขายได้</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-if="!topProducts.length">
+                <td colspan="4" class="empty">ไม่มีข้อมูล</td>
+              </tr>
+              <tr v-for="p in topProducts" :key="p.sku">
+                <td>{{ p.name }}</td>
+                <td>{{ p.sku }}</td>
+                <td>{{ p.category }}</td>
+                <td>{{ p.qty }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
 
@@ -100,25 +102,27 @@
 
       <div class="card">
         <div class="card-header">สินค้าใกล้หมด</div>
-        <table>
-          <thead>
-            <tr>
-              <th>สินค้า</th>
-              <th>จำนวน</th>
-              <th>SKU</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-if="!lowStock.length">
-              <td colspan="3" class="empty">สต๊อกยังปกติ</td>
-            </tr>
-            <tr v-for="p in lowStock" :key="p.sku">
-              <td>{{ p.name }}</td>
-              <td class="danger">{{ p.qty }}</td>
-              <td>{{ p.sku }}</td>
-            </tr>
-          </tbody>
-        </table>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>สินค้า</th>
+                <th>จำนวน</th>
+                <th>SKU</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-if="!lowStock.length">
+                <td colspan="3" class="empty">สต๊อกยังปกติ</td>
+              </tr>
+              <tr v-for="p in lowStock" :key="p.sku">
+                <td>{{ p.name }}</td>
+                <td class="danger">{{ p.qty }}</td>
+                <td>{{ p.sku }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
 
@@ -295,11 +299,20 @@ export default {
   padding: 18px;
   border: 1px solid #2f3149;
   transition: all 0.25s ease;
+
+  /* สำคัญมาก: ทำให้ table-scroll ทำงาน */
+  display: flex;
+  flex-direction: column;
 }
 
 .card:hover {
   transform: translateY(-2px);
   border-color: #3b82f6;
+}
+
+/* จำกัดความสูง card ตารางล่าง */
+.table-grid .card {
+  max-height: 320px;
 }
 
 /* ===== Header ===== */
@@ -326,12 +339,10 @@ export default {
   gap: 18px;
 }
 
-/* ===== Chart Fix (final version) ===== */
+/* ===== Chart Fix ===== */
 .chart-grid .card {
   height: 320px;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden; /* กันล้น */
+  overflow: hidden;
 }
 
 .chart-wrapper {
@@ -366,6 +377,35 @@ td {
 
 tbody tr:hover {
   background: rgba(255,255,255,0.03);
+}
+
+/* ===== Scrollable table ===== */
+.table-scroll {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+/* sticky header */
+.table-scroll thead th {
+  position: sticky;
+  top: 0;
+  background: #27293D;
+  z-index: 2;
+}
+
+/* custom scrollbar */
+.table-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.table-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.table-scroll::-webkit-scrollbar-thumb {
+  background: #3b82f6;
+  border-radius: 10px;
 }
 
 /* ===== Status ===== */

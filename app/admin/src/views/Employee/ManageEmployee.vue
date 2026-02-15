@@ -71,7 +71,11 @@
           <thead>
             <tr>
               <th class="col-check">
-                <input type="checkbox" />
+                <input
+                  type="checkbox"
+                  :checked="isAllSelected"
+                  @change="toggleSelectAll"
+                />
               </th>
               <th>ID</th>
               <th>NAME</th>
@@ -86,7 +90,11 @@
             <!-- ใช้ paginatedEmployees แทน filteredEmployees -->
             <tr v-for="emp in paginatedEmployees" :key="emp.employeeCode">
               <td class="col-check">
-                <input type="checkbox" />
+                <input
+                  type="checkbox"
+                  :value="emp.employeeCode"
+                  v-model="selectedEmployees"
+                />
               </td>
 
               <td class="mono">#{{ emp.employeeCode }}</td>
@@ -193,6 +201,7 @@ export default {
       page: 1,
       perPage: 8,
       employees: [],
+      selectedEmployees: [],
       loading: false,
       filters: {
         division: '',
@@ -239,6 +248,12 @@ export default {
     },
     positionOptions() {
       return [...new Set(this.employees.map(e => e.position))];
+    },
+    isAllSelected() {
+      if (!this.paginatedEmployees.length) return false;
+      return this.paginatedEmployees.every(emp =>
+        this.selectedEmployees.includes(emp.employeeCode)
+      );
     },
   },
   watch: {
@@ -368,7 +383,23 @@ export default {
       link.click();
 
       URL.revokeObjectURL(url);
-    }
+    },
+    toggleSelectAll() {
+      const currentPageCodes = this.paginatedEmployees.map(e => e.employeeCode);
+
+      if (this.isAllSelected) {
+        // ยกเลิกเลือกเฉพาะหน้าปัจจุบัน
+        this.selectedEmployees = this.selectedEmployees.filter(
+          code => !currentPageCodes.includes(code)
+        );
+      } else {
+        // เลือกทั้งหมดในหน้าปัจจุบัน
+        this.selectedEmployees = Array.from(new Set([
+          ...this.selectedEmployees,
+          ...currentPageCodes
+        ]));
+      }
+    },
   },
   mounted() {
     this.fetchEmployees();

@@ -126,7 +126,6 @@ exports.getPendingOrders = async (req, res) => {
     const orders = await Order.find({ status: 'pending' })
       .populate('employeeId', 'employeeName')
       .sort({ createdAt: -1 })
-      .limit(5);
 
     const result = orders.map(o => ({
       id: o._id,
@@ -146,7 +145,6 @@ exports.getLowStock = async (req, res) => {
   try {
     const products = await Product.find({ quantity: { $lte: 5 } })
       .sort({ quantity: 1 })
-      .limit(5);
 
     const result = products.map(p => ({
       name: p.productName,
