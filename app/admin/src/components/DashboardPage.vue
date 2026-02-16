@@ -38,7 +38,7 @@
       <!-- ================= TOP PRODUCTS TABLE ================= -->
       <div class="card">
         <div class="card-header">
-          <span>สินค้าขายดี</span>
+          <span>อะไหล่ขายดี</span>
           <select v-model="selectedCategory" @change="loadTopProducts">
             <option value="">ทุกหมวดหมู่</option>
             <option v-for="c in categories" :key="c" :value="c">
@@ -51,8 +51,8 @@
           <table>
             <thead>
               <tr>
-                <th>สินค้า</th>
-                <th>SKU</th>
+                <th>อะไหล่</th>
+                <th>รหัสสินค้า</th>
                 <th>หมวดหมู่</th>
                 <th>ขายได้</th>
               </tr>
@@ -76,14 +76,14 @@
     <!-- ================= TABLES ================= -->
     <div class="table-grid">
       <div class="card">
-        <div class="card-header">Pending Orders</div>
+        <div class="card-header">คำสั่งซื้อที่รอดำเนินการ</div>
         <table>
           <thead>
             <tr>
-              <th>Order</th>
-              <th>Employee</th>
-              <th>Total</th>
-              <th>Date</th>
+              <th>คำสั่งซื้อ</th>
+              <th>พนักงาน</th>
+              <th>จำนวน</th>
+              <th>วันที่</th>
             </tr>
           </thead>
           <tbody>
@@ -101,12 +101,12 @@
       </div>
 
       <div class="card">
-        <div class="card-header">สินค้าใกล้หมด</div>
+        <div class="card-header">อะไหล่ใกล้หมด</div>
         <div class="table-scroll">
           <table>
             <thead>
               <tr>
-                <th>สินค้า</th>
+                <th>อะไหล่</th>
                 <th>จำนวน</th>
                 <th>SKU</th>
               </tr>
@@ -166,7 +166,7 @@ export default {
         data: {
           labels,
           datasets: [{
-            label: "Revenue",
+            label: "ยอดขาย",
             data: values,
             tension: 0.4,
             borderWidth: 2,
@@ -185,12 +185,12 @@ export default {
       const res = await api.get('/dashboard/summary')
 
       this.kpis = [
-        { label: "สินค้าทั้งหมด", value: res.data.totalProducts, route: "/main/product/productslist" },
-        { label: "สินค้าใกล้หมด", value: res.data.lowStock, route: "/main/stock/stock-overview" },
+        { label: "อะไหล่ทั้งหมด", value: res.data.totalProducts, route: "/main/product/productslist" },
+        { label: "อะไหล่ใกล้หมด", value: res.data.lowStock, route: "/main/stock/stock-overview" },
         { label: "คำสั่งซื้อวันนี้", value: res.data.todayOrders, route: "/main/request" },
         { label: "ยอดรวมวันนี้", value: `฿${res.data.todayRevenue.toLocaleString()}`, route: "/main/request/history" },
         { label: "พนักงานทั้งหมด", value: res.data.totalEmployees, route: "/main/employee/manage" },
-        { label: "Pending Orders", value: res.data.pendingOrders, route: "/main/request" },
+        { label: "คำสั่งซื้อที่รอดำเนินการ", value: res.data.pendingOrders, route: "/main/request" },
       ];
 
       this.loadingSummary = false

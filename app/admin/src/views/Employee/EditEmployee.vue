@@ -29,7 +29,7 @@
           </div>
 
           <label class="upload-btn">
-            Change Avatar
+            เปลี่ยนรูปภาพ
             <input type="file" accept="image/*" @change="handleAvatar" hidden />
           </label>
 
@@ -58,13 +58,13 @@
 
         <!-- Username -->
         <div class="form-item">
-          <label>Username</label>
+          <label>ชื่อบัญชีผู้ใช้</label>
           <input v-model="form.username" disabled />
         </div>
 
         <!-- Email -->
         <div class="form-item">
-          <label>Email</label>
+          <label>อีเมล</label>
           <input v-model="form.email"
                  :class="{ 'input-error': errors.email }" />
           <small v-if="errors.email" class="error-text">
@@ -166,6 +166,12 @@ export default {
       errors: {}
     }
   },
+  computed: {
+    isOwner() {
+      const user = JSON.parse(localStorage.getItem("user"))
+      return user?.role === "owner"
+    }
+  },
 
   methods: {
     async fetchDivisions() {
@@ -191,7 +197,8 @@ export default {
         phoneNumber: emp.phoneNumber,
         age: emp.age,
         division: emp.division?._id,
-        position: emp.position?._id
+        position: emp.position?._id,
+        status: emp.status,
       }
 
       await this.fetchDivisions()

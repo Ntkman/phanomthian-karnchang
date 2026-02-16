@@ -3,11 +3,11 @@
 
     <!-- Form -->
     <div class="form-card">
-      <h3>ข้อมูลการรับสินค้า</h3>
+      <h3>ข้อมูลการรับอะไหล่</h3>
 
       <div class="form-grid">
         <div class="form-group">
-  <label>หมวดสินค้า</label>
+  <label>หมวดอะไหล่</label>
   <select v-model="form.category">
     <option disabled value="">-- เลือกหมวด --</option>
     <option v-for="c in categories" :key="c" :value="c">
@@ -27,9 +27,9 @@
 </div>
 
 <div class="form-group">
-  <label>สินค้า</label>
+  <label>อะไหล่</label>
   <select v-model="form.productId" :disabled="!form.brand">
-    <option disabled value="">-- เลือกสินค้า --</option>
+    <option disabled value="">-- เลือกอะไหล่ --</option>
     <option v-for="p in filteredProducts" :key="p._id" :value="p._id">
       {{ p.productName }} ({{ p.sku }})
     </option>
@@ -66,12 +66,12 @@
 
     <!-- Preview Table -->
     <div class="table-card">
-      <h3>รายการรับสินค้า (ตัวอย่าง)</h3>
+      <h3>รายการรับอะไหล่</h3>
 
       <table>
         <thead>
           <tr>
-            <th>สินค้า</th>
+            <th>อะไหล่</th>
             <th>จำนวน</th>
             <th>หน่วย</th>
             <th>วันที่</th>
@@ -80,7 +80,14 @@
         </thead>
         <tbody>
           <tr v-for="t in transactions" :key="t._id">
-            <td>{{ t.product.productName }}</td>
+            <td>
+              <span v-if="t.product">
+                {{ t.product.productName }}
+              </span>
+              <span v-else style="color:#f87171">
+                สินค้าถูกลบ
+              </span>
+            </td>
             <td>{{ t.quantity }}</td>
             <td>ชิ้น</td>
             <td>{{ new Date(t.createdAt).toLocaleDateString() }}</td>
@@ -163,8 +170,8 @@ export default {
         // โหลดรายการใหม่
         this.fetchTransactions();
       } catch (err) {
-        console.error("บันทึกไม่สำเร็จ", err);
-        alert("เกิดข้อผิดพลาดในการบันทึก");
+        console.log("FULL ERROR:", err.response?.data);
+        alert(err.response?.data?.error || "เกิดข้อผิดพลาด");
       }
     },
   },

@@ -12,10 +12,10 @@
 
       <div class="right-actions">
         <button class="btn-ghost" @click="showFilter = !showFilter">
-          Filters ▾
+          ตัวกรอง ▾
         </button>
         <button class="btn-outline" @click="exportCSV">
-          Export CSV
+          ส่งออกไฟล์ CSV
         </button>
       </div>
     </div>
@@ -60,7 +60,7 @@
             v-model="search"
             type="text"
             class="search-input"
-            placeholder="Search employee..."
+            placeholder="ค้นหาชื่อพนักงาน..."
           />
         </div>
       </div>
@@ -131,21 +131,21 @@
                     :to="{ name: 'ViewEmployee', params: { employeeCode: emp.employeeCode } }"
                     class="link-btn"
                   >
-                    View
+                    ดูข้อมูล
                   </router-link>
 
                   <router-link
                     :to="{ name: 'EditEmployee', params: { employeeCode: emp.employeeCode } }"
                     class="link-btn"
                   >
-                    Edit
+                    แก้ไข
                   </router-link>
               </td>
             </tr>
 
             <tr v-if="!filteredEmployees.length">
               <td colspan="8" class="empty-row">
-                No employees found.
+                ไม่พบพนักงาน.
               </td>
             </tr>
           </tbody>
@@ -155,7 +155,7 @@
       <!-- pagination bar -->
       <div class="pagination-bar" v-if="filteredEmployees.length">
         <div class="pagination-info">
-          Showing {{ startEntry }} to {{ endEntry }} of {{ filteredEmployees.length }} entries
+          แสดงรายการที่ {{ startEntry }} ถึง {{ endEntry }} จากทั้งหมด {{ filteredEmployees.length }} รายการ
         </div>
         <div class="pagination-buttons">
           <button

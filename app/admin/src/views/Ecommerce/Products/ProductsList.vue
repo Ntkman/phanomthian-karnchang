@@ -1392,7 +1392,7 @@ export default {
               class="status-box confirmed"
             >
               <p class="status-icon">✅</p>
-              <p>เจ้าของร้านยืนยันคำสั่งซื้อแล้ว!</p>
+              <p>เจ้าของร้านยืนยันคำขอเบิกอะไหล่แล้ว!</p>
               <button
                 @click="
                   showCartModal = false;
@@ -1409,7 +1409,7 @@ export default {
               class="status-box cancelled"
             >
               <p class="status-icon">❌</p>
-              <p>คำสั่งซื้อของคุณถูกยกเลิก</p>
+              <p>คำขอเบิกอะไหล่ของคุณถูกยกเลิก</p>
               <button @click="orderStatus = null" class="btn-close-modal">
                 กลับไปแก้ไขตะกร้า
               </button>
@@ -1476,7 +1476,7 @@ export default {
                 class="btn-submit-order"
                 :disabled="isSubmitting || orderStatus === 'pending'"
               >
-                <span v-if="!isSubmitting">ส่งคำขอสั่งซื้อ (Send Request)</span>
+                <span v-if="!isSubmitting">ส่งคำขอเบิกอะไหล่</span>
                 <span v-else class="small-loader"></span>
               </button>
             </div>
