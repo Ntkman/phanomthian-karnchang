@@ -1104,12 +1104,11 @@ export default {
             <h3 class="section-title" style="color: #333; margin: 0">
               แก้ไขข้อมูลสินค้า
             </h3>
-            <button @click="cancelEdit" class="back-button">✖ ยกเลิก</button>
           </div>
 
           <form @submit.prevent="updateProduct" class="edit-form">
             <div class="form-group">
-              <label>ชื่อสินค้า (Product Name)</label>
+              <label>ชื่อสินค้า</label>
               <input
                 v-model="editFormData.productName"
                 type="text"
@@ -1154,7 +1153,7 @@ export default {
 
             <div class="form-row">
               <div class="form-group">
-                <label>ราคา (Price)</label>
+                <label>ราคา</label>
                 <div style="display: flex; gap: 5px">
                   <input
                     v-model.number="editFormData.price"
@@ -1173,7 +1172,7 @@ export default {
                 </div>
               </div>
               <div class="form-group">
-                <label>ยี่ห้อ (Brand)</label>
+                <label>ยี่ห้อ</label>
                 <select
                   v-model="editFormData.productBrand"
                   class="form-control"
@@ -1187,7 +1186,7 @@ export default {
 
             <div class="form-row">
               <div class="form-group">
-                <label>หมวดหมู่ (Category)</label>
+                <label>หมวดหมู่</label>
                 <select v-model="editFormData.category" class="form-control">
                   <option
                     v-for="cat in categories"
@@ -1201,7 +1200,7 @@ export default {
             </div>
 
             <div class="form-group">
-              <label>รายละเอียดสินค้า (Description)</label>
+              <label>รายละเอียดสินค้า</label>
               <textarea
                 v-model="editFormData.description"
                 rows="5"

@@ -143,16 +143,15 @@ exports.getPendingOrders = async (req, res) => {
 // GET /api/dashboard/low-stock
 exports.getLowStock = async (req, res) => {
   try {
-    const products = await Product.find({ quantity: { $lte: 5 } })
+    const data = await Product.find({ quantity: { $lt: 5 } })
       .sort({ quantity: 1 })
+      .limit(10);
 
-    const result = products.map(p => ({
+    res.json(data.map(p => ({
       name: p.productName,
-      qty: p.quantity,
-      sku: p.sku
-    }));
+      qty: p.quantity
+    })));
 
-    res.json(result);
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
@@ -215,5 +214,37 @@ exports.getTopProductsTable = async (req, res) => {
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
-};
 
+
+};
+exports.getOrderStatusChart = async (req, res) => {
+    try {
+      const range = req.query.range || "7d";
+
+      let days = 7;
+      if (range === "30d") days = 30;
+      if (range === "90d") days = 90;
+
+      const startDate = new Date();
+      startDate.setDate(startDate.getDate() - days + 1);
+      startDate.setHours(0, 0, 0, 0);
+
+      const data = await Order.aggregate([
+        {
+          $match: {
+            createdAt: { $gte: startDate }
+          }
+        },
+        {
+          $group: {
+            _id: "$status",
+            total: { $sum: 1 }
+          }
+        }
+      ]);
+
+      res.json(data);
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  };

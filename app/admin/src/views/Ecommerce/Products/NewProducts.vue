@@ -243,8 +243,8 @@ onMounted(fetchCategories);
 <template>
   <div class="container">
     <div class="header">
-      <h1>Add New Product</h1>
-      <p>This information will describe more about the product.</p>
+      <h1>เพิ่มสินค้าใหม่</h1>
+      <p>ข้อมูลนี้จะอธิบายรายละเอียดเพิ่มเติมเกี่ยวกับอะไหล่</p>
     </div>
     <div class="stepper">
       <div class="stepper-dots">
