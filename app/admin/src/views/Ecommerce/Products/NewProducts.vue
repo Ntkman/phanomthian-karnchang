@@ -244,7 +244,7 @@ onMounted(fetchCategories);
   <div class="container">
     <div class="header">
       <h1>เพิ่มอะไหล่ใหม่</h1>
-      <p>ข้อมูลนี้จะอธิบายรายละเอียดเพิ่มเติมเกี่ยวกับผลิตภัณฑ์</p>
+      <p>ข้อมูลนี้จะอธิบายรายละเอียดเพิ่มเติมเกี่ยวกับอะไหล่</p>
     </div>
     <div class="stepper">
       <div class="stepper-dots">

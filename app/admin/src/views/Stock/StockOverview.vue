@@ -166,6 +166,10 @@ export default {
   },
   mounted() {
     this.fetchProducts();
+    const statusFromQuery = this.$route.query.status;
+    if (statusFromQuery) {
+    this.filter.status = statusFromQuery;
+  }
   },
   methods: {
     async fetchProducts() {

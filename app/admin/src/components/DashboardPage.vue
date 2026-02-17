@@ -1,9 +1,8 @@
 <template>
   <div class="dashboard">
-
     <!-- ================= KPI ================= -->
     <div class="kpi-grid">
-      <div 
+      <div
         class="kpi-card clickable"
         v-for="k in kpis"
         :key="k.label"
@@ -104,74 +103,37 @@
 
     <!-- ================= TABLES ================= -->
     <div class="table-grid">
-      <div class="card">
-        <div class="card-header">คำสั่งซื้อที่รอดำเนินการ</div>
-        <table>
-          <thead>
-            <tr>
-              <th>คำสั่งซื้อ</th>
-              <th>พนักงาน</th>
-              <th>จำนวน</th>
-              <th>วันที่</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-if="!pendingOrders.length">
-              <td colspan="4" class="empty">ไม่มีคำสั่งซื้อค้าง</td>
-            </tr>
-            <tr v-for="o in pendingOrders" :key="o.id">
-              <td>#{{ o.id }}</td>
-              <td>{{ o.employee }}</td>
-              <td>฿{{ o.total }}</td>
-              <td>{{ o.date }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div class="card">
-        <div class="card-header">อะไหล่ใกล้หมด</div>
-        <div class="table-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>อะไหล่</th>
-                <th>จำนวน</th>
-                <th>SKU</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-if="!lowStock.length">
-                <td colspan="3" class="empty">สต๊อกยังปกติ</td>
-              </tr>
-              <tr v-for="p in lowStock" :key="p.sku">
-                <td>{{ p.name }}</td>
-                <td class="danger">{{ p.qty }}</td>
-                <td>{{ p.sku }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-    <div v-if="isFullscreen" class="fullscreen-overlay">
-      <div class="fullscreen-card">
-
-        <div class="fullscreen-header">
-          <span>แสดงผลแบบเต็มหน้าจอ</span>
-          <button @click="closeFullscreen">✕</button>
+      <div class="card clickable" @click="goToRequest">
+        <div class="card-header">
+          <span>สถานะคำร้อง</span>
+          <select v-model="orderRange" @change="loadOrderStatusChart">
+            <option value="7d">7 วัน</option>
+            <option value="30d">30 วัน</option>
+            <option value="90d">90 วัน</option>
+          </select>
         </div>
 
-        <canvas ref="fullscreenCanvas"></canvas>
+        <div class="chart-wrapper">
+          <canvas ref="orderStatusChart"></canvas>
+        </div>
+      </div>
 
+      <div class="card clickable" @click="goToLowStock">
+        <div class="card-header">
+          <span>สินค้าใกล้หมด</span>
+        </div>
+
+        <div class="chart-wrapper">
+          <canvas ref="lowStock"></canvas>
+        </div>
       </div>
     </div>
   </div>
 </template>
 
 <script>
-import api from '@/services/api'
-import Chart from 'chart.js/auto'
+import api from "@/services/api";
+import Chart from "chart.js/auto";
 
 export default {
   name: "DashboardPage",
@@ -197,9 +159,11 @@ export default {
 
       // ===== Other Data =====
       loadingSummary: true,
+      orderStatusChart: null,
+      orderRange: "7d",
       kpis: [],
       pendingOrders: [],
-      lowStock: [],
+      lowStock: null,
       topProducts: [],
       selectedCategory: "",
       categories: [],
@@ -207,7 +171,7 @@ export default {
       isFullscreen: false,
       fullscreenChart: null, // 'revenue' | 'topProducts'
       fullscreenChartInstance: null,
-    }
+    };
   },
 
   /* ================= WATCHERS ================= */
@@ -359,28 +323,143 @@ export default {
       this.loadRevenue();
     },
 
-    /* ---------- Other Existing Methods ---------- */
+    async loadOrderStatusChart() {
+      const res = await api.get(
+        `/dashboard/order-status?range=${this.orderRange}`
+      );
+
+      const statuses = ["pending", "confirmed", "cancelled"];
+
+      const values = statuses.map((status) => {
+        const found = res.data.find((d) => d._id === status);
+        return found ? found.total : 0;
+      });
+
+      if (this.orderStatusChart) this.orderStatusChart.destroy();
+
+      this.orderStatusChart = new Chart(this.$refs.orderStatusChart, {
+        type: "bar",
+        data: {
+          labels: ["Pending", "สำเร็จ", "ไม่สำเร็จ"],
+          datasets: [
+            {
+              label: "จำนวนคำร้อง",
+              data: values,
+              borderWidth: 2,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          animation: false,
+          maintainAspectRatio: false,
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: {
+                precision: 0,
+                stepSize: 1,
+              },
+            },
+          },
+        },
+      });
+    },
     async loadSummary() {
-      const res = await api.get('/dashboard/summary')
+      const res = await api.get("/dashboard/summary");
 
       this.kpis = [
-        { label: "อะไหล่ทั้งหมด", value: res.data.totalProducts, route: "/main/product/productslist" },
-        { label: "อะไหล่ใกล้หมด", value: res.data.lowStock, route: "/main/stock/stock-overview" },
-        { label: "คำสั่งซื้อวันนี้", value: res.data.todayOrders, route: "/main/request" },
-        { label: "ยอดรวมวันนี้", value: `฿${res.data.todayRevenue.toLocaleString()}`, route: "/main/request/history" },
-        { label: "พนักงานทั้งหมด", value: res.data.totalEmployees, route: "/main/employee/manage" },
-        { label: "คำสั่งซื้อที่รอดำเนินการ", value: res.data.pendingOrders, route: "/main/request" },
+        {
+          label: "สินค้าทั้งหมด",
+          value: res.data.totalProducts,
+          route: "/main/product/productslist",
+        },
+        {
+          label: "สินค้าใกล้หมด",
+          value: res.data.lowStock,
+          route: {
+            path: "/main/stock/stock-overview",
+            query: { status: "warning" },
+          },
+        },
+        {
+          label: "คำสั่งซื้อวันนี้",
+          value: res.data.todayOrders,
+          route: "/main/request",
+        },
+        {
+          label: "ยอดรวมวันนี้",
+          value: `฿${res.data.todayRevenue.toLocaleString()}`,
+          route: "/main/request/history",
+        },
+        {
+          label: "พนักงานทั้งหมด",
+          value: res.data.totalEmployees,
+          route: "/main/employee/manage",
+        },
+        {
+          label: "Pending Orders",
+          value: res.data.pendingOrders,
+          route: "/main/request",
+        },
       ];
 
-      this.loadingSummary = false
+      this.loadingSummary = false;
     },
 
     async loadPendingOrders() {
-      this.pendingOrders = (await api.get('/dashboard/pending-orders')).data
+      this.pendingOrders = (await api.get("/dashboard/pending-orders")).data;
     },
 
-    async loadLowStock() {
-      this.lowStock = (await api.get('/dashboard/low-stock')).data
+    async loadlowStock() {
+      const res = await api.get("/dashboard/low-stock-chart");
+
+      const labels = res.data.map((p) => p.name);
+      const values = res.data.map((p) => p.qty);
+
+      this.$nextTick(() => {
+        if (!this.$refs.lowStock) return;
+        if (this.lowStock) this.lowStock.destroy();
+
+        this.lowStock = new Chart(this.$refs.lowStock, {
+          type: "bar",
+          data: {
+            labels,
+            datasets: [
+              {
+                label: "จำนวนคงเหลือ",
+                data: values,
+                borderWidth: 2,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            animation: false,
+            maintainAspectRatio: false,
+            scales: {
+              y: {
+                beginAtZero: true,
+                ticks: {
+                  precision: 0,
+                  stepSize: 1,
+                },
+              },
+            },
+          },
+        });
+      });
+    },
+
+    goToLowStock() {
+      this.$router.push({
+        path: "/main/stock/stock-overview",
+        query: { status: "warning" },
+      });
+    },
+
+    goToRequest() {
+      this.$router.push("/main/request");
     },
 
     async loadTopProducts() {
@@ -507,12 +586,15 @@ export default {
     this.loadCategories()
     this.loadTopProducts()
     this.loadRevenue()
+    this.loadCharts();
+    this.loadOrderStatusChart();
   },
 
   beforeUnmount() {
     if (this.revenueChart) {
       this.revenueChart.stop();
       this.revenueChart.destroy();
+      this.revenueChart = null;
     }
     if (this.topProductsChart) {
       this.topProductsChart.destroy();
@@ -520,8 +602,19 @@ export default {
     if (this.fullscreenChartInstance) {
       this.fullscreenChartInstance.destroy();
     }
+    if (this.orderStatusChart) {
+    this.orderStatusChart.stop();
+    this.orderStatusChart.destroy();
+    this.orderStatusChart = null;
+    }
+
+    if (this.lowStock) {
+      this.lowStock.stop();
+      this.lowStock.destroy();
+      this.lowStock = null;
+    }
   }
-}
+};
 </script>
 
 <style scoped>
@@ -562,7 +655,7 @@ export default {
 }
 
 .kpi-card {
-  background: #27293D;
+  background: #27293d;
   padding: 16px 18px;
   border-radius: 16px;
   display: flex;
@@ -574,7 +667,7 @@ export default {
 
 .kpi-card:hover {
   transform: translateY(-3px);
-  box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
 }
 
 .value {
@@ -589,7 +682,7 @@ export default {
 
 /* ===== Cards ===== */
 .card {
-  background: #27293D;
+  background: #27293d;
   border-radius: 16px;
   padding: 18px;
   border: 1px solid #2f3149;
@@ -607,7 +700,7 @@ export default {
 
 /* จำกัดความสูง card ตารางล่าง */
 .table-grid .card {
-  max-height: 320px;
+  height: 320px;
 }
 
 /* ===== Header ===== */
@@ -654,6 +747,15 @@ export default {
   inset: 0;
 }
 
+.card.clickable {
+  cursor: pointer;
+}
+
+.card.clickable:hover {
+  transform: translateY(-2px);
+  border-color: #3b82f6;
+}
+
 /* ===== Table ===== */
 table {
   width: 100%;
@@ -675,7 +777,7 @@ td {
 }
 
 tbody tr:hover {
-  background: rgba(255,255,255,0.03);
+  background: rgba(255, 255, 255, 0.03);
 }
 
 /* ===== Scrollable table ===== */
@@ -689,7 +791,7 @@ tbody tr:hover {
 .table-scroll thead th {
   position: sticky;
   top: 0;
-  background: #27293D;
+  background: #27293d;
   z-index: 2;
 }
 

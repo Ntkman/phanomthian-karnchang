@@ -13,8 +13,9 @@ router.get('/top-products', dashboardController.getTopProducts);
 
 router.get('/pending-orders', dashboardController.getPendingOrders);
 
-router.get('/low-stock', dashboardController.getLowStock);
+router.get('/low-stock-chart', dashboardController.getLowStock);
 
 router.get('/top-products-table', dashboardController.getTopProductsTable);
 
+router.get('/order-status', dashboardController.getOrderStatusChart);
 module.exports = router;
