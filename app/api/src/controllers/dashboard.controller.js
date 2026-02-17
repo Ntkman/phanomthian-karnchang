@@ -214,7 +214,7 @@ exports.getTopProductsTable = async (req, res) => {
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
-
+  };
 exports.getRevenueDrill = async (req, res) => {
   try {
     const { level = "quarter", year, quarter, month, compare } = req.query;
@@ -340,8 +340,6 @@ exports.getRevenueDrill = async (req, res) => {
   }
 };
 
-
-};
 exports.getOrderStatusChart = async (req, res) => {
     try {
       const range = req.query.range || "7d";

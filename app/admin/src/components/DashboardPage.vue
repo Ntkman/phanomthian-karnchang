@@ -411,7 +411,7 @@ export default {
       this.pendingOrders = (await api.get("/dashboard/pending-orders")).data;
     },
 
-    async loadlowStock() {
+    async loadLowStock() {
       const res = await api.get("/dashboard/low-stock-chart");
 
       const labels = res.data.map((p) => p.name);
@@ -449,17 +449,6 @@ export default {
           },
         });
       });
-    },
-
-    goToLowStock() {
-      this.$router.push({
-        path: "/main/stock/stock-overview",
-        query: { status: "warning" },
-      });
-    },
-
-    goToRequest() {
-      this.$router.push("/main/request");
     },
 
     async loadTopProducts() {
@@ -586,7 +575,6 @@ export default {
     this.loadCategories()
     this.loadTopProducts()
     this.loadRevenue()
-    this.loadCharts();
     this.loadOrderStatusChart();
   },
 
@@ -747,14 +735,6 @@ export default {
   inset: 0;
 }
 
-.card.clickable {
-  cursor: pointer;
-}
-
-.card.clickable:hover {
-  transform: translateY(-2px);
-  border-color: #3b82f6;
-}
 
 /* ===== Table ===== */
 table {
