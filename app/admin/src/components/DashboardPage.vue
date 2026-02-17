@@ -55,6 +55,9 @@
                 {{ currentYear - (i-1) }}
               </label>
             </div>
+            <button class="expand-btn" @click="openFullscreen('revenue')">
+              ⛶
+            </button>
           </div>
         </div>
 
@@ -65,6 +68,7 @@
             :key="level + '-' + year + '-' + quarter + '-' + month"
           />
         </div>
+        
       </div>
 
       <!-- ================= TOP PRODUCTS TABLE ================= -->
@@ -85,9 +89,11 @@
             <select v-model="topLimit" @change="loadTopProducts">
               <option :value="5">Top 5</option>
               <option :value="10">Top 10</option>
-              <option :value="20">Top 20</option>
             </select>
           </div>
+          <button class="expand-btn" @click="openFullscreen('topProducts')">
+            ⛶
+          </button>
         </div>
 
         <div class="chart-wrapper">
@@ -148,7 +154,18 @@
         </div>
       </div>
     </div>
+    <div v-if="isFullscreen" class="fullscreen-overlay">
+      <div class="fullscreen-card">
 
+        <div class="fullscreen-header">
+          <span>แสดงผลแบบเต็มหน้าจอ</span>
+          <button @click="closeFullscreen">✕</button>
+        </div>
+
+        <canvas ref="fullscreenCanvas"></canvas>
+
+      </div>
+    </div>
   </div>
 </template>
 
@@ -186,6 +203,10 @@ export default {
       topProducts: [],
       selectedCategory: "",
       categories: [],
+
+      isFullscreen: false,
+      fullscreenChart: null, // 'revenue' | 'topProducts'
+      fullscreenChartInstance: null,
     }
   },
 
@@ -440,6 +461,42 @@ export default {
       if (this.level === "day") return "วันที่";
       return "";
     },
+    openFullscreen(type) {
+      this.fullscreenChart = type;
+      this.isFullscreen = true;
+
+      this.$nextTick(() => {
+        const sourceChart =
+          type === "revenue" ? this.revenueChart : this.topProductsChart;
+
+        // ⭐ Destroy ถ้ามี chart เก่าอยู่
+        if (this.fullscreenChartInstance) {
+          this.fullscreenChartInstance.destroy();
+        }
+
+        // ⭐ สร้าง chart ใหม่ + เก็บ instance
+        this.fullscreenChartInstance = new Chart(
+          this.$refs.fullscreenCanvas,
+          {
+            type: sourceChart.config.type,
+
+            // ⭐ ต้อง clone data
+            data: JSON.parse(JSON.stringify(sourceChart.data)),
+
+            // ⭐ ต้อง clone options
+            options: JSON.parse(JSON.stringify(sourceChart.options))
+          }
+        );
+      });
+    },
+
+    closeFullscreen() {
+      if (this.fullscreenChartInstance) {
+        this.fullscreenChartInstance.destroy();
+        this.fullscreenChartInstance = null;
+      }
+      this.isFullscreen = false;
+    }
   },
 
   /* ================= LIFECYCLE ================= */
@@ -459,6 +516,9 @@ export default {
     }
     if (this.topProductsChart) {
       this.topProductsChart.destroy();
+    }
+    if (this.fullscreenChartInstance) {
+      this.fullscreenChartInstance.destroy();
     }
   }
 }
@@ -564,8 +624,9 @@ export default {
 /* ===== Layout ===== */
 .chart-grid {
   display: grid;
-  grid-template-columns: 2fr 1fr;
+  grid-template-columns: 1fr 1fr; /* ⭐ เท่ากัน */
   gap: 18px;
+  align-items: stretch;
 }
 
 .table-grid {
@@ -576,13 +637,16 @@ export default {
 
 /* ===== Chart Fix ===== */
 .chart-grid .card {
-  height: 320px;
-  overflow: hidden;
+  height: 380px;        /* ⭐ เพิ่มความสูง */
+  display: flex;
+  flex-direction: column;
 }
 
 .chart-wrapper {
   position: relative;
   flex: 1;
+  padding: 10px;
+  min-height: 260px;
 }
 
 .chart-wrapper canvas {
@@ -721,8 +785,58 @@ select:focus {
   font-size: 14px;
   color: #60a5fa;
 }
-.chart-wrapper {
-  position: relative;
-  height: 260px;
+@media (max-width: 1200px) {
+  .chart-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .chart-grid .card {
+    height: 360px;
+  }
+}
+.expand-btn {
+  background: transparent;
+  border: 1px solid #3b82f6;
+  color: #3b82f6;
+  padding: 4px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.expand-btn:hover {
+  background: #3b82f6;
+  color: white;
+}
+
+/* FULLSCREEN */
+.fullscreen-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+}
+
+.fullscreen-card {
+  width: 90%;
+  height: 85%;
+  background: #27293D;
+  border-radius: 16px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+}
+
+.fullscreen-header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 15px;
+}
+
+.fullscreen-card canvas {
+  flex: 1;
 }
 </style>
