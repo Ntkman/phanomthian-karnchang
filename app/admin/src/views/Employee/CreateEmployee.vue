@@ -48,7 +48,7 @@
 
           <!-- Email -->
           <div class="form-group">
-            <label>Email</label>
+            <label>อีเมล</label>
             <input
               type="email"
               v-model="form.email"
@@ -146,7 +146,7 @@
 
           <!-- Avatar -->
           <div class="form-group">
-            <label>Avatar</label>
+            <label>รูปภาพ</label>
             <input
               type="file"
               @change="handleFile"

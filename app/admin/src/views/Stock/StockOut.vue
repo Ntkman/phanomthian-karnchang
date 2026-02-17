@@ -3,11 +3,11 @@
 
     <!-- Form -->
     <div class="form-card">
-      <h3>ข้อมูลการเบิกสินค้า</h3>
+      <h3>ข้อมูลการเบิกอะไหล่</h3>
 
       <div class="form-grid">
         <div class="form-group">
-  <label>หมวดสินค้า</label>
+  <label>หมวดอะไหล่</label>
   <select v-model="form.category">
     <option disabled value="">-- เลือกหมวด --</option>
     <option v-for="c in categories" :key="c" :value="c">
@@ -27,9 +27,9 @@
 </div>
 
 <div class="form-group">
-  <label>สินค้า</label>
+  <label>อะไหล่</label>
   <select v-model="form.productId" :disabled="!form.brand">
-    <option disabled value="">-- เลือกสินค้า --</option>
+    <option disabled value="">-- เลือกอะไหล่ --</option>
     <option v-for="p in filteredProducts" :key="p._id" :value="p._id">
       {{ p.productName }} ({{ p.sku }})
     </option>
@@ -70,18 +70,18 @@
 
       <div class="form-actions">
         <button class="btn-secondary">ยกเลิก</button>
-        <button class="btn-danger" @click="submitStockOut">บันทึกเบิกสินค้า</button>
+        <button class="btn-danger" @click="submitStockOut">บันทึกเบิกอะไหล่</button>
       </div>
     </div>
 
     <!-- Preview Table -->
     <div class="table-card">
-      <h3>รายการเบิกสินค้า (ตัวอย่าง)</h3>
+      <h3>รายการเบิกอะไหล่</h3>
 
       <table>
         <thead>
           <tr>
-            <th>สินค้า</th>
+            <th>อะไหล่</th>
             <th>จำนวน</th>
             <th>คงเหลือ</th>
             <th>ประเภท</th>

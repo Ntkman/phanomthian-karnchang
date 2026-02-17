@@ -2,7 +2,7 @@
   <div class="stock-overview">
     <div class="summary-grid">
       <div class="summary-card">
-        <span class="label">สินค้าทั้งหมด</span>
+        <span class="label">อะไหล่ทั้งหมด</span>
         <span class="value">{{ summary.totalItems }} รายการ</span>
       </div>
       <div class="summary-card">
@@ -26,7 +26,7 @@
         <input
           type="text"
           v-model="filter.search"
-          placeholder="ค้นหาชื่อสินค้า หรือ SKU..."
+          placeholder="ค้นหาชื่ออะไหล่ หรือ SKU..."
           class="search-input"
         />
 
@@ -66,7 +66,7 @@
             <th>รหัสสินค้า (SKU)</th>
             <th>หมวดหมู่</th>
             <th>ยี่ห้อ</th>
-            <th>ชื่อสินค้า</th>
+            <th>ชื่ออะไหล่</th>
             <th>คงเหลือ</th>
             <th>หน่วย</th>
             <th>สถานะ</th>
@@ -94,7 +94,7 @@
       </table>
 
       <div v-else-if="loading" class="info-state">กำลังดึงข้อมูลจากระบบ...</div>
-      <div v-else class="info-state">ไม่พบข้อมูลสินค้าที่ค้นหา</div>
+      <div v-else class="info-state">ไม่พบข้อมูลอะไหล่ที่ค้นหา</div>
     </div>
   </div>
 </template>

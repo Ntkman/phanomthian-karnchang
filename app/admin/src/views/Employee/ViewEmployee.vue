@@ -60,7 +60,7 @@
         </div>
 
         <div class="info-item">
-          <label>Email</label>
+          <label>อีเมล</label>
           <span>{{ employee.email }}</span>
         </div>
 

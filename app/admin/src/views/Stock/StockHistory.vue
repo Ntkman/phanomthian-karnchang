@@ -11,7 +11,7 @@
         </select>
 
         <select v-model="filters.productId">
-          <option value="ALL">สินค้าทั้งหมด</option>
+          <option value="ALL">อะไหล่ทั้งหมด</option>
           <option v-for="p in products" :key="p._id" :value="p._id">
             {{ p.productName }}
           </option>
@@ -31,7 +31,7 @@
           <tr>
             <th>วันที่</th>
             <th>ประเภท</th>
-            <th>สินค้า</th>
+            <th>อะไหล่</th>
             <th>ก่อนหน้า</th>
             <th>เปลี่ยนแปลง</th>
             <th>คงเหลือ</th>

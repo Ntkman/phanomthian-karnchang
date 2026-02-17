@@ -32,7 +32,7 @@ const product = ref({
   price: 0,
   currency: "THB",
   quantity: 1,
-  remark: "บันทึกสินค้าใหม่เข้าระบบ",
+  remark: "บันทึกอะไหล่ใหม่เข้าระบบ",
 });
 
 /* ========================
@@ -51,16 +51,16 @@ function warn(msg) {
 function validateStep1() {
   const name = product.value.productName?.trim();
 
-  if (!name) return warn("กรุณากรอกชื่อสินค้า");
+  if (!name) return warn("กรุณากรอกชื่ออะไหล่");
 
   if (name.length < 3 || name.length > 100)
-    return warn("ชื่อสินค้าต้องมี 3-100 ตัวอักษร");
+    return warn("ชื่ออะไหล่ต้องมี 3-100 ตัวอักษร");
 
   if (!/^[a-zA-Zก-๙0-9\s\-()]+$/.test(name))
-    return warn("ชื่อสินค้ามีอักขระที่ไม่ถูกต้อง");
+    return warn("ชื่ออะไหล่มีอักขระที่ไม่ถูกต้อง");
 
   if (!product.value.category)
-    return warn("กรุณาเลือกหมวดหมู่สินค้า");
+    return warn("กรุณาเลือกหมวดหมู่อะไหล่");
 
   if (product.value.description.length > 500)
     return warn("คำอธิบายต้องไม่เกิน 500 ตัวอักษร");
@@ -71,7 +71,7 @@ function validateStep1() {
 function validateStep2() {
   const imgs = product.value.images;
 
-  if (!imgs.length) return warn("กรุณาอัปโหลดรูปสินค้า");
+  if (!imgs.length) return warn("กรุณาอัปโหลดรูปอะไหล่");
 
   if (imgs.length > 5) return warn("อัปโหลดได้สูงสุด 5 รูป");
 
@@ -99,7 +99,7 @@ function validateStep3() {
     return warn("ราคาสูงเกินไป");
 
   if (qty < 0 || !Number.isInteger(qty))
-    return warn("จำนวนสินค้าไม่ถูกต้อง");
+    return warn("จำนวนอะไหล่ไม่ถูกต้อง");
 
   return true;
 }
@@ -164,7 +164,7 @@ function resetForm() {
     price: 0,
     currency: "THB",
     quantity: 1,
-    remark: "บันทึกสินค้าใหม่เข้าระบบ",
+    remark: "บันทึกอะไหล่ใหม่เข้าระบบ",
   });
 }
 
@@ -218,7 +218,7 @@ async function saveProduct() {
 
     Swal.fire({
       icon: "success",
-      title: "บันทึกสินค้าสำเร็จ",
+      title: "บันทึกอะไหล่สำเร็จ",
       timer: 1500,
       showConfirmButton: false,
     });
@@ -227,7 +227,7 @@ async function saveProduct() {
   } catch (err) {
     Swal.fire(
       "ผิดพลาด",
-      err.response?.data?.message || "ไม่สามารถบันทึกสินค้าได้",
+      err.response?.data?.message || "ไม่สามารถบันทึกอะไหล่ได้",
       "error"
     );
   }
@@ -243,8 +243,8 @@ onMounted(fetchCategories);
 <template>
   <div class="container">
     <div class="header">
-      <h1>Add New Product</h1>
-      <p>This information will describe more about the product.</p>
+      <h1>เพิ่มอะไหล่ใหม่</h1>
+      <p>ข้อมูลนี้จะอธิบายรายละเอียดเพิ่มเติมเกี่ยวกับผลิตภัณฑ์</p>
     </div>
     <div class="stepper">
       <div class="stepper-dots">
@@ -272,7 +272,7 @@ onMounted(fetchCategories);
     </div>
 
     <div class="card" v-if="currentStep === 1">
-      <h2>รายละเอียดสินค้า</h2>
+      <h2>รายละเอียดอะไหล่</h2>
       <div class="form-grid">
         <div class="column">
           <label>ชื่ออะไหล่</label>
@@ -310,11 +310,11 @@ onMounted(fetchCategories);
       </div>
       <div class="actions">
         <div class="back-placeholder"></div>
-        <button @click="nextStep" class="btn-primary">Next</button>
+        <button @click="nextStep" class="btn-primary">ถัดไป</button>
       </div>
     </div>
     <div class="card" v-if="currentStep === 2">
-      <h2>Media</h2>
+      <h2>สื่อ</h2>
       <label>รูปภาพอะไหล่</label>
       <div
         class="dropzone"
@@ -333,7 +333,7 @@ onMounted(fetchCategories);
         />
         <label for="fileInput" class="dropzone-label">
           <div class="dropzone-content">
-            <p>Drop files here to upload</p>
+            <p>ลากไฟล์มาวางที่นี่เพื่ออัปโหลด</p>
           </div>
         </label>
       </div>
@@ -348,13 +348,13 @@ onMounted(fetchCategories);
         </div>
       </div>
       <div class="actions">
-        <button @click="prevStep" class="btn-back">Back</button>
-        <button @click="nextStep" class="btn-primary">Next</button>
+        <button @click="prevStep" class="btn-back">ถอยกลับ</button>
+        <button @click="nextStep" class="btn-primary">ถัดไป</button>
       </div>
     </div>
 
     <div class="card" v-if="currentStep === 3">
-      <h2>Pricing</h2>
+      <h2>การกำหนดราคา</h2>
       <div class="pricing-fields-list">
         <div class="price-sku-row-v2">
           <div class="price-field-item">
@@ -369,7 +369,7 @@ onMounted(fetchCategories);
             />
           </div>
           <div class="currency-field-item">
-            <label class="currency-label-v2">Currency</label>
+            <label class="currency-label-v2">สกุลเงิน</label>
             <select
               v-model="product.currency"
               class="currency-select-v2 text-input-v2 select-v2"
@@ -384,15 +384,15 @@ onMounted(fetchCategories);
             <input
               type="text"
               class="sku-input-v2 text-input-v2"
-              value="Auto-Generated"
+              value="สร้างโดยอัตโนมัติ"
               disabled
             />
           </div>
         </div>
       </div>
       <div class="actions actions-pricing">
-        <button @click="prevStep" class="btn-back">Back</button>
-        <button @click="saveProduct" class="btn-primary">Save Product</button>
+        <button @click="prevStep" class="btn-back">ถอยกลับ</button>
+        <button @click="saveProduct" class="btn-primary">บันทึกอะไหล่</button>
       </div>
     </div>
 
@@ -410,8 +410,8 @@ onMounted(fetchCategories);
         >
           <polyline points="20 6 9 17 4 12"></polyline>
         </svg>
-        <h2>Product Saved!</h2>
-        <p>The product data has been successfully recorded.</p>
+        <h2>อะไหล่ถูกบันทึกแล้ว!</h2>
+        <p>ข้อมูลอะไหล่ได้รับการบันทึกเรียบร้อยแล้ว.</p>
       </div>
     </div>
   </div>
