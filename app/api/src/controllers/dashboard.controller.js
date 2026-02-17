@@ -217,3 +217,128 @@ exports.getTopProductsTable = async (req, res) => {
   }
 };
 
+exports.getRevenueDrill = async (req, res) => {
+  try {
+    const { level = "quarter", year, quarter, month, compare } = req.query;
+
+    const baseYear = parseInt(year) || new Date().getFullYear();
+    const compareYears = compare ? compare.split(",").map(Number) : [];
+    const years = [baseYear, ...compareYears];
+
+    const datasets = [];
+    let labels = [];
+
+    for (const y of years) {
+      const match = {
+        status: "confirmed",
+        $expr: {
+          $eq: [
+            { $year: { date: "$createdAt", timezone: "Asia/Bangkok" } },
+            y
+          ]
+        }
+      };
+
+      // ================= LEVEL LOGIC =================
+      let groupId = {};
+      let sort = {};
+
+      if (level === "quarter") {
+        labels = ["Q1", "Q2", "Q3", "Q4"];
+
+        groupId = {
+          q: {
+            $ceil: {
+              $divide: [
+                { $month: { date: "$createdAt", timezone: "Asia/Bangkok" } },
+                3
+              ]
+            }
+          }
+        };
+        sort = { "_id.q": 1 };
+      }
+
+      if (level === "month") {
+        labels = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
+        match.$expr = {
+          $and: [
+            { $eq: [{ $year: { date: "$createdAt", timezone: "Asia/Bangkok" } }, y] },
+            {
+              $eq: [
+                {
+                  $ceil: {
+                    $divide: [
+                      { $month: { date: "$createdAt", timezone: "Asia/Bangkok" } },
+                      3
+                    ]
+                  }
+                },
+                parseInt(quarter)
+              ]
+            }
+          ]
+        };
+
+        groupId = {
+          m: { $month: { date: "$createdAt", timezone: "Asia/Bangkok" } }
+        };
+        sort = { "_id.m": 1 };
+      }
+
+      if (level === "day") {
+        const daysInMonth = new Date(baseYear, month, 0).getDate();
+        labels = Array.from({ length: daysInMonth }, (_, i) => `${i + 1}`);
+
+        match.$expr = {
+          $and: [
+            { $eq: [{ $year: { date: "$createdAt", timezone: "Asia/Bangkok" } }, y] },
+            { $eq: [{ $month: { date: "$createdAt", timezone: "Asia/Bangkok" } }, parseInt(month)] }
+          ]
+        };
+
+        groupId = {
+          d: { $dayOfMonth: { date: "$createdAt", timezone: "Asia/Bangkok" } }
+        };
+        sort = { "_id.d": 1 };
+      }
+
+      // ================= AGGREGATE =================
+      const result = await Order.aggregate([
+        { $match: match },
+        {
+          $group: {
+            _id: groupId,
+            total: { $sum: "$totalAmount" }
+          }
+        },
+        { $sort: sort }
+      ]);
+
+      // ================= FILL ZERO VALUES =================
+      const data = Array(labels.length).fill(0);
+
+      result.forEach(r => {
+        let index = 0;
+
+        if (level === "quarter") index = r._id.q - 1;
+        if (level === "month") index = r._id.m - 1;
+        if (level === "day") index = r._id.d - 1;
+
+        data[index] = r.total;
+      });
+
+      datasets.push({
+        year: y,
+        data
+      });
+    }
+
+    res.json({ labels, datasets });
+
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+

@@ -7,6 +7,8 @@ router.get('/summary', dashboardController.getSummary);
 
 router.get('/revenue', dashboardController.getRevenueChart);
 
+router.get('/revenue-drill', dashboardController.getRevenueDrill);
+
 router.get('/top-products', dashboardController.getTopProducts);
 
 router.get('/pending-orders', dashboardController.getPendingOrders);

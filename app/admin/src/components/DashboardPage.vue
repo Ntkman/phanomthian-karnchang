@@ -21,17 +21,49 @@
     <div class="chart-grid">
       <div class="card">
         <div class="card-header">
-          <span>ยอดรวมย้อนหลัง</span>
-          <select v-model="range" @change="loadCharts">
-            <option value="7d">7 วัน</option>
-            <option value="30d">30 วัน</option>
-            <option value="90d">90 วัน</option>
-          </select>
+          <span>รายได้ตามช่วงเวลา</span>
+
+          <div style="display:flex; gap:8px; align-items:center;">
+            <button 
+              v-if="level !== 'quarter'" 
+              class="back-btn"
+              @click="goBack"
+            >
+              <span class="arrow">←</span>
+              ย้อนกลับ
+            </button>
+
+            <select v-model="year">
+              <option v-for="i in 5" :key="i" :value="currentYear - (i-1)">
+                {{ currentYear - (i-1) }}
+              </option>
+            </select>
+            <div class="compare-box">
+              <span class="compare-label">เปรียบเทียบ:</span>
+
+              <label 
+                v-for="i in 5"
+                :key="'cmp-' + i"
+                class="compare-item"
+              >
+                <input
+                  type="checkbox"
+                  :value="currentYear - (i-1)"
+                  v-model="compareYears"
+                  :disabled="currentYear - (i-1) === year"
+                />
+                {{ currentYear - (i-1) }}
+              </label>
+            </div>
+          </div>
         </div>
 
         <div class="chart-wrapper">
           <div v-if="loadingChart" class="chart-loading">กำลังโหลดกราฟ...</div>
-          <canvas ref="revenueChart"></canvas>
+          <canvas 
+            ref="revenueChart"
+            :key="level + '-' + year + '-' + quarter + '-' + month"
+          />
         </div>
       </div>
 
@@ -39,36 +71,27 @@
       <div class="card">
         <div class="card-header">
           <span>อะไหล่ขายดี</span>
-          <select v-model="selectedCategory" @change="loadTopProducts">
-            <option value="">ทุกหมวดหมู่</option>
-            <option v-for="c in categories" :key="c" :value="c">
-              {{ c }}
-            </option>
-          </select>
+
+          <div style="display:flex; gap:8px;">
+            <!-- Category Filter -->
+            <select v-model="selectedCategory" @change="loadTopProducts">
+              <option value="">ทุกหมวดหมู่</option>
+              <option v-for="c in categories" :key="c" :value="c">
+                {{ c }}
+              </option>
+            </select>
+
+            <!-- Top N Filter -->
+            <select v-model="topLimit" @change="loadTopProducts">
+              <option :value="5">Top 5</option>
+              <option :value="10">Top 10</option>
+              <option :value="20">Top 20</option>
+            </select>
+          </div>
         </div>
 
-        <div class="table-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>อะไหล่</th>
-                <th>รหัสสินค้า</th>
-                <th>หมวดหมู่</th>
-                <th>ขายได้</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-if="!topProducts.length">
-                <td colspan="4" class="empty">ไม่มีข้อมูล</td>
-              </tr>
-              <tr v-for="p in topProducts" :key="p.sku">
-                <td>{{ p.name }}</td>
-                <td>{{ p.sku }}</td>
-                <td>{{ p.category }}</td>
-                <td>{{ p.qty }}</td>
-              </tr>
-            </tbody>
-          </table>
+        <div class="chart-wrapper">
+          <canvas ref="topProductsChart"></canvas>
         </div>
       </div>
     </div>
@@ -135,13 +158,28 @@ import Chart from 'chart.js/auto'
 
 export default {
   name: "DashboardPage",
+
   data() {
     return {
-      range: "7d",
+      // ===== Drilldown State =====
+      level: "quarter",
+      year: new Date().getFullYear(),
+      currentYear: new Date().getFullYear(),
+      quarter: null,
+      month: null,
+      compareYears: [],
+      
+      // ===== Top Products =====
+      topProductsChart: null,
+      topLimit: 5,
+
+      // ===== Chart Lifecycle Control =====
       revenueChart: null,
       loadingChart: false,
-      loadingSummary: true,
+      chartReady: false,   // ⭐ สำคัญมาก (fix crash)
 
+      // ===== Other Data =====
+      loadingSummary: true,
       kpis: [],
       pendingOrders: [],
       lowStock: [],
@@ -151,36 +189,156 @@ export default {
     }
   },
 
+  /* ================= WATCHERS ================= */
+  watch: {
+    year() {
+      this.resetDrilldown();
+      this.loadRevenue();
+    },
+    compareYears() {
+      this.loadRevenue();
+    }
+  },
+
+  /* ================= METHODS ================= */
   methods: {
-    async loadCharts() {
-      this.loadingChart = true
 
-      const res = await api.get(`/dashboard/revenue?range=${this.range}`)
-      const labels = res.data.map(d => d._id)
-      const values = res.data.map(d => d.total)
+    /* ---------- Reset Drilldown ---------- */
+    resetDrilldown() {
+      this.level = "quarter";
+      this.quarter = null;
+      this.month = null;
+    },
 
-      if (this.revenueChart) this.revenueChart.destroy()
+    /* ---------- Load Revenue Chart ---------- */
+    async loadRevenue() {
+      if (this.loadingChart) return;
+      this.loadingChart = true;
+      this.chartReady = false;
 
+      const params = new URLSearchParams({
+        level: this.level,
+        year: this.year,
+      });
+
+      if (this.quarter) params.append("quarter", this.quarter);
+      if (this.month) params.append("month", this.month);
+      if (this.compareYears.length)
+        params.append("compare", this.compareYears.join(","));
+
+      const res = await api.get(`/dashboard/revenue-drill?${params}`);
+
+      const datasets = res.data.datasets.map(d => ({
+        label: d.year,
+        data: d.data,
+        tension: 0.4,
+        borderWidth: 2,
+      }));
+
+      /* ---------- Destroy Old Chart Safely ---------- */
+      if (this.revenueChart) {
+        this.revenueChart.stop();
+        this.revenueChart.destroy();
+        this.revenueChart = null;
+      }
+
+      /* ---------- Wait DOM + Render Cycle ---------- */
+      await this.$nextTick();
+      await new Promise(requestAnimationFrame);
+
+      /* ---------- Create New Chart ---------- */
       this.revenueChart = new Chart(this.$refs.revenueChart, {
         type: "line",
         data: {
-          labels,
-          datasets: [{
-            label: "ยอดขาย",
-            data: values,
-            tension: 0.4,
-            borderWidth: 2,
-          }]
+          labels: res.data.labels,
+          datasets
         },
         options: {
           responsive: true,
-          maintainAspectRatio: false
-        }
-      })
+          maintainAspectRatio: false,
+          scales: {
+            x: {
+              title: {
+                display: true,
+                text: this.getXAxisLabel()
+              },
+              ticks: {
+                color: "#e5e7eb"
+              },
+              grid: {
+                color: "rgba(255,255,255,0.05)"
+              }
+            },
+            y: {
+              title: {
+                display: true,
+                text: "รายได้ (บาท)"
+              },
+              ticks: {
+                callback: (value) => `฿${value.toLocaleString()}`,
+                color: "#e5e7eb"
+              },
+              grid: {
+                color: "rgba(255,255,255,0.05)"
+              }
+            }
+          },
+          plugins: {
+            tooltip: {
+              callbacks: {
+                label: (context) => {
+                  const value = context.parsed.y || 0;
+                  return `ยอดขาย: ฿${value.toLocaleString()}`;
+                }
+              }
+            }
+          },
 
-      this.loadingChart = false
+          animation: {
+            onComplete: () => {
+              this.chartReady = true;
+            }
+          },
+
+          onClick: (evt, elements) => {
+            if (!this.chartReady) return;
+            if (this.loadingChart) return;
+            if (!elements.length) return;
+
+            const index = elements[0].index;
+
+            if (this.level === "quarter") {
+              this.level = "month";
+              this.quarter = index + 1;
+            } else if (this.level === "month") {
+              this.level = "day";
+              this.month = index + 1;
+            }
+
+            this.loadRevenue();
+          }
+        }
+      });
+
+      this.loadingChart = false;
     },
 
+    /* ---------- Back Drilldown ---------- */
+    goBack() {
+      if (!this.chartReady) return;
+
+      if (this.level === "day") {
+        this.level = "month";
+        this.month = null;
+      } else if (this.level === "month") {
+        this.level = "quarter";
+        this.quarter = null;
+      }
+
+      this.loadRevenue();
+    },
+
+    /* ---------- Other Existing Methods ---------- */
     async loadSummary() {
       const res = await api.get('/dashboard/summary')
 
@@ -205,26 +363,103 @@ export default {
     },
 
     async loadTopProducts() {
-      const q = this.selectedCategory ? `?category=${this.selectedCategory}` : ""
-      this.topProducts = (await api.get(`/dashboard/top-products-table${q}`)).data
+      const q = this.selectedCategory ? `?category=${this.selectedCategory}` : "";
+
+      const res = await api.get(`/dashboard/top-products-table${q}`);
+
+      // ตัดตาม Top N
+      const data = res.data
+        .sort((a, b) => b.qty - a.qty)
+        .slice(0, this.topLimit);
+
+      const labels = data.map(p => p.name);
+      const values = data.map(p => p.qty);
+
+      // destroy chart เก่า
+      if (this.topProductsChart) {
+        this.topProductsChart.destroy();
+      }
+
+      await this.$nextTick();
+
+      this.topProductsChart = new Chart(this.$refs.topProductsChart, {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [{
+            label: "จำนวนที่ขายได้",
+            data: values,
+            borderWidth: 1,
+          }]
+        },
+        options: {
+          indexAxis: "y", // ⭐ ทำให้เป็น horizontal bar
+
+          responsive: true,
+          maintainAspectRatio: false,
+
+          scales: {
+            x: {
+              title: {
+                display: true,
+                text: "จำนวนที่ขายได้ (ชิ้น)"
+              },
+              ticks: { color: "#e5e7eb" },
+              grid: { color: "rgba(255,255,255,0.05)" }
+            },
+            y: {
+              ticks: { color: "#e5e7eb" },
+              grid: { display: false }
+            }
+          },
+
+          plugins: {
+            legend: { display: false },
+
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const name = ctx.label;
+                  const qty = ctx.parsed.x;
+                  return `${name} : ${qty.toLocaleString()} ชิ้น`;
+                }
+              }
+            }
+          }
+        }
+      });
     },
 
     async loadCategories() {
       this.categories = (await api.get('/categories')).data.map(c => c.name)
-    }
+    },
+
+    getXAxisLabel() {
+      if (this.level === "quarter") return "ไตรมาส";
+      if (this.level === "month") return "เดือน";
+      if (this.level === "day") return "วันที่";
+      return "";
+    },
   },
 
+  /* ================= LIFECYCLE ================= */
   mounted() {
     this.loadSummary()
     this.loadPendingOrders()
     this.loadLowStock()
     this.loadCategories()
     this.loadTopProducts()
-    this.loadCharts()
+    this.loadRevenue()
   },
 
   beforeUnmount() {
-    if (this.revenueChart) this.revenueChart.destroy()
+    if (this.revenueChart) {
+      this.revenueChart.stop();
+      this.revenueChart.destroy();
+    }
+    if (this.topProductsChart) {
+      this.topProductsChart.destroy();
+    }
   }
 }
 </script>
@@ -427,5 +662,67 @@ select {
 select:focus {
   outline: none;
   border-color: #3b82f6;
+}
+.compare-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: 12px;
+}
+
+.compare-label {
+  font-size: 12px;
+  color: #9ca3af;
+}
+
+.compare-item {
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #e5e7eb;
+}
+
+.compare-item input {
+  accent-color: #3b82f6;
+  cursor: pointer;
+}
+/* ===== Back Button ===== */
+.back-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  padding: 6px 12px;
+  border-radius: 8px;
+
+  background: #1f2233;
+  border: 1px solid #2f3149;
+
+  color: #e5e7eb;
+  font-size: 13px;
+  cursor: pointer;
+
+  transition: all 0.2s ease;
+}
+
+.back-btn:hover {
+  background: #2a2d44;
+  border-color: #3b82f6;
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.back-btn:active {
+  transform: translateY(0);
+}
+
+.arrow {
+  font-size: 14px;
+  color: #60a5fa;
+}
+.chart-wrapper {
+  position: relative;
+  height: 260px;
 }
 </style>
