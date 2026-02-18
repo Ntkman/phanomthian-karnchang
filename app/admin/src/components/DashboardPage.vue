@@ -69,6 +69,24 @@
         </div>
         
       </div>
+    </div>
+
+    <!-- ================= TABLES ================= -->
+    <div class="table-grid">
+      <div class="card clickable" @click="goToRequest">
+        <div class="card-header">
+          <span>สถานะคำร้อง</span>
+          <select v-model="orderRange" @change="loadOrderStatusChart">
+            <option value="7d">7 วัน</option>
+            <option value="30d">30 วัน</option>
+            <option value="90d">90 วัน</option>
+          </select>
+        </div>
+
+        <div class="chart-wrapper">
+          <canvas ref="orderStatusChart"></canvas>
+        </div>
+      </div>
 
       <!-- ================= TOP PRODUCTS TABLE ================= -->
       <div class="card">
@@ -100,32 +118,16 @@
         </div>
       </div>
     </div>
+    <div v-if="isFullscreen" class="fullscreen-overlay">
+      <div class="fullscreen-card">
 
-    <!-- ================= TABLES ================= -->
-    <div class="table-grid">
-      <div class="card clickable" @click="goToRequest">
-        <div class="card-header">
-          <span>สถานะคำร้อง</span>
-          <select v-model="orderRange" @change="loadOrderStatusChart">
-            <option value="7d">7 วัน</option>
-            <option value="30d">30 วัน</option>
-            <option value="90d">90 วัน</option>
-          </select>
+        <div class="fullscreen-header">
+          <span>แสดงผลแบบเต็มหน้าจอ</span>
+          <button @click="closeFullscreen">✕</button>
         </div>
 
-        <div class="chart-wrapper">
-          <canvas ref="orderStatusChart"></canvas>
-        </div>
-      </div>
+        <canvas ref="fullscreenCanvas"></canvas>
 
-      <div class="card clickable" @click="goToLowStock">
-        <div class="card-header">
-          <span>สินค้าใกล้หมด</span>
-        </div>
-
-        <div class="chart-wrapper">
-          <canvas ref="lowStock"></canvas>
-        </div>
       </div>
     </div>
   </div>
@@ -705,9 +707,7 @@ export default {
 /* ===== Layout ===== */
 .chart-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr; /* ⭐ เท่ากัน */
-  gap: 18px;
-  align-items: stretch;
+  grid-template-columns: 1fr; /* ⭐ เท่ากัน */
 }
 
 .table-grid {
