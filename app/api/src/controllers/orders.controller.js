@@ -30,9 +30,11 @@ exports.getOrderById = async (req, res) => {
 };
 
 exports.updateOrderStatus = async (req, res) => {
-  const { id } = req.params; 
-  const { status } = req.body; 
-
+  const { id } = req.params;
+  const { status, rejectReason } = req.body;
+  if (!["confirmed", "cancelled"].includes(status)) {
+    return res.status(400).json({ message: "สถานะไม่ถูกต้อง" });
+  }
   try {
     // 1. ค้นหา Order
     const order = await Order.findById(id);
@@ -40,53 +42,62 @@ exports.updateOrderStatus = async (req, res) => {
     if (order.status !== 'pending') {
       return res.status(400).json({ message: 'รายการนี้ได้รับการจัดการไปแล้ว' });
     }
-
-    // 2. กรณีอนุมัติ (confirmed) -> ทำการตัดสต็อกทีละรายการ
+    if (status === "cancelled" && !rejectReason) {
+      return res.status(400).json({
+        message: "กรุณาระบุเหตุผลในการปฏิเสธ"
+      });
+    }
     if (status === 'confirmed') {
-      for (const item of order.items) {
-        // อ้างอิง ID สินค้าจาก item._id ตามโครงสร้างในรูป Order ของคุณ
-        const pId = item.product; 
-        const product = await Product.findById(pId);
 
+      // ✅ 1. เช็ค stock ทุกตัวก่อน
+      for (const item of order.items) {
+        const product = await Product.findById(item.product);
         if (!product) {
-          console.error(`❌ ไม่พบสินค้า ID: ${pId} ในระบบ`);
-          continue; 
+          return res.status(400).json({ message: "พบสินค้าที่ไม่มีในระบบ" });
         }
 
-        const beforeQty = Number(product.quantity || 0);
-        const quantityToReduce = Number(item.quantity);
-        const afterQty = beforeQty - quantityToReduce;
+        if (product.quantity < item.quantity) {
+          return res.status(400).json({
+            message: `สต็อก ${product.productName} ไม่เพียงพอ`
+          });
+        }
+      }
 
-        // A. อัปเดตจำนวนสินค้าใน Collection Products
-        product.quantity = afterQty;
+      // ✅ 2. ถ้าผ่านหมดแล้ว ค่อยตัดจริง
+      for (const item of order.items) {
+        const product = await Product.findById(item.product);
+
+        const beforeQty = product.quantity;
+        product.quantity -= item.quantity;
         await product.save();
-        if (!order.employeeId) {
-  throw new Error("Order นี้ไม่มี employeeId ไม่สามารถตัด stock ได้");
-}
 
-        // B. บันทึกข้อมูลลงใน Collection StockTransactions (ตามรูปตัวอย่างที่ 2)
-        const newTransaction = new StockTransaction({
+        await new StockTransaction({
           product: product._id,
           type: "OUT",
-          quantity: quantityToReduce,
-          beforeQty: beforeQty,
-          afterQty: afterQty,
+          quantity: item.quantity,
+          beforeQty,
+          afterQty: product.quantity,
           remark: "ใช้งานซ่อม",
           performedBy: order.employeeId,
-          createdAt: new Date()
-        });
-
-        await newTransaction.save();
+        }).save();
       }
     }
-
+    // 3. ปรับปรุงสถานะของ Order
     // 3. ปรับปรุงสถานะของ Order
     order.status = status;
-    await order.save();
 
-    res.json({ 
-      message: status === 'confirmed' ? 'อนุมัติและตัดสต็อกสำเร็จ' : 'ปฏิเสธคำสั่งซื้อแล้ว', 
-      status: order.status 
+    // ถ้าเป็น cancelled → บันทึกเหตุผล
+    if (status === "cancelled") {
+      order.rejectReason = rejectReason;
+    } else {
+      // ถ้าไม่ใช่ cancelled → ลบเหตุผลออก
+      order.rejectReason = undefined;
+    }
+
+    await order.save();
+    res.json({
+      message: status === 'confirmed' ? 'อนุมัติและตัดสต็อกสำเร็จ' : 'ปฏิเสธคำสั่งซื้อแล้ว',
+      status: order.status
     });
 
   } catch (error) {
@@ -102,7 +113,7 @@ exports.getOrders = async (req, res) => {
 
     // 1. ดึงข้อมูลและสั่ง Populate
     const orders = await Order.find(filter)
-      .populate('employeeId', 'employeeName') 
+      .populate('employeeId', 'employeeName')
       .sort({ createdAt: -1 });
 
     console.log("------------------------------------------");

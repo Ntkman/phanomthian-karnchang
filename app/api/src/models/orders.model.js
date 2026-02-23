@@ -15,6 +15,7 @@ const OrderSchema = new mongoose.Schema({
   totalAmount: Number,
   status: {
     type: String,
+    enum: ['pending', 'confirmed', 'cancelled'],
     default: 'pending'
   },
   employeeId: {
@@ -25,7 +26,19 @@ const OrderSchema = new mongoose.Schema({
   createdAt: {
     type: Date,
     default: Date.now
+  },
+  rejectReason: {
+  type: String,
+  validate: {
+    validator: function (value) {
+      if (this.status === 'cancelled') {
+        return !!value; // ต้องมีค่า
+      }
+      return true;
+    },
+    message: 'กรุณาระบุเหตุผลเมื่อปฏิเสธคำสั่งซื้อ'
   }
+}
 });
 
 module.exports = mongoose.model('Orders', OrderSchema);

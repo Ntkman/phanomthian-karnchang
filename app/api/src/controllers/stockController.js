@@ -132,25 +132,74 @@ const employeeId = req.user.id;
 
 exports.getTransactions = async (req, res) => {
   try {
-    const { type, productId, startDate, endDate } = req.query;
+    const { type, productId, category, brand, startDate, endDate } = req.query;
 
-    const filter = {};
+    const matchStage = {};
 
-    if (type) filter.type = type;
-    if (productId) filter.product = productId;
+    if (type) matchStage.type = type;
 
     if (startDate || endDate) {
-      filter.createdAt = {};
-      if (startDate) filter.createdAt.$gte = new Date(startDate);
-      if (endDate) filter.createdAt.$lte = new Date(endDate);
+      matchStage.createdAt = {};
+      if (startDate) matchStage.createdAt.$gte = new Date(startDate);
+      if (endDate) matchStage.createdAt.$lte = new Date(endDate);
     }
 
-    const data = await StockTransaction.find(filter)
-      .populate("product")
-      .populate("performedBy", "employeeName")
-      .sort({ createdAt: -1 });
+    const pipeline = [
+      { $match: matchStage },
+      {
+        $lookup: {
+          from: "products",
+          localField: "product",
+          foreignField: "_id",
+          as: "product"
+        }
+      },
+      { $unwind: "$product" }
+    ];
+
+    // filter ตาม productId
+    if (productId) {
+      pipeline.push({
+        $match: { "product._id": new mongoose.Types.ObjectId(productId) }
+      });
+    }
+
+    // filter ตาม category
+    if (category) {
+      pipeline.push({
+        $match: { "product.category": category }
+      });
+    }
+
+    // filter ตาม brand
+    if (brand) {
+      pipeline.push({
+        $match: { "product.productBrand": brand }
+      });
+    }
+
+    pipeline.push(
+      {
+        $lookup: {
+          from: "employees",
+          localField: "performedBy",
+          foreignField: "_id",
+          as: "performedBy"
+        }
+      },
+      {
+        $unwind: {
+          path: "$performedBy",
+          preserveNullAndEmptyArrays: true
+        }
+      },
+      { $sort: { createdAt: -1 } }
+    );
+
+    const data = await StockTransaction.aggregate(pipeline);
 
     res.json(data);
+
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

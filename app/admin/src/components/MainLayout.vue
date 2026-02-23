@@ -41,7 +41,7 @@
           <!-- Dashboard -->
           <router-link to="/main" class="nav-item" v-if="canseeDashboard">
             <span class="icon svg-icon" v-html="icons.dashboard"></span>
-            <span class="label" v-if="!isCollapsed">แดรชบอร์ด</span>
+            <span class="label" v-if="!isCollapsed">แดชบอร์ด</span>
           </router-link>
 
           <!-- Employee -->
