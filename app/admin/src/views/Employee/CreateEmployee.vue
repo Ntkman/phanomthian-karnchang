@@ -33,20 +33,19 @@
             </small>
           </div>
 
-          <!-- Phone -->
+          <!-- Username (ย้ายมาแทน Phone) -->
           <div class="form-group">
-            <label>เบอร์โทรศัพท์</label>
+            <label>ชื่อบัญชีผู้ใช้</label>
             <input
-              v-model="form.phoneNumber"
-              placeholder="0xxxxxxxxx"
-              :class="{ 'input-error': errors.phoneNumber }"
+              v-model="form.username"
+              :class="{ 'input-error': errors.username }"
             />
-            <small v-if="errors.phoneNumber" class="error-text">
-              {{ errors.phoneNumber }}
+            <small v-if="errors.username" class="error-text">
+              {{ errors.username }}
             </small>
           </div>
 
-          <!-- Email -->
+          <!-- Email (เหมือนเดิม) -->
           <div class="form-group">
             <label>อีเมล</label>
             <input
@@ -59,19 +58,7 @@
             </small>
           </div>
 
-          <!-- Username -->
-          <div class="form-group">
-            <label>ชื่อบัญชีผู้ใช้</label>
-            <input
-              v-model="form.username"
-              :class="{ 'input-error': errors.username }"
-            />
-            <small v-if="errors.username" class="error-text">
-              {{ errors.username }}
-            </small>
-          </div>
-
-          <!-- Password -->
+          <!-- Password (ย้ายมาแทน Username) -->
           <div class="form-group">
             <label>รหัสผ่าน</label>
             <input
@@ -81,6 +68,32 @@
             />
             <small v-if="errors.password" class="error-text">
               {{ errors.password }}
+            </small>
+          </div>
+
+          <!-- Confirm Password (ย้ายมาแทน Password) -->
+          <div class="form-group">
+            <label>ยืนยันรหัสผ่าน</label>
+            <input
+              type="password"
+              v-model="form.confirmPassword"
+              :class="{ 'input-error': errors.confirmPassword }"
+            />
+            <small v-if="errors.confirmPassword" class="error-text">
+              {{ errors.confirmPassword }}
+            </small>
+          </div>
+
+          <!-- Phone (ย้ายมาแทน Confirm Password) -->
+          <div class="form-group">
+            <label>เบอร์โทรศัพท์</label>
+            <input
+              v-model="form.phoneNumber"
+              placeholder="0xxxxxxxxx"
+              :class="{ 'input-error': errors.phoneNumber }"
+            />
+            <small v-if="errors.phoneNumber" class="error-text">
+              {{ errors.phoneNumber }}
             </small>
           </div>
 
@@ -197,6 +210,7 @@ export default {
         email: '',
         username: '',
         password: '',
+        confirmPassword: '',
         division: '',      // 🔧 NEW
         position: '',      // 🔧 NEW
         role: 'employee',
@@ -315,6 +329,15 @@ export default {
         valid = false;
       }
 
+      // ===== Confirm Password =====
+      if (!this.form.confirmPassword) {
+        this.errors.confirmPassword = "กรุณายืนยันรหัสผ่าน";
+        valid = false;
+      } else if (this.form.confirmPassword !== this.form.password) {
+        this.errors.confirmPassword = "รหัสผ่านไม่ตรงกัน";
+        valid = false;
+      }
+
       // ===== Division / Position =====
       if (!this.form.division) {
         this.errors.division = "กรุณาเลือก Division";
@@ -361,6 +384,7 @@ export default {
         email: '',
         username: '',
         password: '',
+        confirmPassword: '',
         division: '',
         position: '',
         role: 'employee',
@@ -388,8 +412,10 @@ export default {
         const formData = new FormData();
 
         Object.keys(this.form).forEach((key) => {
-          const value = this.form[key];
-          formData.append(key, typeof value === "string" ? value.trim() : value);
+          if (key !== "confirmPassword") {
+            const value = this.form[key];
+            formData.append(key, typeof value === "string" ? value.trim() : value);
+          }
         });
 
         if (this.avatarFile) {

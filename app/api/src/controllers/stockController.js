@@ -1,5 +1,6 @@
 const { Product } = require('../models/product.model');
 const StockTransaction = require("../models/stockTransaction.model");
+const Order = require("../models/orders.model");
 
 exports.stockIn = async (req, res) => {
   try {
@@ -45,17 +46,15 @@ const employeeId = req.user.id;
 exports.stockOut = async (req, res) => {
   try {
     const { productId, quantity, remark } = req.body;
+
     if (!req.user?.id) {
-  return res.status(401).json({ message: "กรุณาเข้าสู่ระบบ" });
-}
+      return res.status(401).json({ message: "กรุณาเข้าสู่ระบบ" });
+    }
 
-const employeeId = req.user.id;
+    const employeeId = req.user.id;
 
+    const product = await Product.findById(productId);
 
-    // เปลี่ยนจาก Stock.findOne เป็น Product.findById
-    let product = await Product.findById(productId);
-
-    // ตรวจสอบว่ามีสินค้า และมีจำนวนพอให้ตัดไหม
     if (!product || product.quantity < quantity) {
       return res.status(400).json({ message: "สินค้าไม่พอ หรือไม่พบสินค้า" });
     }
@@ -63,9 +62,11 @@ const employeeId = req.user.id;
     const beforeQty = product.quantity;
     const afterQty = beforeQty - Number(quantity);
 
+    // ⭐ ลด stock
     product.quantity = afterQty;
     await product.save();
 
+    // ⭐ บันทึก transaction
     const transaction = await StockTransaction.create({
       product: productId,
       type: "OUT",
@@ -74,6 +75,25 @@ const employeeId = req.user.id;
       afterQty,
       remark,
       performedBy: employeeId,
+    });
+
+    // ⭐⭐⭐ NEW: สร้าง Order อัตโนมัติ ⭐⭐⭐
+
+    const totalAmount = product.price * Number(quantity);
+
+    await Order.create({
+      items: [
+        {
+          product: product._id,
+          productName: product.productName,
+          price: product.price,
+          quantity: Number(quantity),
+          image: product.images?.[0]?.url || "",
+        },
+      ],
+      totalAmount,
+      status: "confirmed", // สำคัญมาก
+      employeeId,
     });
 
     res.json({ message: "ตัดสต็อกสำเร็จ", transaction });

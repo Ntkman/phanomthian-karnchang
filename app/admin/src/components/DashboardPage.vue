@@ -400,7 +400,7 @@ export default {
           route: "/main/employee/manage",
         },
         {
-          label: "Pending Orders",
+          label: "คำสั่งซื้อที่รอดำเนินการ",
           value: res.data.pendingOrders,
           route: "/main/request",
         },

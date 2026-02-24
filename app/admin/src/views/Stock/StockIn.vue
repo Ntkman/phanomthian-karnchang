@@ -4,6 +4,9 @@
     <!-- Form -->
     <div class="form-card">
       <h3>ข้อมูลการรับอะไหล่</h3>
+        <p class="info-text">
+          ℹ️ หน้านี้ใช้สำหรับบันทึกรายการรับสินค้าเข้าสต๊อก เช่น รับของจากซัพพลายเออร์ หรือเพิ่มสินค้าใหม่เข้าสู่ระบบ
+        </p>
 
       <div class="form-grid">
         <div class="form-group">
@@ -59,7 +62,9 @@
       </div>
 
       <div class="form-actions">
-        <button class="btn-secondary">ยกเลิก</button>
+        <button type="button" class="btn-secondary" @click="resetForm">
+          รีเซ็ตฟอร์ม
+        </button>
         <button class="btn-primary" @click="submitStockIn">บันทึกรับสินค้า</button>
       </div>
     </div>
@@ -103,6 +108,7 @@
 
 <script>
 import api from "@/services/api";
+import Swal from "sweetalert2";
 
 export default {
   data() {
@@ -149,8 +155,13 @@ export default {
     },
 
     async submitStockIn() {
-      if (!this.form.productId || !this.form.quantity) {
-        alert("กรุณากรอกข้อมูลให้ครบ");
+      if (!this.form.productId || Number(this.form.quantity) <= 0) {
+        Swal.fire({
+          icon: "warning",
+          title: "กรุณากรอกข้อมูลให้ถูกต้อง",
+          text: "จำนวนต้องมากกว่า 0",
+          confirmButtonText: "ตกลง"
+        });
         return;
       }
 
@@ -161,19 +172,35 @@ export default {
           remark: this.form.remark,
         });
 
-        alert("บันทึกรับสินค้าเรียบร้อย");
+        Swal.fire({
+          icon: "success",
+          title: "บันทึกรับสินค้าเรียบร้อย",
+          timer: 1500,
+          showConfirmButton: false
+        });
 
-        // reset บางช่อง
-        this.form.quantity = "";
-        this.form.remark = "";
-
-        // โหลดรายการใหม่
+        this.resetForm();
         this.fetchTransactions();
+
       } catch (err) {
-        console.log("FULL ERROR:", err.response?.data);
-        alert(err.response?.data?.error || "เกิดข้อผิดพลาด");
+        Swal.fire({
+          icon: "error",
+          title: "เกิดข้อผิดพลาด",
+          text: err.response?.data?.error || "ไม่สามารถบันทึกได้"
+        });
       }
     },
+    resetForm() {
+      this.form = {
+        category: "",
+        brand: "",
+        productId: "",
+        quantity: "",
+        date: new Date().toISOString().slice(0, 10),
+        remark: "",
+      };
+        this.brands = [];
+    }
   },
   computed: {
   filteredBrands() {
@@ -321,5 +348,11 @@ tbody tr {
 
 tbody tr:hover {
   background: rgba(255, 255, 255, 0.04);
+}
+
+.info-text {
+  font-size: 13px;
+  color: #9ca3af;
+  margin: 4px 0 16px;
 }
 </style>

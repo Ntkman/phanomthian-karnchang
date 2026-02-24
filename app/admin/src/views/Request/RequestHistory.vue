@@ -164,8 +164,12 @@ export default {
       return items.reduce((sum, item) => sum + item.quantity, 0);
     },
     translateStatus(s) {
-      const map = { confirmed: "ยืนยันแล้ว", cancelled: "ยกเลิกแล้ว" };
-      return map[s] || s;
+      const map = {
+        confirmed: "ยืนยันแล้ว",
+        cancelled: "ยกเลิกแล้ว",
+        pending: "รอดำเนินการ"
+      };
+      return map[s] || "-";
     },
   },
 };

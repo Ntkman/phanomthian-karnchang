@@ -352,11 +352,23 @@ export default {
     },
     exportCSV() {
       if (!this.filteredEmployees.length) {
-        alert('No data to export');
+        Swal.fire({
+          icon: 'info',
+          title: 'ไม่มีข้อมูล',
+          text: 'ไม่มีข้อมูลสำหรับส่งออก'
+        });
         return;
       }
 
-      const headers = ['Employee Code', 'Name', 'Email', 'Division', 'Position', 'Status', 'Start Date'];
+      const headers = [
+        'รหัสพนักงาน',
+        'ชื่อ',
+        'อีเมล',
+        'แผนก',
+        'ตำแหน่ง',
+        'สถานะ',
+        'วันเริ่มงาน'
+      ];
 
       const rows = this.filteredEmployees.map(emp => [
         emp.employeeCode,

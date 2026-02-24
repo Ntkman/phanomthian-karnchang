@@ -2,10 +2,10 @@
   <div class="employee-edit">
     <!-- Header -->
     <div class="page-header">
-      <h2>Profile Settings</h2>
+      <h2>ตั้งค่าโปรไฟล์</h2>
       <div class="actions">
         <button class="btn-primary" :disabled="loading || !form" @click="save">
-          {{ loading ? "Saving..." : "บันทึก" }}
+          {{ loading ? "กำลังบันทึก..." : "บันทึก" }}
         </button>
       </div>
     </div>
@@ -24,7 +24,7 @@
           </div>
 
           <label class="upload-btn">
-            Change Avatar
+            เปลี่ยนรูปภาพ
             <input type="file" accept="image/*" @change="handleAvatar" hidden />
           </label>
         </div>
@@ -42,12 +42,12 @@
         </div>
 
         <div class="form-item">
-          <label>Username</label>
-          <input v-model="form.username" />
+          <label>ชื่อบัญชีผู้ใช้</label>
+          <input v-model="form.username" disabled />
         </div>
 
         <div class="form-item">
-          <label>Email</label>
+          <label>อีเมล</label>
           <input v-model="form.email" />
         </div>
 
