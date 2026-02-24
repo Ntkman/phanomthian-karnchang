@@ -6,47 +6,45 @@ const Employee = require('../models/employee.model');
 // GET /api/dashboard/summary
 exports.getSummary = async (req, res) => {
   try {
-    // ===== KPI พื้นฐาน =====
-    const totalProducts = await Product.countDocuments();
-    const totalEmployees = await Employee.countDocuments();
-    const pendingOrders = await Order.countDocuments({ status: 'pending' });
 
-    // ===== สินค้าใกล้หมด (quantity <= 5) =====
-    const lowStock = await Product.countDocuments({
-      quantity: { $lte: 5 }
-    });
-
-    // ===== ข้อมูลของ "วันนี้" =====
+    // ===== วันนี้ =====
     const start = new Date();
     start.setHours(0, 0, 0, 0);
 
     const end = new Date();
     end.setHours(23, 59, 59, 999);
 
-    // จำนวน Orders วันนี้
-    const todayOrders = await Order.countDocuments({
-      createdAt: { $gte: start, $lte: end }
-    });
-
-    // รายได้วันนี้ (เฉพาะ confirmed)
-    const revenueAgg = await Order.aggregate([
-      {
-        $match: {
-          status: 'confirmed',
-          createdAt: { $gte: start, $lte: end }
+    const [
+      totalProducts,
+      totalEmployees,
+      pendingOrders,
+      lowStock,
+      todayOrders,
+      revenueAgg
+    ] = await Promise.all([
+      Product.countDocuments(),
+      Employee.countDocuments(),
+      Order.countDocuments({ status: 'pending' }),
+      Product.countDocuments({ quantity: { $lte: 5 } }),
+      Order.countDocuments({ createdAt: { $gte: start, $lte: end } }),
+      Order.aggregate([
+        {
+          $match: {
+            status: 'confirmed',
+            createdAt: { $gte: start, $lte: end }
+          }
+        },
+        {
+          $group: {
+            _id: null,
+            total: { $sum: "$totalAmount" }
+          }
         }
-      },
-      {
-        $group: {
-          _id: null,
-          total: { $sum: "$totalAmount" }
-        }
-      }
+      ])
     ]);
 
     const todayRevenue = revenueAgg[0]?.total || 0;
 
-    // ===== ส่งกลับ =====
     res.json({
       totalProducts,
       totalEmployees,
@@ -57,7 +55,7 @@ exports.getSummary = async (req, res) => {
     });
 
   } catch (err) {
-    console.error(err);
+    console.error("getSummary error:", err);
     res.status(500).json({ message: err.message });
   }
 };
@@ -103,7 +101,8 @@ exports.getRevenueChart = async (req, res) => {
 exports.getTopProducts = async (req, res) => {
   try {
     const data = await Order.aggregate([
-      { $unwind: "$items" },
+  { $match: { status: "confirmed" } },
+  { $unwind: "$items" },
       {
         $group: {
           _id: "$items.productName",
@@ -159,10 +158,28 @@ exports.getLowStock = async (req, res) => {
 
 // GET /api/dashboard/top-products-table?category=Engine Oil
 exports.getTopProductsTable = async (req, res) => {
-  try {
-    const { category } = req.query;
+ try {
+    const { category, startDate, endDate } = req.query;
+
+    const match = { status: "confirmed" };
+
+    if (startDate || endDate) {
+      match.createdAt = {};
+      if (startDate) {
+  const start = new Date(startDate);
+  start.setHours(0, 0, 0, 0);
+  match.createdAt.$gte = start;
+}
+
+if (endDate) {
+  const end = new Date(endDate);
+  end.setHours(23, 59, 59, 999);
+  match.createdAt.$lte = end;
+}
+    }
 
     const pipeline = [
+      { $match: match },
       { $unwind: "$items" },
 
       // join กับ product เพื่อเอา category จริง
@@ -286,7 +303,7 @@ exports.getRevenueDrill = async (req, res) => {
       }
 
       if (level === "day") {
-        const daysInMonth = new Date(baseYear, month, 0).getDate();
+        const daysInMonth = new Date(y, month, 0).getDate();
         labels = Array.from({ length: daysInMonth }, (_, i) => `${i + 1}`);
 
         match.$expr = {
@@ -341,33 +358,94 @@ exports.getRevenueDrill = async (req, res) => {
 };
 
 exports.getOrderStatusChart = async (req, res) => {
-    try {
-      const range = req.query.range || "7d";
+  try {
+    const { status, startDate, endDate } = req.query;
 
-      let days = 7;
-      if (range === "30d") days = 30;
-      if (range === "90d") days = 90;
+    const match = {
+  status: { $in: ["confirmed", "cancelled"] }
+};
 
-      const startDate = new Date();
-      startDate.setDate(startDate.getDate() - days + 1);
-      startDate.setHours(0, 0, 0, 0);
-
-      const data = await Order.aggregate([
-        {
-          $match: {
-            createdAt: { $gte: startDate }
-          }
-        },
-        {
-          $group: {
-            _id: "$status",
-            total: { $sum: 1 }
-          }
-        }
-      ]);
-
-      res.json(data);
-    } catch (err) {
-      res.status(500).json({ message: err.message });
+    // ===== Filter Status =====
+    if (status) {
+      match.status = status;
     }
-  };
+
+    // ===== Filter Date Range =====
+    if (startDate || endDate) {
+  match.createdAt = {};
+  if (startDate) {
+  const start = new Date(startDate);
+  start.setHours(0, 0, 0, 0);
+  match.createdAt.$gte = start;
+}
+
+if (endDate) {
+  const end = new Date(endDate);
+  end.setHours(23, 59, 59, 999);
+  match.createdAt.$lte = end;
+}
+}
+
+    const data = await Order.aggregate([
+      { $match: match },
+      {
+        $group: {
+          _id: "$status",
+          total: { $sum: 1 }
+        }
+      }
+    ]);
+
+    res.json(data);
+
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+exports.getTopRejectReasons = async (req, res) => {
+  try {
+    const { startDate, endDate } = req.query;
+
+    const match = {
+      status: "cancelled",
+      rejectReason: { $ne: null }
+    };
+
+    if (startDate || endDate) {
+  match.createdAt = {};
+
+  if (startDate) {
+  const start = new Date(startDate);
+  start.setHours(0, 0, 0, 0);
+  match.createdAt.$gte = start;
+}
+
+if (endDate) {
+  const end = new Date(endDate);
+  end.setHours(23, 59, 59, 999);
+  match.createdAt.$lte = end;
+}
+}
+
+    const topReasons = await Order.aggregate([
+      { $match: match },
+      {
+        $group: {
+          _id: "$rejectReason",
+          total: { $sum: 1 }
+        }
+      },
+      { $sort: { total: -1 } },
+      { $limit: 4 }
+    ]);
+
+    res.json(topReasons);
+
+  } catch (error) {
+    res.status(500).json({
+      message: "โหลด Top Reject Reasons ไม่สำเร็จ",
+      error: error.message
+    });
+  }
+};

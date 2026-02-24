@@ -10,10 +10,27 @@
           <option value="ADJUST">ปรับสต๊อก</option>
         </select>
 
-        <select v-model="filters.productId">
-          <option value="ALL">อะไหล่ทั้งหมด</option>
-          <option v-for="p in products" :key="p._id" :value="p._id">
-            {{ p.productName }}
+        <!-- หมวด -->
+        <select v-model="filters.category">
+          <option value="">-- เลือกหมวด --</option>
+          <option v-for="c in categories" :key="c" :value="c">
+            {{ c }}
+          </option>
+        </select>
+
+        <!-- ยี่ห้อ -->
+        <select v-model="filters.brand" :disabled="!filters.category">
+          <option value="">-- เลือกยี่ห้อ --</option>
+          <option v-for="b in filteredBrands" :key="b" :value="b">
+            {{ b }}
+          </option>
+        </select>
+
+        <!-- อะไหล่ -->
+        <select v-model="filters.productId" :disabled="!filters.brand">
+          <option value="">-- เลือกอะไหล่ --</option>
+          <option v-for="p in filteredProducts" :key="p._id" :value="p._id">
+            {{ p.productName }} ({{ p.sku }})
           </option>
         </select>
 
@@ -92,9 +109,14 @@ export default {
     return {
       transactions: [],
       products: [],
+      categories: [],
+      brands: [],
+
       filters: {
         type: "ALL",
-        productId: "ALL",
+        productId: "",
+        category: "",
+        brand: "",
         startDate: "",
         endDate: "",
       },
@@ -102,49 +124,56 @@ export default {
   },
 
   mounted() {
-    this.fetchProducts();
-    this.fetchTransactions();
-  },
+  this.fetchProducts();
+  this.fetchTransactions();
+},
 
   methods: {
     async fetchProducts() {
       try {
         const res = await api.get("/products");
         this.products = res.data;
+
+        // สร้าง category จาก product
+        this.categories = [...new Set(res.data.map((p) => p.category))];
       } catch (err) {
         console.error("โหลดสินค้าไม่สำเร็จ", err);
       }
     },
-
     async fetchTransactions() {
-      try {
-        const params = {};
+  try {
+    const params = {};
 
-        if (this.filters.type !== "ALL") {
-          params.type = this.filters.type;
-        }
+    if (this.filters.type && this.filters.type !== "ALL") {
+      params.type = this.filters.type;
+    }
 
-        if (this.filters.productId !== "ALL") {
-          params.productId = this.filters.productId;
-        }
+    if (this.filters.productId) {
+      params.productId = this.filters.productId;
+    }
 
-        if (this.filters.startDate) {
-          params.startDate = this.filters.startDate;
-        }
+    if (this.filters.category) {
+  params.category = this.filters.category;
+}
 
-        if (this.filters.endDate) {
-          params.endDate = this.filters.endDate;
-        }
+if (this.filters.brand) {
+  params.brand = this.filters.brand;
+}
 
-        const res = await api.get("/stocks/transactions", { params });
-        this.transactions = res.data;
-      } catch (err) {
-        console.error("โหลดประวัติไม่สำเร็จ", err);
-      }
-    },
+    if (this.filters.startDate) {
+      params.startDate = this.filters.startDate;
+    }
 
-    /* ---------- UI Helpers ---------- */
+    if (this.filters.endDate) {
+      params.endDate = this.filters.endDate;
+    }
 
+    const res = await api.get("/stocks/transactions", { params });
+    this.transactions = res.data;
+  } catch (err) {
+    console.error("โหลดประวัติไม่สำเร็จ", err);
+  }
+},
     typeLabel(type) {
       switch (type) {
         case "IN":
@@ -183,6 +212,33 @@ export default {
       };
     },
   },
+  computed: {
+  filteredBrands() {
+    if (!this.filters.category) return [];
+
+    return [...new Set(
+      this.products
+        .filter(p => p.category === this.filters.category)
+        .map(p => p.productBrand)
+    )];
+  },
+
+  filteredProducts() {
+    return this.products.filter(p =>
+      (!this.filters.category || p.category === this.filters.category) &&
+      (!this.filters.brand || p.productBrand === this.filters.brand)
+    );
+  }
+},
+watch: {
+  "filters.category"() {
+    this.filters.brand = "";
+    this.filters.productId = "";
+  },
+  "filters.brand"() {
+    this.filters.productId = "";
+  }
+},
 };
 </script>
 

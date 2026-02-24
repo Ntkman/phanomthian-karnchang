@@ -1,11 +1,12 @@
 <template>
-    <div class="request-container">
+  <div class="request-container">
     <div class="top-status-bar">
       <span class="badge-pending">{{ orders.length }} รายการค้างพิจารณา</span>
     </div>
-    
+
     <div v-if="isLoading" class="loading-status">
-      <div class="spinner"></div> กำลังโหลดข้อมูล...
+      <div class="spinner"></div>
+      กำลังโหลดข้อมูล...
     </div>
 
     <div v-if="orders.length === 0 && !isLoading" class="empty-state">
@@ -17,12 +18,21 @@
       <div v-for="order in orders" :key="order._id" class="order-card">
         <div class="card-header">
           <div class="user-info">
-            <div class="avatar" :style="{ background: getRandomColor(order.employeeId?.employeeName) }">
+            <div
+              class="avatar"
+              :style="{
+                background: getRandomColor(order.employeeId?.employeeName),
+              }"
+            >
               {{ getInitials(order.employeeId?.employeeName) }}
             </div>
             <div>
-              <div class="employee-name">{{ order.employeeId?.employeeName || 'ไม่ระบุชื่อ' }}</div>
-              <div class="order-id">#{{ order._id.slice(-6).toUpperCase() }}</div>
+              <div class="employee-name">
+                {{ order.employeeId?.employeeName || "ไม่ระบุชื่อ" }}
+              </div>
+              <div class="order-id">
+                #{{ order._id.slice(-6).toUpperCase() }}
+              </div>
             </div>
           </div>
           <div class="order-date">{{ formatDate(order.createdAt) }}</div>
@@ -34,23 +44,68 @@
               <span class="item-name">{{ item.productName }}</span>
               <span class="qty">x{{ item.quantity }}</span>
             </div>
-            <span class="item-subtotal">{{ formatPrice(item.price * item.quantity) }}</span>
+            <span class="item-subtotal">{{
+              formatPrice(item.price * item.quantity)
+            }}</span>
           </div>
         </div>
 
         <div class="card-footer">
           <div class="total-section">
             <span class="total-label">ยอดรวมสุทธิ</span>
-            <span class="total-amount">{{ formatPrice(order.totalAmount) }}</span>
+            <span class="total-amount">{{
+              formatPrice(order.totalAmount)
+            }}</span>
           </div>
           <div class="action-group">
-            <button @click="updateOrderStatus(order._id, 'cancelled')" class="btn-cancel">
+            <button @click="openRejectModal(order._id)" class="btn-cancel">
               ปฏิเสธ
             </button>
-            <button @click="updateOrderStatus(order._id, 'confirmed')" class="btn-approve">
+            <button
+              @click="updateOrderStatus(order._id, 'confirmed')"
+              class="btn-approve"
+            >
               อนุมัติคำสั่งซื้อ
             </button>
           </div>
+        </div>
+      </div>
+    </div>
+    <div v-if="rejectOrderId" class="reject-modal">
+      <div class="modal-box">
+        <h3>เลือกเหตุผลในการปฏิเสธ</h3>
+        <div class="custom-select">
+          <div class="selected-box" @click="toggleDropdown">
+            {{ selectedReason || "-- กรุณาเลือกเหตุผล --" }}
+          </div>
+
+          <div v-if="isDropdownOpen" class="dropdown-list">
+            <div v-for="r in rejectReasons" :key="r._id" class="dropdown-item">
+              <span @click="selectReason(r.reason)">
+                {{ r.reason }}
+              </span>
+              <button @click.stop="removeReason(r._id)">ลบ</button>
+            </div>
+          </div>
+        </div>
+        <div class="add-reason-section">
+          <input
+            v-model="newReason"
+            type="text"
+            placeholder="เพิ่มเหตุผลใหม่"
+          />
+          <button @click="addNewReason">เพิ่ม</button>
+        </div>
+        <div class="reason-list"></div>
+        <textarea
+          v-if="selectedReason === 'อื่น ๆ'"
+          v-model="customReason"
+          placeholder="กรุณาระบุเหตุผลเพิ่มเติม"
+        ></textarea>
+
+        <div class="modal-actions">
+          <button @click="closeRejectModal">ยกเลิก</button>
+          <button @click="confirmReject">ยืนยันปฏิเสธ</button>
         </div>
       </div>
     </div>
@@ -64,14 +119,20 @@ export default {
   data() {
     return {
       orders: [],
-      isLoading: false
+      isLoading: false,
+      isDropdownOpen: false,
+      rejectReasons: [],
+      newReason: "",
+      rejectOrderId: null,
+      selectedReason: "",
+      customReason: "",
     };
   },
   methods: {
     async fetchPendingOrders() {
       this.isLoading = true;
       try {
-        const response = await api.get('/orders?status=pending');
+        const response = await api.get("/orders?status=pending");
         this.orders = response.data;
       } catch (error) {
         console.error("Fetch error:", error);
@@ -80,7 +141,7 @@ export default {
       }
     },
     async updateOrderStatus(orderId, newStatus) {
-      const actionText = newStatus === 'confirmed' ? 'อนุมัติ' : 'ยกเลิก';
+      const actionText = newStatus === "confirmed" ? "อนุมัติ" : "ยกเลิก";
       if (!confirm(`คุณต้องการ ${actionText} คำสั่งซื้อนี้ใช่หรือไม่?`)) return;
 
       try {
@@ -91,10 +152,10 @@ export default {
       }
     },
     getInitials(name) {
-      return name ? name.trim().charAt(0).toUpperCase() : '?';
+      return name ? name.trim().charAt(0).toUpperCase() : "?";
     },
     getRandomColor(name) {
-      const colors = ['#3b82f6', '#8b5cf6', '#ec4899', '#f59e0b', '#10b981'];
+      const colors = ["#3b82f6", "#8b5cf6", "#ec4899", "#f59e0b", "#10b981"];
       const index = name ? name.length % colors.length : 0;
       return colors[index];
     },
@@ -107,22 +168,106 @@ export default {
       });
     },
     formatDate(date) {
-      return new Date(date).toLocaleDateString('th-TH', {
-        day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'
+      return new Date(date).toLocaleDateString("th-TH", {
+        day: "2-digit",
+        month: "short",
+        hour: "2-digit",
+        minute: "2-digit",
       });
-    }
+    },
+    openRejectModal(orderId) {
+      this.rejectOrderId = orderId;
+      this.selectedReason = "";
+      this.customReason = "";
+      this.isDropdownOpen = false;
+    },
+
+    closeRejectModal() {
+      this.rejectOrderId = null;
+    },
+
+    async confirmReject() {
+      if (!this.selectedReason) {
+        alert("กรุณาเลือกเหตุผล");
+        return;
+      }
+
+      const finalReason =
+        this.selectedReason === "อื่น ๆ"
+          ? this.customReason.trim()
+          : this.selectedReason;
+
+      if (!finalReason) {
+        alert("กรุณาระบุเหตุผลเพิ่มเติม");
+        return;
+      }
+
+      try {
+        await api.put(`/orders/${this.rejectOrderId}`, {
+          status: "cancelled",
+          rejectReason: finalReason,
+        });
+
+        this.closeRejectModal();
+        this.selectedReason = "";
+        this.customReason = "";
+        this.fetchPendingOrders();
+      } catch (error) {
+        alert("เกิดข้อผิดพลาด");
+      }
+    },
+    async addNewReason() {
+      if (!this.newReason.trim()) return;
+
+      try {
+        await api.post("/reject-reasons", {
+          reason: this.newReason.trim(),
+        });
+
+        this.newReason = "";
+        await this.fetchRejectReasons();
+      } catch (err) {
+        alert("เพิ่มเหตุผลไม่สำเร็จ");
+      }
+    },
+    async removeReason(id) {
+      if (!confirm("ต้องการลบเหตุผลนี้จริงหรือไม่?")) return;
+
+      try {
+        await api.delete(`/reject-reasons/${id}`);
+        await this.fetchRejectReasons();
+      } catch (err) {
+        alert("ลบไม่สำเร็จ");
+      }
+    },
+    toggleDropdown() {
+      this.isDropdownOpen = !this.isDropdownOpen;
+    },
+    selectReason(reason) {
+      this.selectedReason = reason;
+      this.isDropdownOpen = false;
+    },
+    async fetchRejectReasons() {
+      try {
+        const res = await api.get("/reject-reasons");
+        this.rejectReasons = res.data;
+      } catch (err) {
+        console.error("โหลดเหตุผลไม่สำเร็จ", err);
+      }
+    },
   },
   mounted() {
     this.fetchPendingOrders();
-  }
-}
+    this.fetchRejectReasons();
+  },
+};
 </script>
 
 <style scoped>
-@import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600&display=swap');
+@import url("https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600&display=swap");
 
 .request-container {
-  font-family: 'Sarabun', sans-serif;
+  font-family: "Sarabun", sans-serif;
   width: 100%;
   padding: 10px 30px 30px 30px; /* ลด Padding บนลงเพื่อให้ชิดขอบ */
   box-sizing: border-box;
@@ -133,14 +278,14 @@ export default {
 .top-status-bar {
   display: flex;
   justify-content: flex-end; /* ดัน Badge ไปทางขวา */
-  margin-bottom: 20px;       /* ระยะห่างก่อนถึงรายการ Card */
+  margin-bottom: 20px; /* ระยะห่างก่อนถึงรายการ Card */
   width: 100%;
 }
 /* Header Section */
 .header-section {
   display: flex;
   justify-content: space-between;
-  align-items: center;      /* เปลี่ยนจาก flex-end เป็น center */
+  align-items: center; /* เปลี่ยนจาก flex-end เป็น center */
   margin-bottom: 2rem;
   border-left: 5px solid #3b82f6;
   padding: 10px 0 10px 20px;
@@ -212,7 +357,7 @@ export default {
   justify-content: center;
   font-weight: 700;
   color: white;
-  box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
 }
 
 .employee-name {
@@ -339,18 +484,208 @@ button {
   vertical-align: middle;
 }
 
-@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
 
 .empty-state {
   background: rgba(30, 41, 59, 0.5); /* ทำเป็นพื้นโปร่งแสง */
   border: 2px dashed #334155;
-  padding: 100px 60px;               /* เพิ่ม padding ให้สูงขึ้น */
+  padding: 100px 60px; /* เพิ่ม padding ให้สูงขึ้น */
   text-align: center;
   border-radius: 20px;
   color: #64748b;
-  width: 100%;                       /* ขยายเต็มความกว้าง */
+  width: 100%; /* ขยายเต็มความกว้าง */
   margin-top: 20px;
 }
 
-.empty-icon { font-size: 4rem; margin-bottom: 1rem; opacity: 0.5; }
+.empty-icon {
+  font-size: 4rem;
+  margin-bottom: 1rem;
+  opacity: 0.5;
+}
+
+/* ===== Reject Modal Overlay ===== */
+.reject-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 999;
+  animation: fadeIn 0.2s ease-in-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ===== Modal Box ===== */
+.modal-box {
+  background: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 16px;
+  padding: 30px;
+  width: 400px;
+  max-width: 90%;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+  animation: slideUp 0.25s ease-out;
+}
+
+@keyframes slideUp {
+  from {
+    transform: translateY(20px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.modal-box h3 {
+  margin-bottom: 20px;
+  color: #f1f5f9;
+}
+
+/* ===== Select + Textarea ===== */
+.modal-box select,
+.modal-box textarea {
+  width: 100%;
+  padding: 10px;
+  margin-bottom: 15px;
+  border-radius: 8px;
+  border: 1px solid #334155;
+  background: #0f172a;
+  color: #e2e8f0;
+  font-family: inherit;
+}
+
+.modal-box textarea {
+  min-height: 80px;
+  resize: none;
+}
+
+/* ===== Modal Buttons ===== */
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.modal-actions button {
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.modal-actions button:first-child {
+  background: #334155;
+  color: #cbd5e1;
+}
+
+.modal-actions button:last-child {
+  background: #ef4444;
+  color: white;
+}
+
+.add-reason-section {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 15px;
+}
+
+.add-reason-section input {
+  flex: 1;
+  padding: 8px;
+  border-radius: 6px;
+  border: 1px solid #334155;
+  background: #0f172a;
+  color: #e2e8f0;
+}
+
+.add-reason-section button {
+  background: #3b82f6;
+  color: white;
+  padding: 8px 12px;
+  border-radius: 6px;
+}
+
+.reason-list {
+  max-height: 120px;
+  overflow-y: auto;
+  margin-bottom: 10px;
+}
+
+.reason-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #0f172a;
+  padding: 6px 10px;
+  border-radius: 6px;
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+
+.reason-item button {
+  background: #ef4444;
+  color: white;
+  border-radius: 4px;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+
+.custom-select {
+  position: relative;
+  margin-bottom: 15px;
+}
+
+.selected-box {
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid #334155;
+  background: #0f172a;
+  cursor: pointer;
+}
+
+.dropdown-list {
+  position: absolute;
+  width: 100%;
+  background: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  margin-top: 5px;
+  max-height: 150px;
+  overflow-y: auto;
+  z-index: 10;
+}
+
+.dropdown-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 10px;
+  cursor: pointer;
+}
+
+.dropdown-item:hover {
+  background: #334155;
+}
+
+.dropdown-item button {
+  background: #ef4444;
+  color: white;
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-size: 11px;
+}
 </style>

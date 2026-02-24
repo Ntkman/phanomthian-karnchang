@@ -44,6 +44,7 @@
             <th>จำนวนรวม</th>
             <th>ราคารวม</th>
             <th>สถานะ</th>
+            <th>เหตุผลที่ยกเลิก</th>
             <th>ผู้ดำเนินการ</th>
           </tr>
         </thead>
@@ -66,6 +67,15 @@
               <span :class="['status', getStatusClass(order.status)]">
                 {{ translateStatus(order.status) }}
               </span>
+            </td>
+            <td>
+              <span
+                v-if="order.status === 'cancelled' && order.rejectReason"
+                class="cancel-reason"
+              >
+                {{ order.rejectReason }}
+              </span>
+              <span v-else>-</span>
             </td>
             <td class="small-text">
               {{ order.employeeId?.employeeName || "-" }}
@@ -338,5 +348,14 @@ td {
   padding: 40px;
   text-align: center;
   color: #6b7280;
+}
+
+.cancel-reason {
+  color: #ffffff;
+  font-size: 11px;
+  max-width: 200px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 </style>

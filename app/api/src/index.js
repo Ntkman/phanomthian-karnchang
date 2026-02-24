@@ -9,7 +9,7 @@ const employeeRoutes = require('./routes/employeeRoutes');
 const authRoutes = require('./routes/authRoutes');
 const productRoutes = require('./routes/productRoutes');
 const stockRoutes = require('./routes/stockRoutes');
-
+const rejectReasonRoutes = require("./routes/rejectReason.routes");
 const categoryRoutes = require('./routes/categoryRoutes');
 const brandRoutes = require("./routes/brandRoutes");
 const orderRoutes = require('./routes/orderRoutes');
@@ -37,6 +37,7 @@ app.use('/api/orders', orderRoutes);
 app.use('/api/divisions', divisionRoutes);
 app.use('/api/positions', positionRoutes);
 app.use('/api/dashboard', dashboardRoutes);
+app.use("/api/reject-reasons", rejectReasonRoutes);
 /* ================= CONFIG ================= */
 const PORT = process.env.PORT || 5000;
 const MONGO_URI = process.env.MONGO_URI;
