@@ -4,6 +4,9 @@
     <!-- Form -->
     <div class="form-card">
       <h3>ข้อมูลการเบิกอะไหล่</h3>
+      <p class="info-text">
+        ℹ️ หน้านี้ใช้สำหรับบันทึกรายการเบิกสินค้าออกจากสต๊อก เช่น ใช้ซ่อม หรือใช้งานภายใน
+      </p>
 
       <div class="form-grid">
         <div class="form-group">
@@ -52,15 +55,6 @@
           <input type="date" v-model="form.date" />
         </div>
 
-        <div class="form-group">
-          <label>ประเภทการเบิก</label>
-          <input
-            type="text"
-            v-model.trim="form.type"
-            placeholder="เช่น ซ่อมเครื่องยนต์ / ขายหน้าร้าน"
-            maxlength="50"
-          />
-        </div>
 
         <div class="form-group full">
           <label>หมายเหตุ</label>
@@ -69,7 +63,13 @@
       </div>
 
       <div class="form-actions">
-        <button class="btn-secondary">ยกเลิก</button>
+        <button
+          type="button"
+          class="btn-secondary"
+          @click="resetForm"
+        >
+          รีเซ็ตฟอร์ม
+        </button>
         <button class="btn-danger" @click="submitStockOut">บันทึกเบิกอะไหล่</button>
       </div>
     </div>
@@ -84,7 +84,6 @@
             <th>อะไหล่</th>
             <th>จำนวน</th>
             <th>คงเหลือ</th>
-            <th>ประเภท</th>
             <th>วันที่</th>
             <th>หมายเหตุ</th>
           </tr>
@@ -94,7 +93,6 @@
             <td>{{ t.product?.productName }}</td>
             <td class="danger">-{{ t.quantity }}</td>
             <td>{{ t.afterQty }}</td>
-            <td>{{ t.remark?.split("]")[0].replace("[", "") }}</td>
             <td>{{ new Date(t.createdAt).toLocaleDateString() }}</td>
             <td>{{ t.remark }}</td>
           </tr>
@@ -107,6 +105,7 @@
 
 <script>
 import api from "@/services/api";
+import Swal from "sweetalert2";
 
 export default {
   data() {
@@ -124,7 +123,6 @@ export default {
       productId: "",
       quantity: "",
       date: new Date().toISOString().slice(0, 10),
-      type: "",
       remark: "",
     },
   };
@@ -185,13 +183,23 @@ export default {
     },
 
     async submitStockOut() {
-      if (!this.form.productId || !this.form.quantity) {
-        alert("กรุณากรอกข้อมูลให้ครบ");
+      if (!this.form.productId || Number(this.form.quantity) <= 0) {
+        Swal.fire({
+          icon: "warning",
+          title: "กรุณากรอกข้อมูลให้ถูกต้อง",
+          text: "จำนวนต้องมากกว่า 0",
+          confirmButtonText: "ตกลง"
+        });
         return;
       }
 
       if (Number(this.form.quantity) > this.currentStock) {
-        alert("จำนวนที่เบิกมากกว่าสินค้าคงเหลือ");
+        Swal.fire({
+          icon: "warning",
+          title: "เบิกเกินจำนวนคงเหลือ",
+          text: `มีสินค้าเหลือ ${this.currentStock} ชิ้น`,
+          confirmButtonText: "ตกลง"
+        });
         return;
       }
 
@@ -199,21 +207,39 @@ export default {
         await api.post("/stocks/out", {
           productId: this.form.productId,
           quantity: Number(this.form.quantity),
-          remark: `[${this.form.type}] ${this.form.remark}`,
+          remark: this.form.remark,
         });
 
-        alert("บันทึกการเบิกสำเร็จ");
+        Swal.fire({
+          icon: "success",
+          title: "บันทึกการเบิกสำเร็จ",
+          timer: 1500,
+          showConfirmButton: false
+        });
 
-        this.form.quantity = "";
-        this.form.remark = "";
-
-        await this.fetchStock(this.form.productId);
+        this.resetForm();
         this.fetchTransactions();
       } catch (err) {
         console.error(err);
-        alert("เกิดข้อผิดพลาด");
+        Swal.fire({
+          icon: "error",
+          title: "เกิดข้อผิดพลาด",
+          text: "ไม่สามารถบันทึกได้"
+        });
       }
     },
+    resetForm() {
+      this.form = {
+        category: "",
+        brand: "",
+        productId: "",
+        quantity: "",
+        date: new Date().toISOString().slice(0, 10),
+        remark: "",
+      };
+
+      this.currentStock = 0;
+    }
   },
   computed: {
   filteredBrands() {
@@ -367,5 +393,11 @@ tbody tr:hover {
 .danger {
   color: #fca5a5;
   font-weight: 600;
+}
+
+.info-text {
+  font-size: 13px;
+  color: #9ca3af;
+  margin: 4px 0 16px;
 }
 </style>

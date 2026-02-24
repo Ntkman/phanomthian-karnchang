@@ -20,7 +20,9 @@
         <input type="date" v-model="filters.startDate" />
         <input type="date" v-model="filters.endDate" />
 
-        <button class="btn-filter" @click="fetchTransactions">ค้นหา</button>
+        <button class="btn-filter" @click="fetchTransactions">
+          ค้นหา
+        </button>
       </div>
     </div>
 
@@ -39,7 +41,16 @@
             <th>หมายเหตุ</th>
           </tr>
         </thead>
+
         <tbody>
+          <!-- Empty State -->
+          <tr v-if="transactions.length === 0">
+            <td colspan="8" class="empty">
+              ไม่มีข้อมูลประวัติสต๊อก
+            </td>
+          </tr>
+
+          <!-- Data Rows -->
           <tr v-for="t in transactions" :key="t._id">
             <td>{{ formatDate(t.createdAt) }}</td>
 
@@ -49,17 +60,23 @@
               </span>
             </td>
 
-            <td>{{ t.product?.productName }}</td>
+            <td>
+              {{ t.product?.productName || "สินค้าถูกลบ" }}
+            </td>
+
             <td>{{ t.beforeQty }}</td>
 
             <td :class="changeAmountClass(t.beforeQty, t.afterQty)">
-              {{ t.afterQty - t.beforeQty > 0 ? "+" : "" }}
-              {{ t.afterQty - t.beforeQty }}
+              {{ formatDiff(t.beforeQty, t.afterQty) }}
             </td>
 
             <td>{{ t.afterQty }}</td>
-            <td>{{ t.performedBy?.employeeName || "-" }}</td>
-            <td>{{ t.remark }}</td>
+
+            <td>
+              {{ t.performedBy?.employeeName || "ไม่ทราบผู้ดำเนินการ" }}
+            </td>
+
+            <td>{{ t.remark || "-" }}</td>
           </tr>
         </tbody>
       </table>
@@ -75,7 +92,6 @@ export default {
     return {
       transactions: [],
       products: [],
-
       filters: {
         type: "ALL",
         productId: "ALL",
@@ -126,6 +142,9 @@ export default {
         console.error("โหลดประวัติไม่สำเร็จ", err);
       }
     },
+
+    /* ---------- UI Helpers ---------- */
+
     typeLabel(type) {
       switch (type) {
         case "IN":
@@ -140,7 +159,13 @@ export default {
     },
 
     formatDate(date) {
-      return new Date(date).toLocaleDateString();
+      return new Date(date).toLocaleString();
+    },
+
+    formatDiff(before, after) {
+      const diff = after - before;
+      if (diff > 0) return `+${diff}`;
+      return diff;
     },
 
     changeClass(type) {
@@ -168,7 +193,7 @@ export default {
   gap: 22px;
 }
 
-/* ---------- Filters ---------- */
+/* Filters */
 .filter-card {
   background: rgba(255, 255, 255, 0.05);
   border-radius: 14px;
@@ -190,12 +215,6 @@ input[type="date"] {
   padding: 8px 10px;
   color: #ffffff;
   font-size: 13px;
-  outline: none;
-}
-
-select option {
-  background: #111827; /* dark */
-  color: #e5e7eb;
 }
 
 .btn-filter {
@@ -208,7 +227,7 @@ select option {
   cursor: pointer;
 }
 
-/* ---------- Table ---------- */
+/* Table */
 .table-card {
   background: rgba(255, 255, 255, 0.05);
   border-radius: 14px;
@@ -239,7 +258,14 @@ tbody tr:hover {
   background: rgba(255, 255, 255, 0.04);
 }
 
-/* ---------- Badges ---------- */
+/* Empty state */
+.empty {
+  text-align: center;
+  opacity: 0.6;
+  padding: 20px;
+}
+
+/* Badges */
 .badge {
   padding: 3px 8px;
   border-radius: 999px;
@@ -262,7 +288,7 @@ tbody tr:hover {
   color: #fbbf24;
 }
 
-/* ---------- Numbers ---------- */
+/* Numbers */
 .positive {
   color: #4ade80;
   font-weight: 600;

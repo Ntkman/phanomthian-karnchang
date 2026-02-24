@@ -128,10 +128,14 @@ exports.updateEmployee = async (req, res) => {
   try {
     const { employeeCode } = req.params;
 
-    // เตรียมข้อมูลที่จะแก้ไข
     const updateData = { ...req.body };
 
-    // ถ้ามีไฟล์ใหม่ → อัปเดต avatar
+    // ✅ กัน privilege escalation (สำคัญมาก)
+    if (updateData.role && req.user.role !== 'owner') {
+      delete updateData.role;
+    }
+
+    // อัปโหลด avatar
     if (req.file) {
       updateData.avatar = `/uploads/${req.file.filename}`;
     }
@@ -150,9 +154,13 @@ exports.updateEmployee = async (req, res) => {
       message: 'อัปเดตข้อมูลพนักงานสำเร็จ',
       employee: updated,
     });
+
   } catch (err) {
     console.error('updateEmployee error:', err);
-    res.status(500).json({ message: 'อัปเดตไม่สำเร็จ', error: err.message });
+    res.status(500).json({
+      message: 'อัปเดตไม่สำเร็จ',
+      error: err.message
+    });
   }
 };
 exports.toggleEmployeeStatus = async (req, res) => {

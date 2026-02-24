@@ -138,6 +138,14 @@
           <input type="date" v-model="form.startDate" />
         </div>
 
+        <div class="form-item">
+          <label>สิทธิ์ผู้ใช้งาน</label>
+          <select v-model="form.role" :disabled="!isOwner">
+            <option value="employee">พนักงาน</option>
+            <option value="owner">ผู้ดูแลระบบ</option>
+          </select>
+        </div>
+
         <div v-if="isSelf" style="margin-top:20px">
           <button class="btn-outline" @click="resetPassword">
             เปลี่ยนรหัสผ่าน
@@ -170,6 +178,10 @@ export default {
     isOwner() {
       const user = JSON.parse(localStorage.getItem("user"))
       return user?.role === "owner"
+    },
+    isSelf() {
+      const user = JSON.parse(localStorage.getItem("user"))
+      return user?.employeeCode === this.employeeCode
     }
   },
 
@@ -199,6 +211,7 @@ export default {
         division: emp.division?._id,
         position: emp.position?._id,
         status: emp.status,
+        role: emp.role,
       }
 
       await this.fetchDivisions()

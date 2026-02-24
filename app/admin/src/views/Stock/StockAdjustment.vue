@@ -5,6 +5,10 @@
     <div class="form-card">
       <h3>ข้อมูลการปรับสต๊อก</h3>
 
+      <p class="info-text">
+        ℹ️ หน้านี้ใช้สำหรับปรับจำนวนสินค้าในระบบให้ตรงกับของจริง เช่น ตรวจนับสต๊อก หรือแก้ไขข้อมูลที่บันทึกผิด
+      </p>
+
       <div class="form-grid">
         <div class="form-group">
   <label>หมวดอะไหล่</label>
@@ -52,15 +56,6 @@
           <input type="number" :value="diff" disabled />
         </div>
 
-        <div class="form-group">
-          <label>เหตุผลในการปรับ</label>
-          <input
-            type="text"
-            v-model.trim="form.reason"
-            placeholder="เช่น ตรวจนับสต๊อก / สินค้าชำรุด / สูญหาย"
-            maxlength="100"
-          />
-        </div>
 
         <div class="form-group full">
           <label>หมายเหตุ</label>
@@ -69,7 +64,13 @@
       </div>
 
       <div class="form-actions">
-        <button class="btn-secondary">ยกเลิก</button>
+        <button
+          type="button"
+          class="btn-secondary"
+          @click="resetForm"
+        >
+          รีเซ็ตฟอร์ม
+        </button>
         <button class="btn-warning" @click="submitAdjustment">
           บันทึกการปรับสต๊อก
         </button>
@@ -87,7 +88,7 @@
             <th>เดิม</th>
             <th>ใหม่</th>
             <th>ผลต่าง</th>
-            <th>เหตุผล</th>
+            <th>หมายเหตุ</th>
             <th>วันที่</th>
             <th>ผู้ปรับ</th>
           </tr>
@@ -100,7 +101,7 @@
             <td :class="{ negative: t.afterQty - t.beforeQty < 0 }">
               {{ t.afterQty - t.beforeQty }}
             </td>
-            <td>{{ t.remark?.split("]")[0].replace("[", "") }}</td>
+            <td>{{ t.remark }}</td>
             <td>{{ new Date(t.createdAt).toLocaleDateString() }}</td>
             <td>{{ t.performedBy?.employeeName || "-" }}</td>
           </tr>
@@ -114,6 +115,7 @@
 
 <script>
 import api from "@/services/api";
+import Swal from "sweetalert2";
 
 export default {
   data() {
@@ -131,7 +133,6 @@ export default {
       brand: "",
       productId: "",
       actualQty: "",
-      reason: "",
       remark: "",
     },
   };
@@ -203,19 +204,40 @@ export default {
     },
 
     async submitAdjustment() {
-      if (!this.form.productId || this.form.actualQty === "") {
-        alert("กรุณากรอกข้อมูลให้ครบ");
+      if (!this.form.productId || this.form.actualQty === "" || Number(this.form.actualQty) < 0) {
+        Swal.fire({
+          icon: "warning",
+          title: "กรุณากรอกข้อมูลให้ถูกต้อง",
+          text: "จำนวนจริงต้องเป็นตัวเลขและมากกว่าหรือเท่ากับ 0",
+          confirmButtonText: "ตกลง"
+        });
         return;
       }
+
+      const confirm = await Swal.fire({
+        icon: "question",
+        title: "ยืนยันการปรับสต๊อก?",
+        text: `จำนวนในระบบ ${this.currentStock} → จำนวนจริง ${this.form.actualQty}`,
+        showCancelButton: true,
+        confirmButtonText: "ยืนยัน",
+        cancelButtonText: "ยกเลิก"
+      });
+
+      if (!confirm.isConfirmed) return;
 
       try {
         await api.post("/stocks/adjust", {
           productId: this.form.productId,
           actualQty: Number(this.form.actualQty),
-          remark: `[${this.form.reason}] ${this.form.remark}`,
+          remark: this.form.remark,
         });
 
-        alert("ปรับสต๊อกเรียบร้อย");
+        Swal.fire({
+          icon: "success",
+          title: "ปรับสต๊อกเรียบร้อย",
+          timer: 1500,
+          showConfirmButton: false
+        });
 
         this.form.actualQty = "";
         this.form.remark = "";
@@ -223,11 +245,27 @@ export default {
 
         await this.fetchStock(this.form.productId);
         this.fetchTransactions();
+
       } catch (err) {
-        console.error(err);
-        alert("เกิดข้อผิดพลาด");
+        Swal.fire({
+          icon: "error",
+          title: "เกิดข้อผิดพลาด",
+          text: "ไม่สามารถปรับสต๊อกได้"
+        });
       }
     },
+    resetForm() {
+      this.form = {
+        category: "",
+        brand: "",
+        productId: "",
+        actualQty: "",
+        remark: "",
+      };
+
+      this.currentStock = 0;
+      this.diff = 0;
+    }
   },
   computed: {
   filteredBrands() {
@@ -381,5 +419,11 @@ tbody tr:hover {
 .negative {
   color: #fca5a5;
   font-weight: 600;
+}
+
+.info-text {
+  font-size: 13px;
+  color: #9ca3af;
+  margin-bottom: 14px;
 }
 </style>

@@ -5,9 +5,9 @@
       <!-- Header -->
       <div class="table-header">
         <div class="table-title">
-          Employee Settings
+          ตั้งค่าพนักงาน
           <span class="count-pill">
-            {{ tab === 'division' ? divisions.length : positions.length }} items
+            {{ tab === 'division' ? divisions.length : positions.length }} รายการ
           </span>
         </div>
 
@@ -57,8 +57,8 @@
             </tr>
             <tr v-else>
               <th>#</th>
-              <th>POSITION</th>
-              <th>DIVISION</th>
+              <th>ตำแหน่ง</th>
+              <th>แผนก</th>
               <th class="col-actions"></th>
             </tr>
           </thead>
@@ -76,12 +76,12 @@
 
                 <td class="col-actions">
                   <template v-if="editingDivisionIndex === i">
-                    <button class="link-btn" @click="saveDivision(d._id)">Save</button>
-                    <button class="link-btn danger" @click="cancelDivision">Cancel</button>
+                    <button class="link-btn" @click="saveDivision(d._id)">บันทึก</button>
+                    <button class="link-btn danger" @click="cancelDivision">ยกเลิก</button>
                   </template>
                   <template v-else>
-                    <button class="link-btn" @click="startEditDivision(i)">Edit</button>
-                    <button class="link-btn danger" @click="removeDivision(d._id)">Delete</button>
+                    <button class="link-btn" @click="startEditDivision(i)">แก้ไข</button>
+                    <button class="link-btn danger" @click="removeDivision(d._id)">ลบ</button>
                   </template>
                 </td>
               </tr>
@@ -173,7 +173,7 @@ export default {
             return Swal.fire({
             icon: 'warning',
             title: 'ข้อมูลไม่ครบ',
-            text: 'กรุณากรอกชื่อฝ่าย (Division)'
+            text: 'กรุณากรอกชื่อแผนก'
             });
         }
 
@@ -510,7 +510,6 @@ export default {
 
 .employee-table th {
   font-size: 11px;
-  text-transform: uppercase;
   color: #9ca3af;
 }
 

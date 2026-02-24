@@ -74,7 +74,7 @@
           </label>
 
           <button type="submit" class="btn-primary">
-            Login
+            เข้าสู่ระบบ
           </button>
 
           <p v-if="errorMsg" class="error-msg">
@@ -85,7 +85,7 @@
     </main>
 
     <footer class="login-footer">
-      © 2025 Stock Management System
+      Stock Management System
     </footer>
   </div>
 </template>
