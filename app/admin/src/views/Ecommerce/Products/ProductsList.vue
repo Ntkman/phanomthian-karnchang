@@ -837,7 +837,7 @@ export default {
       <div class="cart-floating-btn" @click="showCartModal = true">
         <div class="cart-icon">
           <span v-if="orderStatus === 'pending'">⏳</span>
-          <span v-else>🛒</span>
+          <span v-else>รอกาการก🛒</span>
 
           <span
             v-if="cartCount > 0 && orderStatus !== 'pending'"
