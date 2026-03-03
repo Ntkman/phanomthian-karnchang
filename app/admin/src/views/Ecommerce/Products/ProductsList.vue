@@ -122,70 +122,35 @@ export default {
     },
     // *** ดึงรายการหมวดหมู่ (Category List) ***
     async addNewCategory() {
-      // สร้างรายการ Icon ให้เลือก (อ้างอิงจากตัวแปร icons ที่คุณมี)
-      const iconOptions = {
-        battery: "🔋 แบตเตอรี่",
-        tire: "⭕ ยางรถยนต์",
-        oil: "🛢️ น้ำมันเครื่อง",
-        brake: "🛡️ ระบบเบรก",
-        search: "🔍 อื่นๆ",
-      };
+  const { value: formValues } = await Swal.fire({
+    title: "เพิ่มหมวดหมู่",
+    html: `
+      <input id="categoryName" class="swal2-input" placeholder="ชื่อหมวดหมู่">
+    `,
+    focusConfirm: false,
+    showCancelButton: true,
+    confirmButtonText: "บันทึก",
+    preConfirm: () => {
+      const name = Swal.getPopup().querySelector("#categoryName").value;
 
-      const { value: formValues } = await Swal.fire({
-        title: "เพิ่มหมวดหมู่ใหม่",
-        html: `<div style="text-align: left; font-family: sans-serif;">
-        <label style="display:block; margin-bottom:5px;">ชื่อหมวดหมู่</label>
-        <input id="swal-input-name" class="swal2-input" placeholder="เช่น ช่วงล่าง, น้ำมันเครื่อง" style="margin-top:0; width:80%">
-        
-        <label style="display:block; margin-top:20px; margin-bottom:10px;">เลือกไอคอน</label>
-        <div id="icon-selector" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;">
-          ${Object.entries(iconOptions)
-            .map(
-              ([key, label]) => `
-            <label style="cursor:pointer; border:1px solid #ddd; padding:10px; border-radius:8px; text-align:center;">
-              <input type="radio" name="swal-icon" value="${key}" ${
-                key === "search" ? "checked" : ""
-              } style="margin-bottom:5px;">
-              <div style="font-size:12px;">${label}</div>
-            </label>
-          `
-            )
-            .join("")}
-        </div>
-      </div>`,
-        focusConfirm: false,
-        showCancelButton: true,
-        confirmButtonText: "บันทึก",
-        cancelButtonText: "ยกเลิก",
-        preConfirm: () => {
-          const name = document.getElementById("swal-input-name").value;
-          const iconKey = document.querySelector(
-            'input[name="swal-icon"]:checked'
-          ).value;
-          if (!name) {
-            Swal.showValidationMessage("กรุณากรอกชื่อหมวดหมู่");
-          }
-          return { name: name.trim(), iconKey: iconKey };
-        },
-      });
-
-      if (formValues) {
-        try {
-          this.isLoading = true;
-          // ส่งทั้ง name และ iconKey ไปที่ Backend (Backend ต้องรองรับฟิลด์ icon ด้วย)
-          await axios.post(`${SERVER_BASE_URL}/api/categories`, {
-            name: formValues.name,
-            icon: formValues.iconKey,
-          });
-          await this.fetchCategories();
-          Swal.fire("สำเร็จ!", "เพิ่มหมวดหมู่เรียบร้อยแล้ว", "success");
-        } catch (error) {
-          Swal.fire("เกิดข้อผิดพลาด", "ไม่สามารถเพิ่มหมวดหมู่ได้", "error");
-        } finally {
-          this.isLoading = false;
-        }
+      if (!name) {
+        Swal.showValidationMessage("กรุณากรอกชื่อหมวดหมู่");
+        return false;
       }
-    },
+
+      return { name };
+    }
+  });
+
+  if (formValues) {
+    // ยิง API ตรงนี้
+    await axios.post(`${SERVER_BASE_URL}/api/categories`, formValues);
+
+    Swal.fire("สำเร็จ", "เพิ่มหมวดหมู่เรียบร้อย", "success");
+
+    this.fetchCategories();
+  }
+},
     async deleteCategory(category, event) {
       event.stopPropagation();
 
@@ -923,19 +888,25 @@ export default {
             @click="selectCategory(category)"
             style="position: relative"
           >
-            <span
+            <div
               v-if="category.name !== 'Other'"
-              class="edit-cat-badge"
-              @click="editCategory(category, $event)"
-              style="right: 35px"
-              >✏️</span
+              class="category-actions"
+              @click.stop
             >
-            <span
-              v-if="category.name !== 'Other'"
-              class="delete-cat-badge"
-              @click="deleteCategory(category, $event)"
-              >×</span
-            >
+              <button
+                class="cat-action edit"
+                @click="editCategory(category, $event)"
+              >
+                <i class="fas fa-pen"></i>
+              </button>
+
+              <button
+                class="cat-action delete"
+                @click="deleteCategory(category, $event)"
+              >
+                <i class="fas fa-trash"></i>
+              </button>
+            </div>
             <span class="category-name">{{ category.name }}</span>
           </button>
           <button class="category-card add-btn-dashed" @click="addNewCategory">
@@ -968,7 +939,7 @@ export default {
             <span v-if="isLoading" class="loading-text">(กำลังโหลด...)</span>
           </h3>
           <div class="sort-options">
-            <label for="sort-by">จัดเรียงโดย  </label>
+            <label for="sort-by">จัดเรียงโดย </label>
             <select id="sort-by" v-model="sortCriteria">
               <option value="price_asc">ราคา น้อยไปมาก</option>
               <option value="price_desc">ราคา มากไปน้อย</option>
@@ -1101,7 +1072,10 @@ export default {
       <section v-else-if="isEditing" class="edit-product-section">
         <div class="detail-container">
           <div class="detail-header-actions">
-            <h3 class="section-title" style="color: #333; margin: 0">
+            <h3
+              class="section-title"
+              style="color: var(--text-primary); margin: 0"
+            >
               แก้ไขข้อมูลสินค้า
             </h3>
           </div>
@@ -1161,13 +1135,6 @@ export default {
                     required
                     class="form-control"
                     style="flex: 2"
-                  />
-                  <input
-                    v-model="editFormData.currency"
-                    type="text"
-                    readonly
-                    class="form-control"
-                    style="flex: 1; background: #eee"
                   />
                 </div>
               </div>
@@ -1301,9 +1268,7 @@ export default {
                 :disabled="selectedProduct.quantity <= 0"
               >
                 {{
-                  selectedProduct.quantity > 0
-                    ? "เพิ่มลงตะกร้า"
-                    : "สินค้าหมด"
+                  selectedProduct.quantity > 0 ? "เพิ่มลงตะกร้า" : "สินค้าหมด"
                 }}
               </button>
             </div>
@@ -1528,63 +1493,66 @@ export default {
 </template>
 
 <style scoped>
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 .product-page {
+  background: var(--bg-main);
   padding: 0 20px 20px 20px;
   cursor: pointer;
+  color: var(--text-primary);
+  border-radius: 16px;
 }
 
 .section-title {
   font-size: 1.5em;
-  margin-bottom: 20px;
-  color: #f8f9fa;
+  margin-bottom: 24px;
+  color: var(--text-primary);
 }
 
 /* *** Category Grid Styles (คงเดิม) *** */
 .category-section {
-  background: #f8f9fa;
   padding: 20px;
   border-radius: 8px;
 }
 
-.category-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 15px;
-}
 .category-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 20px 10px;
-  background-color: #fff;
-  border: 1px solid #e0e0e0;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: all 0.2s;
-  text-align: center;
+  background: var(--bg-card);
+  border-radius: 16px;
+  padding: 28px 16px;
+  border: 1px solid var(--border);
+  transition: 0.3s ease;
 }
 
 .category-card:hover {
-  border-color: #007bff;
-  box-shadow: 0 4px 8px rgba(0, 123, 255, 0.1);
-  transform: translateY(-2px);
+  transform: translateY(-6px);
+  box-shadow: var(--shadow-soft);
+  border-color: rgba(59, 130, 246, 0.3);
+}
+
+.category-name {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-primary);
 }
 
 .category-icon {
   width: 32px;
   height: 32px;
   margin-bottom: 8px;
-  color: #007bff;
+  color: var(--primary);
 }
 .category-card:hover .category-icon {
-  color: #0056b3;
+  color: var(--primary-hover);
 }
 
 .category-name {
   font-weight: 600;
   font-size: 0.95em;
-  color: #333;
+  color: var(--text-primary);
 }
 
 /* *** Product Listing Styles (คงเดิม) *** */
@@ -1595,13 +1563,13 @@ export default {
   align-items: center;
   margin-bottom: 10px;
   padding: 10px 0;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--border);
 }
 
 .back-button {
   background: none;
   border: none;
-  color: #007bff;
+  color: var(--primary);
   font-size: 1em;
   cursor: pointer;
   margin-right: 10px;
@@ -1622,22 +1590,22 @@ export default {
 
 /* --- Product Filter (Sidebar) (คงเดิม) --- */
 .product-filter {
-  background: #fff;
-  padding: 20px;
+  background: var(--bg-card);
+  padding: 24px;
   border-radius: 8px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--border);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
 }
 
 .filter-header {
   margin-bottom: 20px;
   padding-bottom: 10px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--border);
 }
 
 .filter-title {
   font-weight: bold;
-  color: #007bff;
+  color: var(--primary);
 }
 
 .filter-group {
@@ -1654,7 +1622,7 @@ export default {
 .filter-group h4 {
   font-size: 1em;
   margin-bottom: 10px;
-  color: #555;
+  color: var(--text-primary);
 }
 
 .price-range {
@@ -1667,6 +1635,8 @@ export default {
   width: 80px;
   padding: 5px;
   border: 1px solid #ccc;
+  background: var(--bg-card);
+  color: var(--text-primary);
   border-radius: 4px;
   text-align: center;
 }
@@ -1680,7 +1650,7 @@ export default {
   cursor: pointer;
   font-size: 0.9em;
   user-select: none;
-  color: #000000; /* เปลี่ยนจากเดิม หรือเพิ่มบรรทัดนี้เป็นสีดำเข้ม */
+  color: var(--text-primary);
   font-weight: 500; /* เพิ่มความชัดเจนของตัวอักษร */
 }
 
@@ -1702,8 +1672,9 @@ export default {
 
 .btn-delete-small:hover {
   opacity: 1;
-  color: #dc3545; /* เปลี่ยนเป็นสีแดงเมื่อชี้ */
+  color: var(--danger); /* เปลี่ยนเป็นสีแดงเมื่อชี้ */
 }
+
 .filter-checkbox-label input {
   position: absolute;
   opacity: 0;
@@ -1711,22 +1682,23 @@ export default {
   height: 0;
   width: 0;
 }
+
 .checkmark {
   position: absolute;
   top: 2px;
   left: 0;
   height: 16px;
   width: 16px;
-  background-color: #eee;
-  border: 1px solid #ccc;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
   border-radius: 3px;
 }
 .checkmark-text {
   color: #0056b3;
 }
 .filter-checkbox-label input:checked ~ .checkmark {
-  background-color: #007bff;
-  border-color: #007bff;
+  background-color: var(--primary);
+  border-color: var(--primary);
 }
 .checkmark:after {
   content: "";
@@ -1744,8 +1716,7 @@ export default {
   display: block;
 }
 
-.filter-apply-button,
-.filter-reset-button {
+.filter-apply-button {
   width: 100%;
   padding: 10px;
   border: none;
@@ -1759,72 +1730,46 @@ export default {
   gap: 5px;
 }
 .filter-apply-button {
-  background-color: #007bff;
+  background-color: var(--primary);
   color: white;
 }
 .filter-apply-button:hover {
   background-color: #0056b3;
 }
 
-.filter-reset-button {
-  background-color: #f8f9fa;
-  color: #6c757d;
-  border: 1px solid #dee2e6;
-}
-.filter-reset-button:hover {
-  background-color: #e2e6ea;
-}
-
 /* --- Product Grid (คงเดิม) --- */
 .product-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 20px;
-}
-
-.product-card {
-  background-color: #fff;
-  border: 1px solid #e0e0e0;
-  border-radius: 8px;
-  overflow: hidden;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
-  transition: box-shadow 0.2s;
-  padding: 15px;
-  height: 350px;
-}
-
-.product-card:hover {
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+  gap: 24px;
 }
 
 .product-image-placeholder {
-  width: 100%;
-  height: 150px;
-  background-color: #f0f0f0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 10px;
-  border-radius: 4px;
-  color: #999;
+  position: relative;
+  height: 200px;
+  overflow: hidden;
+  background: var(--bg-elevated);
 }
 
-.product-info {
-  text-align: left;
+.product-image-placeholder img {
+  transition: var(--transition);
 }
 
+.product-card:hover img {
+  transform: scale(1.05);
+}
+
+.product-image-placeholder::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, transparent 50%, rgba(0, 0, 0, 0.6));
+}
 
 .product-specs {
-  font-size: 0.8em;
-  color: #666;
-  margin-bottom: 10px;
-  min-height: 30px;
-}
-
-.product-price {
-  font-size: 1.3em;
-  color: #dc3545;
-  font-weight: bold;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  line-height: 1.4;
 }
 
 .no-results {
@@ -1835,14 +1780,12 @@ export default {
   font-style: italic;
 }
 .product-detail-section {
-  background: #f8f9fa;
+  background: var(--bg-main);
   border-radius: 8px;
 }
 .detail-container {
-  background: #fff;
   padding: 30px;
   border-radius: 8px;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
 }
 
 .detail-back {
@@ -1867,11 +1810,11 @@ export default {
   margin-bottom: 10px;
   overflow: hidden;
   border-radius: 6px;
-  border: 1px solid #eee;
+  border: 1px solid var(--border);
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: #f5f5f5;
+  background: var(--bg-elevated);
 }
 .main-image img {
   width: 100%;
@@ -1879,7 +1822,7 @@ export default {
   object-fit: contain; /* เปลี่ยนเป็น contain เพื่อให้เห็นรูปภาพเต็ม */
 }
 .image-placeholder-text {
-  color: #999;
+  color: var(--text-secondary);
   font-style: italic;
 }
 .thumbnail-gallery {
@@ -1891,7 +1834,7 @@ export default {
 .thumbnail-item {
   width: 60px;
   height: 60px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--border);
   border-radius: 4px;
   cursor: pointer;
   overflow: hidden;
@@ -1912,7 +1855,7 @@ export default {
 .product-name-detail {
   font-size: 2.2rem;
   font-weight: 700;
-  color: #2c3e50;
+  color: var(--text-primary);
   margin-bottom: 10px;
 }
 
@@ -1926,42 +1869,45 @@ export default {
 .price-detail {
   font-size: 2.4rem;
   font-weight: 800;
-  color: #e74c3c;
+  color: var(--primary);
 }
 .stock-badge {
   padding: 6px 14px;
   border-radius: 999px;
   font-size: 0.9rem;
   font-weight: 600;
-  background: #ecfdf5;
-  color: #16a34a;
+  background: rgba(34, 197, 94, 0.15);
+  color: var(--success);
+  border: 1px solid rgba(34, 197, 94, 0.4);
 }
 
 .stock-badge.low {
-  background: #fff7ed;
-  color: #d97706;
+  background: rgba(245, 158, 11, 0.15);
+  color: #f59e0b;
+  border: 1px solid rgba(245, 158, 11, 0.4);
 }
 
 .stock-badge.out {
-  background: #fee2e2;
-  color: #dc2626;
+  background: rgba(239, 68, 68, 0.15);
+  color: var(--danger);
+  border: 1px solid rgba(239, 68, 68, 0.4);
 }
 
 .detail-heading {
   font-size: 1.2em;
-  color: #007bff;
+  color: var(--primary);
   margin-top: 25px;
   margin-bottom: 8px;
-  border-bottom: 2px solid #007bff;
+  border-bottom: 2px solid var(--primary);
   padding-bottom: 5px;
   font-weight: 600;
 }
 
 .description-text {
-  background: #f9fafb;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-secondary);
   padding: 18px;
   border-radius: 12px;
-  color: #555;
   line-height: 1.8;
   font-size: 1rem;
 }
@@ -1976,11 +1922,11 @@ export default {
 }
 
 .specs-list li {
-  background: #f3f4f6;
+  background: rgba(255, 255, 255, 0.04);
   padding: 10px 14px;
   border-radius: 10px;
   font-size: 0.95rem;
-  color: #374151;
+  color: var(--text-secondary);
 }
 
 @keyframes fadeInUp {
@@ -2000,12 +1946,12 @@ export default {
   gap: 20px;
   margin-top: 30px;
   padding: 15px 0;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--border);
 }
 .option-group label {
   display: block;
   font-size: 0.9em;
-  color: #444;
+  color: var(--text-muted);
   margin-bottom: 5px;
   font-weight: bold;
 }
@@ -2025,7 +1971,7 @@ export default {
 /* Style สำหรับปุ่มแก้ไข */
 .edit-button {
   padding: 10px 15px;
-  background-color: #007bff; /* สีน้ำเงิน */
+  background-color: var(--primary); /* สีน้ำเงิน */
   color: white;
   border: none;
   border-radius: 5px;
@@ -2046,7 +1992,7 @@ export default {
 /* ปรับปุ่มลบเล็กน้อยให้อยู่ในกลุ่ม */
 .delete-button {
   padding: 10px 15px;
-  background-color: #dc3545;
+  background-color: var(--danger);
   color: white;
   border: none;
   border-radius: 5px;
@@ -2078,8 +2024,8 @@ export default {
 }
 
 .confirm-message {
-  color: #333;
-  background: white;
+  color: var(--text-primary);
+  background: var(--bg-card);
   padding: 30px 40px;
   border-radius: 10px;
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
@@ -2091,14 +2037,22 @@ export default {
 .warning-icon {
   width: 60px;
   height: 60px;
-  color: #dc3545; /* สีแดงสำหรับเตือน */
+  color: var(--danger); /* สีแดงสำหรับเตือน */
   margin-bottom: 15px;
 }
 
 .warning-text {
-  color: #dc3545;
+  color: var(--danger);
   font-weight: bold;
   margin: 10px 0 20px 0;
+}
+
+.modal {
+  background: rgba(15, 23, 42, 0.75);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
 }
 
 .modal-actions {
@@ -2108,13 +2062,35 @@ export default {
 }
 
 .btn {
-  padding: 10px 20px;
+  padding: 12px 18px;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 0.95rem;
+  transition: all 0.2s ease;
   border: none;
-  border-radius: 5px;
   cursor: pointer;
-  font-size: 1em;
-  font-weight: bold;
-  transition: background-color 0.2s;
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: white;
+  border: none;
+  border-radius: var(--radius-md);
+  padding: 10px 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.btn-primary:hover {
+  background: var(--primary-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(59, 130, 246, 0.4);
+}
+
+.btn-danger {
+  background: var(--danger);
+  color: white;
 }
 
 .btn-cancel {
@@ -2123,7 +2099,7 @@ export default {
 }
 
 .btn-confirm-delete {
-  background-color: #dc3545; /* สีแดง */
+  background-color: var(--danger); /* สีแดง */
   color: white;
 }
 
@@ -2151,23 +2127,31 @@ export default {
 
 .form-group label {
   font-weight: bold;
-  color: #444;
+  color: var(--text-primary);
   font-size: 0.95em;
 }
 
 .form-control {
-  padding: 12px;
-  border: 1px solid #ddd;
-  border-radius: 6px;
-  font-size: 1rem;
-  background-color: #fff;
-  transition: border-color 0.2s;
+  background: linear-gradient(
+    145deg,
+    rgba(15, 23, 42, 0.9),
+    rgba(30, 41, 59, 0.9)
+  );
+  border: 1px solid rgba(148, 163, 184, 0.15);
+  border-radius: 14px;
+  padding: 12px 16px;
+  color: var(--text-primary);
+  transition: all 0.25s ease;
+}
+
+.form-control option {
+  background: #111827;
+  color: #e5e7eb;
 }
 
 .form-control:focus {
-  outline: none;
-  border-color: #007bff;
-  box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.1);
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25);
 }
 
 .form-row {
@@ -2178,7 +2162,7 @@ export default {
 
 /* ปรับแต่งปุ่มในหน้าแก้ไข */
 .edit-product-section .btn-confirm-delete {
-  background-color: #28a745; /* สีเขียวสำหรับปุ่มบันทึก */
+  background-color: var(--success); /* สีเขียวสำหรับปุ่มบันทึก */
 }
 
 .edit-product-section .btn-confirm-delete:hover {
@@ -2188,23 +2172,58 @@ export default {
 .edit-product-section .btn-confirm-delete:disabled {
   background-color: #94d3a2;
 }
-/* ปุ่มเพิ่มแบบเส้นประ */
+
 .add-btn-dashed {
-  border: 2px dashed #3498db !important; /* สีฟ้าและเป็นเส้นประ */
-  background-color: #f0f7ff !important;
+  background: linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.02),
+      rgba(255, 255, 255, 0.01)
+    ),
+    var(--bg-card);
+
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+  padding: 28px 16px;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
   cursor: pointer;
-  transition: transform 0.2s, background-color 0.2s;
+  transition: var(--transition);
+  position: relative;
+  overflow: hidden;
 }
 
 .add-btn-dashed:hover {
-  background-color: #e1effe !important;
-  transform: translateY(-5px);
+  transform: translateY(-6px);
+  border-color: var(--primary);
+  box-shadow: 0 10px 35px rgba(59, 130, 246, 0.25);
 }
 
 .add-icon {
-  color: #3498db;
+  width: 42px;
+  height: 42px;
+  margin-bottom: 12px;
+  color: var(--primary);
+  transition: var(--transition);
 }
 
+.add-btn-dashed:hover .add-icon {
+  transform: rotate(90deg) scale(1.1);
+}
+
+.add-btn-dashed .category-name {
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--text-secondary);
+  transition: var(--transition);
+}
+
+.add-btn-dashed:hover .category-name {
+  color: var(--text-primary);
+}
 /* ปรับ category-grid ให้แสดงผลสวยงาม */
 .category-grid {
   display: grid;
@@ -2216,9 +2235,9 @@ export default {
   width: 100%;
   padding: 10px;
   margin-bottom: 8px; /* เว้นระยะห่างจากปุ่มล้างตัวกรอง */
-  background-color: #f8f9fa;
-  border: 1px dashed #6c757d;
-  color: #495057;
+  background: var(--bg-card);
+  border: 1px dashed var(--border-strong);
+  color: var(--text-secondary);
   border-radius: 8px;
   cursor: pointer;
   font-weight: 600;
@@ -2239,11 +2258,11 @@ export default {
 .filter-reset-button {
   width: 100%;
   padding: 10px;
-  background-color: #eee;
-  border: none;
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  border: 1px solid var(--border);
   border-radius: 8px;
   cursor: pointer;
-  color: #666;
   font-weight: 500;
 }
 
@@ -2269,7 +2288,7 @@ export default {
   transition: 0.2s;
 }
 .delete-cat-badge:hover {
-  background: #dc3545;
+  background: var(--danger);
   transform: scale(1.2);
 }
 
@@ -2280,36 +2299,13 @@ export default {
   align-items: center;
   margin-bottom: 8px;
 }
-.btn-delete-small {
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-size: 12px;
-  opacity: 0.5;
-  transition: 0.2s;
-}
 .btn-delete-small:hover {
   opacity: 1;
   transform: scale(1.1);
 }
-/* ปุ่มตะกร้าลอยด้านขวาล่าง */
-.cart-floating-btn {
-  position: fixed;
-  bottom: 30px;
-  right: 30px;
-  background: #007bff;
-  color: white;
-  padding: 15px 25px;
-  border-radius: 50px;
-  cursor: pointer;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
-  z-index: 100;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
+
 .cart-badge {
-  background: red;
+  background: var(--danger);
   color: white;
   border-radius: 50%;
   padding: 2px 6px;
@@ -2321,44 +2317,37 @@ export default {
 
 /* หน้าต่างตะกร้า */
 .cart-modal {
-  background: white;
+  background: var(--bg-card);
   width: 95%;
   max-width: 500px;
-  border-radius: 20px;
+  border: 1px solid var(--border);
+  border-radius: 24px;
   overflow: hidden;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-soft);
   display: flex;
   flex-direction: column;
   max-height: 85vh;
   animation: slideUp 0.3s ease-out;
 }
-@keyframes slideUp {
-  from {
-    transform: translateY(20px);
-    opacity: 0;
-  }
-  to {
-    transform: translateY(0);
-    opacity: 1;
-  }
-}
+
 .cart-item {
   display: flex;
   justify-content: space-between;
   align-items: center;
   padding: 10px 0;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--border);
 }
 .item-qty button {
   width: 30px;
   height: 30px;
-  border: 1px solid #ddd;
-  background: white;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
   cursor: pointer;
 }
 .confirm-order-btn {
   width: 100%;
-  background: #28a745;
+  background: var(--success);
   color: white;
   padding: 15px;
   border: none;
@@ -2385,16 +2374,18 @@ export default {
 }
 
 .status-box.pending {
-  background: #fff9eb;
-  color: #d35400;
+  background: rgba(245, 158, 11, 0.1);
+  color: #f59e0b;
 }
+
 .status-box.confirmed {
-  background: #ebffed;
-  color: #27ae60;
+  background: rgba(34, 197, 94, 0.1);
+  color: var(--success);
 }
+
 .status-box.cancelled {
-  background: #fff0f0;
-  color: #c0392b;
+  background: rgba(239, 68, 68, 0.1);
+  color: var(--danger);
 }
 
 .status-icon {
@@ -2404,8 +2395,8 @@ export default {
 
 /* --- Loader สวยๆ --- */
 .loader {
-  border: 4px solid #f3f3f3;
-  border-top: 4px solid #3498db;
+  border: 4px solid rgba(255, 255, 255, 0.1);
+  border-top: 4px solid var(--primary);
   border-radius: 50%;
   width: 40px;
   height: 40px;
@@ -2420,17 +2411,6 @@ export default {
   100% {
     transform: rotate(360deg);
   }
-}
-
-.empty-cart-state {
-  padding: 60px 20px;
-  text-align: center;
-}
-
-.empty-icon {
-  font-size: 4rem;
-  margin-bottom: 20px;
-  opacity: 0.3;
 }
 
 /* ตกแต่งปุ่ม 'เลือกซื้อสินค้า' เมื่อตะกร้าว่าง */
@@ -2476,15 +2456,15 @@ export default {
 }
 
 .empty-cart-state p {
-  color: #7f8c8d;
+  color: var(--text-secondary);
   font-size: 1.1rem;
   margin-bottom: 10px;
 }
 
 .cart-header {
   padding: 20px 25px;
-  background: #f8f9fa;
-  border-bottom: 1px solid #eee;
+  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -2493,15 +2473,15 @@ export default {
 .cart-header h3 {
   margin: 0;
   font-size: 1.25rem;
-  color: #333;
+  color: var(--text-primary);
   display: flex;
   align-items: center;
   gap: 10px;
 }
 
 .close-x {
-  background: #eee;
-  border: none;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border);
   font-size: 24px;
   width: 35px;
   height: 35px;
@@ -2529,10 +2509,10 @@ export default {
   justify-content: space-between;
   align-items: center;
   padding: 15px;
-  background: #fff;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
   border-radius: 12px;
   margin-bottom: 10px;
-  border: 1px solid #f0f0f0;
   transition: transform 0.2s;
 }
 
@@ -2549,12 +2529,12 @@ export default {
 
 .item-name {
   font-weight: 600;
-  color: #2c3e50;
+  color: var(--text-secondary);
 }
 
 .item-meta {
   font-size: 0.85rem;
-  color: #7f8c8d;
+  color: var(--text-secondary);
 }
 
 .item-right {
@@ -2585,8 +2565,8 @@ export default {
 
 .cart-footer {
   padding: 20px 25px;
-  background: white;
-  border-top: 2px dashed #eee;
+  background: var(--bg-elevated);
+  border-top: 2px dashed var(--border-strong);
 }
 
 .total-section {
@@ -2600,20 +2580,21 @@ export default {
 .total-amount {
   font-size: 1.5rem;
   font-weight: 800;
-  color: #2c3e50;
+  color: var(--text-muted);
 }
 
 .btn-submit-order {
   width: 100%;
   padding: 16px;
-  border-radius: 12px;
+  border-radius: 16px;
   border: none;
-  background: linear-gradient(135deg, #3498db, #2980b9);
+  background: linear-gradient(135deg, #3b82f6, #1d4ed8);
   color: white;
   font-size: 1.1rem;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.3s;
+  letter-spacing: 0.5px;
   box-shadow: 0 4px 15px rgba(52, 152, 219, 0.3);
 }
 
@@ -2649,21 +2630,6 @@ export default {
   background: #e0a800;
 }
 
-.delete-cat-badge {
-  position: absolute;
-  top: 5px;
-  right: 5px;
-  background: #dc3545;
-}
-
-.out-of-stock-wrapper {
-  position: relative;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  overflow: hidden;
-}
-
 .grayscale-img {
   filter: grayscale(100%);
   opacity: 0.7;
@@ -2674,20 +2640,15 @@ export default {
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  color: #ff0000; /* สีแดง */
+  color: var(--danger);
   font-size: 2rem;
   font-weight: bold;
   text-transform: uppercase;
   z-index: 10;
-  background-color: rgba(
-    255,
-    255,
-    255,
-    0.7
-  ); /* พื้นหลังขาวจางๆ ให้ตัวหนังสืออ่านง่ายขึ้น */
+  background: rgba(0, 0, 0, 0.7);
   padding: 5px 15px;
   border-radius: 5px;
-  border: 2px solid #ff0000;
+  border: 2px solid var(--danger);
   pointer-events: none; /* เพื่อให้ยังคลิกผ่านตัวหนังสือไปที่การ์ดสินค้าได้ */
   white-space: nowrap;
 }
@@ -2709,21 +2670,28 @@ export default {
 
 .btn-add-cart-main {
   width: 100%;
-  background-color: #d32f2f; /* สีแดงสด */
-  color: white;
+  padding: 12px;
   border: none;
-  padding: 10px 0;
-  border-radius: 4px;
-  font-size: 0.95rem;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+  color: white;
   font-weight: 600;
   cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  transition: all 0.2s;
+  transition: var(--transition);
+  display: block;
   position: relative;
   overflow: hidden;
+}
+
+.btn-add-cart-main:hover:not(:disabled) {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px rgba(59, 130, 246, 0.35);
+}
+
+.btn-add-cart-main:disabled {
+  background: var(--border-strong);
+  color: var(--text-muted);
+  cursor: not-allowed;
 }
 
 .btn-add-cart-main::after {
@@ -2745,35 +2713,11 @@ export default {
   opacity: 1;
 }
 
-.btn-add-cart-main:hover:not(:disabled) {
-  background-color: #b71c1c;
-}
-
-.btn-add-cart-main:disabled {
-  background-color: #bdc3c7;
-  color: #fff;
-  cursor: not-allowed;
-}
-
-/* 2. สำคัญมาก: ปรับความสูง Product Card ให้รองรับปุ่ม */
-.product-card {
-  background-color: #fff;
-  border: 1px solid #e0e0e0;
-  border-radius: 8px;
-  overflow: hidden;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
-  padding: 15px;
-  /* เปลี่ยนความสูงจาก 350px เป็น auto หรือเพิ่มเป็น 420px */
-  height: auto;
-  min-height: 400px;
-  display: flex;
-  flex-direction: column;
-}
-
 .product-info {
+  padding: 18px;
   display: flex;
   flex-direction: column;
-  flex-grow: 1; /* ช่วยจัดการพื้นที่เพื่อดันปุ่มลงด้านล่าง */
+  gap: 10px;
 }
 
 /* ตกแต่งปุ่มลอยตะกร้าสินค้า */
@@ -2784,10 +2728,10 @@ export default {
   background: linear-gradient(135deg, #6e8efb, #a777e3);
   color: white;
   padding: 15px 25px;
-  border-radius: 50px;
-  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+  border-radius: 60px;
+  box-shadow: 0 12px 30px rgba(59, 130, 246, 0.4);
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition: var(--transition);
   z-index: 1000;
   display: flex;
   align-items: center;
@@ -2795,7 +2739,7 @@ export default {
 }
 
 .cart-floating-btn:hover {
-  transform: translateY(-5px);
+  transform: translateY(-4px) scale(1.03);
   box-shadow: 0 15px 25px rgba(0, 0, 0, 0.3);
 }
 
@@ -2812,18 +2756,45 @@ export default {
 
 /* ปรับปรุง Card สินค้า */
 .product-card {
-  border: none;
-  background: #fff;
-  border-radius: 16px;
-  padding: 15px;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.02),
+    rgba(255, 255, 255, 0.01)
+  );
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  overflow: hidden;
+  transition: var(--transition);
 }
 
 .product-card:hover {
-  transform: scale(1.02);
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1),
-    0 10px 10px -5px rgba(0, 0, 0, 0.04);
+  transform: translateY(-8px);
+  border-color: rgba(59, 130, 246, 0.4);
+  box-shadow: 0 15px 45px rgba(59, 130, 246, 0.2);
+}
+
+.product-card img {
+  width: 100%;
+  height: 220px;
+  object-fit: cover;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.product-title {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.product-brand {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.product-price {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--primary);
 }
 
 /* สถานะสินค้าหมด */
@@ -2831,15 +2802,6 @@ export default {
   position: relative;
   filter: grayscale(0.8);
   opacity: 0.6;
-}
-
-.out-of-stock-label {
-  background: rgba(0, 0, 0, 0.7);
-  color: white;
-  padding: 5px 15px;
-  border-radius: 4px;
-  font-weight: bold;
-  text-transform: uppercase;
 }
 
 .btn-close-modal {
@@ -2877,12 +2839,10 @@ export default {
 }
 
 .product-name {
-  font-size: 2 em;
+  font-size: 2em;
   font-weight: 600;
   margin: 8px 0;
-  color: #333;
-
-  /* บรรทัดที่ทำให้เกิดจุดไข่ปลา */
+  color: var(--text-primary);
   display: -webkit-box;
   -webkit-line-clamp: 2; /* แสดงได้สูงสุด 2 บรรทัด ถ้าเกินจะเป็น ... */
   -webkit-box-orient: vertical;
@@ -2903,7 +2863,8 @@ export default {
 }
 
 .info-card {
-  background: #ffffff;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
   padding: 30px;
   border-radius: 18px;
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.08);
@@ -2977,7 +2938,7 @@ export default {
   height: 120px;
   border-radius: 12px;
   overflow: hidden;
-  border: 1px solid #ddd;
+  border: 1px solid var(--border);
 }
 
 .edit-image-item img {
@@ -3003,16 +2964,62 @@ export default {
 .add-image-box {
   width: 120px;
   height: 120px;
-  border: 2px dashed #007bff;
+  border: 2px dashed var(--primary);
   border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
   font-weight: bold;
-  color: #007bff;
+  color: var(--primary);
   cursor: pointer;
 }
-.product-stock{
-  color: #000;
+
+.product-stock {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.product-stock.low-stock {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.category-actions {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  gap: 8px;
+}
+
+.cat-action {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: 0.25s ease;
+  font-size: 13px;
+}
+
+/* Hover Edit */
+.cat-action.edit:hover {
+  background: rgba(59, 130, 246, 0.15);
+  color: var(--primary);
+  border-color: rgba(59, 130, 246, 0.4);
+  transform: translateY(-2px);
+}
+
+/* Hover Delete */
+.cat-action.delete:hover {
+  background: rgba(239, 68, 68, 0.15);
+  color: var(--danger);
+  border-color: rgba(239, 68, 68, 0.4);
+  transform: translateY(-2px);
 }
 </style>

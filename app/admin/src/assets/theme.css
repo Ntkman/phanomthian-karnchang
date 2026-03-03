@@ -1,0 +1,37 @@
+:root {
+
+  /* ========== BACKGROUND ========== */
+  --bg-main: #0f172a;
+  --bg-surface: #111827;
+  --bg-card: #1e293b;
+  --bg-elevated: #0b1220;
+
+  /* ========== TEXT ========== */
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+
+  /* ========== BORDER ========== */
+  --border-soft: rgba(255,255,255,0.06);
+  --border-strong: rgba(255,255,255,0.12);
+
+  /* ========== BRAND ========== */
+  --primary: #3b82f6;
+  --primary-hover: #2563eb;
+
+  --danger: #ef4444;
+  --success: #22c55e;
+
+  /* ========== SHADOW ========== */
+  --shadow-sm: 0 2px 8px rgba(0,0,0,0.25);
+  --shadow-md: 0 8px 30px rgba(0,0,0,0.35);
+  --shadow-glow: 0 0 0 1px rgba(255,255,255,0.04);
+
+  /* ========== RADIUS ========== */
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+
+  /* ========== TRANSITION ========== */
+  --transition: all 0.25s ease;
+}
