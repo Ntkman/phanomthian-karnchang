@@ -137,34 +137,34 @@
                   to="/main/stock/stock-overview"
                   class="submenu-item"
                   active-class="is-active"
-                  >ภาพรวมสต๊อก</router-link
+                  >ภาพรวมคลังอะไหล่</router-link
                 >
                 <router-link
                   to="/main/stock/stock-in"
                   class="submenu-item"
                   active-class="is-active"
-                  >รับอะไหล่เข้า</router-link
+                  >เพิ่มอะไหล่</router-link
                 >
                 <router-link
                 v-if="canManageStock"
                   to="/main/stock/stock-out"
                   class="submenu-item"
                   active-class="is-active"
-                  >เบิกอะไหล่ออก</router-link
+                  >เบิกอะไหล่</router-link
                 >
                 <router-link
                 v-if="canManageStock"
                   to="/main/stock/stock-adjustment"
                   class="submenu-item"
                   active-class="is-active"
-                  >ปรับสต๊อก</router-link
+                  >ปรับดุลคลังอะไหล่</router-link
                 >
                 <router-link
                 v-if="canManageStock"
                   to="/main/stock/stock-history"
                   class="submenu-item"
                   active-class="is-active"
-                  >ประวัติการเคลื่อนไหวสต๊อก</router-link
+                  >ประวัติการเคลื่อนไหว</router-link
                 >
               </div>
             </transition>

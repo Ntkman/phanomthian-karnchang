@@ -102,7 +102,7 @@
 
   <!-- หัวข้อเล็ก -->
   <div class="sub-title">
-    หมายเหตุที่พบบ่อย (Top 4)
+    หมายเหตุที่พบบ่อย
   </div>
 
   <!-- Reject Reasons -->
@@ -115,33 +115,53 @@
 
       <!-- ================= TOP PRODUCTS TABLE ================= -->
       <div class="card">
-        <div class="card-header">
-          <span>อะไหล่ขายดี</span>
+        <!-- ================= TOP PRODUCTS ================= -->
+        <div class="card top-products-card">
 
-          <div style="display: flex; gap: 8px">
-            <!-- Category Filter -->
-            <select v-model="selectedCategory" @change="loadTopProducts">
+          <!-- HEADER -->
+          <div class="card-header">
+            <span>อะไหล่ใช้บ่อย</span>
+
+            <div class="header-actions">
+              <button class="filter-btn" @click="showTopFilter = !showTopFilter">
+                ⚙ Filter
+              </button>
+
+              <button class="expand-btn" @click="openFullscreen('topProducts')">
+                ⛶
+              </button>
+            </div>
+          </div>
+
+          <!-- POPOVER -->
+          <div v-if="showTopFilter" class="filter-popover">
+            <label>หมวดหมู่</label>
+            <select v-model="selectedCategory">
               <option value="">ทุกหมวดหมู่</option>
               <option v-for="c in categories" :key="c" :value="c">
                 {{ c }}
               </option>
             </select>
 
-            <!-- Top N Filter -->
-            <select v-model="topLimit" @change="loadTopProducts">
+            <label>แสดงผล</label>
+            <select v-model="topLimit">
               <option :value="5">Top 5</option>
               <option :value="10">Top 10</option>
             </select>
-             <input type="date" v-model="topStartDate" @change="loadTopProducts" />
-  <input type="date" v-model="topEndDate" @change="loadTopProducts" />
-          </div>
-          <button class="expand-btn" @click="openFullscreen('topProducts')">
-            ⛶
-          </button>
-        </div>
 
-        <div class="chart-wrapper">
-          <canvas ref="topProductsChart"></canvas>
+            <label>ช่วงวันที่</label>
+            <input type="date" v-model="topStartDate" />
+            <input type="date" v-model="topEndDate" />
+
+            <button class="apply-btn" @click="applyTopFilter">
+              Apply
+            </button>
+          </div>
+
+          <!-- CHART -->
+          <div class="chart-wrapper">
+            <canvas ref="topProductsChart"></canvas>
+          </div>
         </div>
       </div>
     </div>
@@ -184,7 +204,7 @@ export default {
       loadingChart: false,
       chartReady: false, // ⭐ สำคัญมาก (fix crash)
       topStartDate: "",
-topEndDate: "",
+      topEndDate: "",
       // ===== Other Data =====
       loadingSummary: true,
       orderStatusChart: null,
@@ -195,6 +215,7 @@ topEndDate: "",
       topProducts: [],
       selectedCategory: "",
       categories: [],
+      showTopFilter: false,
 
       isFullscreen: false,
       fullscreenChart: null, // 'revenue' | 'topProducts'
@@ -272,7 +293,7 @@ topEndDate: "",
       this.revenueChart = new Chart(this.$refs.revenueChart, {
         type: "line",
         data: {
-          labels: res.data.labels,
+          labels: this.formatThaiLabels(res.data.labels),
           datasets,
         },
         options: {
@@ -607,55 +628,76 @@ topEndDate: "",
       this.isFullscreen = false;
     },
     async loadTopRejectReasons() {
-  const params = new URLSearchParams();
+      const params = new URLSearchParams();
 
-  // ❌ ไม่ต้องส่ง status
-  // if (this.orderFilters.status)
-  //   params.append("status", this.orderFilters.status);
+      // ❌ ไม่ต้องส่ง status
+      // if (this.orderFilters.status)
+      //   params.append("status", this.orderFilters.status);
 
-  if (this.orderFilters.startDate)
-    params.append("startDate", this.orderFilters.startDate);
+      if (this.orderFilters.startDate)
+        params.append("startDate", this.orderFilters.startDate);
 
-  if (this.orderFilters.endDate)
-    params.append("endDate", this.orderFilters.endDate);
+      if (this.orderFilters.endDate)
+        params.append("endDate", this.orderFilters.endDate);
 
-  const res = await api.get(
-    `/dashboard/top-reject-reasons?${params.toString()}`
-  );
+      const res = await api.get(
+        `/dashboard/top-reject-reasons?${params.toString()}`
+      );
 
-  const labels = res.data.map(r => r._id || "ไม่ระบุ");
-  const values = res.data.map(r => r.total);
+      const labels = res.data.map(r => r._id || "ไม่ระบุ");
+      const values = res.data.map(r => r.total);
 
-  if (this.rejectReasonChart) {
-    this.rejectReasonChart.destroy();
-  }
-
-  await this.$nextTick();
-
-  this.rejectReasonChart = new Chart(this.$refs.rejectReasonChart, {
-    type: "bar",
-    data: {
-      labels,
-      datasets: [
-        {
-          label: "จำนวนครั้ง",
-          data: values,
-          borderWidth: 1,
-        },
-      ],
-    },
-    options: {
-      indexAxis: "y",
-      responsive: true,
-      maintainAspectRatio: false,
-      animation: false,
-      plugins: { legend: { display: false } },
-      scales: {
-        x: { beginAtZero: true, ticks: { precision: 0 } }
+      if (this.rejectReasonChart) {
+        this.rejectReasonChart.destroy();
       }
-    }
-  });
-},
+
+      await this.$nextTick();
+
+      this.rejectReasonChart = new Chart(this.$refs.rejectReasonChart, {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [
+            {
+              label: "จำนวนครั้ง",
+              data: values,
+              borderWidth: 1,
+            },
+          ],
+        },
+        options: {
+          indexAxis: "y",
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { beginAtZero: true, ticks: { precision: 0 } }
+          }
+        }
+      });
+    },
+    applyTopFilter() {
+      this.loadTopProducts();
+      this.showTopFilter = false;
+    },
+    formatThaiLabels(labels) {
+      const thaiMonths = [
+        "ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.",
+        "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.",
+        "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."
+      ];
+
+      if (this.level === "quarter") {
+        return labels.map((_, i) => `ไตรมาส ${i + 1}`);
+      }
+
+      if (this.level === "month") {
+        return labels.map((_, i) => thaiMonths[i]);
+      }
+
+      return labels;
+    },
   },
 
   /* ================= LIFECYCLE ================= */
@@ -1048,5 +1090,100 @@ select:focus {
 .sub-chart {
   position: relative;
   height: 120px;
+}
+
+/* ===== Top Products Fix ===== */
+.top-products-card {
+  border: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  padding: 0 !important;
+}
+
+.header-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.filter-btn {
+  background: #1f2233;
+  border: 1px solid #3b82f6;
+  color: #ffffff;
+  padding: 6px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.filter-btn:hover {
+  background: #3b82f6;
+  color: white;
+}
+
+.filter-popover {
+  position: absolute;
+  top: 60px;
+  right: 20px;
+  width: 260px;
+  background: #1f2233;
+  border: 1px solid #2f3149;
+  padding: 16px;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 100;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+}
+
+.filter-popover label {
+  font-size: 12px;
+  color: #9ca3af;
+}
+
+.apply-btn {
+  margin-top: 10px;
+  background: #3b82f6;
+  border: none;
+  padding: 6px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.apply-btn:hover {
+  background: #2563eb;
+}
+
+/* ===== Date Input Dark Theme ===== */
+input[type="date"] {
+  background: #1f2233;
+  color: #ffffff;
+  border: 1px solid #2f3149;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-family: inherit;
+  transition: all 0.2s ease;
+}
+
+/* ตอน focus */
+input[type="date"]:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+}
+
+/* ปรับ icon ปฏิทินให้เข้าธีม (Chrome) */
+input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+  opacity: 0.7;
+  cursor: pointer;
+}
+
+/* hover effect */
+input[type="date"]:hover {
+  border-color: #3b82f6;
 }
 </style>
