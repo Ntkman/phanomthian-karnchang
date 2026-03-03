@@ -1505,7 +1505,7 @@ export default {
 
 /* *** Category Grid Styles (คงเดิม) *** */
 .category-section {
-  background: #f8f9fa;
+  background: #000;
   padding: 20px;
   border-radius: 8px;
 }
