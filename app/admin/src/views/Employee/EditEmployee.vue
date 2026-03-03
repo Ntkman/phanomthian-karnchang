@@ -218,8 +218,8 @@ export default {
       await this.fetchPositionsByDivision()
 
       if (emp.avatar) {
-        this.previewAvatar = `http://localhost:5000${emp.avatar}`
-      }
+  this.previewAvatar = `${api.defaults.baseURL.replace('/api','')}${emp.avatar}`
+}
     },
 
     handleAvatar(e) {

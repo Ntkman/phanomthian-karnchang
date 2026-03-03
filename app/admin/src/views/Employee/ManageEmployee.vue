@@ -1,12 +1,8 @@
 <template>
   <div class="employee-page">
-
     <!-- Top bar actions -->
     <div class="page-actions">
-      <router-link
-        :to="{ name: 'CreateEmployee' }"
-        class="btn-primary"
-      >
+      <router-link :to="{ name: 'CreateEmployee' }" class="btn-primary">
         เพิ่มพนักงานใหม่
       </router-link>
 
@@ -14,9 +10,7 @@
         <button class="btn-ghost" @click="showFilter = !showFilter">
           ตัวกรอง ▾
         </button>
-        <button class="btn-outline" @click="exportCSV">
-          ส่งออกไฟล์ CSV
-        </button>
+        <button class="btn-outline" @click="exportCSV">ส่งออกไฟล์ CSV</button>
       </div>
     </div>
     <div v-if="showFilter" class="filter-panel">
@@ -24,7 +18,9 @@
         <label>แผนก</label>
         <select v-model="filters.division" class="filter-select">
           <option value="">แผนกทั้งหมด</option>
-          <option v-for="d in divisionOptions" :key="d" :value="d">{{ d }}</option>
+          <option v-for="d in divisionOptions" :key="d" :value="d">
+            {{ d }}
+          </option>
         </select>
       </div>
 
@@ -32,7 +28,9 @@
         <label>ตำแหน่ง</label>
         <select v-model="filters.position" class="filter-select">
           <option value="">ตำแหน่งทั้งหมด</option>
-          <option v-for="p in positionOptions" :key="p" :value="p">{{ p }}</option>
+          <option v-for="p in positionOptions" :key="p" :value="p">
+            {{ p }}
+          </option>
         </select>
       </div>
 
@@ -101,7 +99,10 @@
 
               <td class="col-name">
                 <div class="user-cell">
-                  <div class="avatar" :style="{ backgroundImage: 'url(' + emp.avatar + ')' }"></div>
+                  <div
+                    class="avatar"
+                    :style="{ backgroundImage: 'url(' + emp.avatar + ')' }"
+                  ></div>
                   <div class="user-meta">
                     <div class="name">{{ emp.name }}</div>
                     <div class="email">{{ emp.email }}</div>
@@ -117,7 +118,7 @@
                   class="status-pill"
                   :class="'status-' + emp.status"
                   @click="toggleStatus(emp)"
-                  style="cursor:pointer"
+                  style="cursor: pointer"
                 >
                   <span class="dot"></span>
                   {{ formatStatus(emp.status) }}
@@ -127,26 +128,30 @@
               <td class="mono">{{ emp.startDate }}</td>
 
               <td class="col-actions">
-                  <router-link
-                    :to="{ name: 'ViewEmployee', params: { employeeCode: emp.employeeCode } }"
-                    class="link-btn"
-                  >
-                    ดูข้อมูล
-                  </router-link>
+                <router-link
+                  :to="{
+                    name: 'ViewEmployee',
+                    params: { employeeCode: emp.employeeCode },
+                  }"
+                  class="link-btn"
+                >
+                  ดูข้อมูล
+                </router-link>
 
-                  <router-link
-                    :to="{ name: 'EditEmployee', params: { employeeCode: emp.employeeCode } }"
-                    class="link-btn"
-                  >
-                    แก้ไข
-                  </router-link>
+                <router-link
+                  :to="{
+                    name: 'EditEmployee',
+                    params: { employeeCode: emp.employeeCode },
+                  }"
+                  class="link-btn"
+                >
+                  แก้ไข
+                </router-link>
               </td>
             </tr>
 
             <tr v-if="!filteredEmployees.length">
-              <td colspan="8" class="empty-row">
-                ไม่พบพนักงาน.
-              </td>
+              <td colspan="8" class="empty-row">ไม่พบพนักงาน.</td>
             </tr>
           </tbody>
         </table>
@@ -155,7 +160,8 @@
       <!-- pagination bar -->
       <div class="pagination-bar" v-if="filteredEmployees.length">
         <div class="pagination-info">
-          แสดงรายการที่ {{ startEntry }} ถึง {{ endEntry }} จากทั้งหมด {{ filteredEmployees.length }} รายการ
+          แสดงรายการที่ {{ startEntry }} ถึง {{ endEntry }} จากทั้งหมด
+          {{ filteredEmployees.length }} รายการ
         </div>
         <div class="pagination-buttons">
           <button
@@ -190,23 +196,23 @@
 </template>
 
 <script>
-import api from '@/services/api';
-import Swal from 'sweetalert2';
+import api, { BASE_URL } from "@/services/api";
+import Swal from "sweetalert2";
 
 export default {
-  name: 'ManageEmployee',
+  name: "ManageEmployee",
   data() {
     return {
-      search: '',
+      search: "",
       page: 1,
       perPage: 8,
       employees: [],
       selectedEmployees: [],
       loading: false,
       filters: {
-        division: '',
-        position: '',
-        status: ''
+        division: "",
+        position: "",
+        status: "",
       },
       showFilter: false,
     };
@@ -215,16 +221,19 @@ export default {
     filteredEmployees() {
       const q = this.search.toLowerCase();
 
-      return this.employees.filter(emp => {
+      return this.employees.filter((emp) => {
         const matchSearch =
           emp.name.toLowerCase().includes(q) ||
           emp.email.toLowerCase().includes(q) ||
           emp.division.toLowerCase().includes(q) ||
           emp.position.toLowerCase().includes(q);
 
-        const matchDivision = !this.filters.division || emp.division === this.filters.division;
-        const matchPosition = !this.filters.position || emp.position === this.filters.position;
-        const matchStatus = !this.filters.status || emp.status === this.filters.status;
+        const matchDivision =
+          !this.filters.division || emp.division === this.filters.division;
+        const matchPosition =
+          !this.filters.position || emp.position === this.filters.position;
+        const matchStatus =
+          !this.filters.status || emp.status === this.filters.status;
 
         return matchSearch && matchDivision && matchPosition && matchStatus;
       });
@@ -234,7 +243,10 @@ export default {
       return this.filteredEmployees.slice(start, start + this.perPage);
     },
     totalPages() {
-      return Math.max(1, Math.ceil(this.filteredEmployees.length / this.perPage));
+      return Math.max(
+        1,
+        Math.ceil(this.filteredEmployees.length / this.perPage)
+      );
     },
     startEntry() {
       if (!this.filteredEmployees.length) return 0;
@@ -244,14 +256,14 @@ export default {
       return Math.min(this.page * this.perPage, this.filteredEmployees.length);
     },
     divisionOptions() {
-      return [...new Set(this.employees.map(e => e.division))];
+      return [...new Set(this.employees.map((e) => e.division))];
     },
     positionOptions() {
-      return [...new Set(this.employees.map(e => e.position))];
+      return [...new Set(this.employees.map((e) => e.position))];
     },
     isAllSelected() {
       if (!this.paginatedEmployees.length) return false;
-      return this.paginatedEmployees.every(emp =>
+      return this.paginatedEmployees.every((emp) =>
         this.selectedEmployees.includes(emp.employeeCode)
       );
     },
@@ -259,14 +271,17 @@ export default {
   watch: {
     search() {
       this.page = 1;
-    }
+    },
   },
   methods: {
     formatStatus(status) {
       switch (status) {
-        case 'active': return 'ทำงานอยู่';
-        case 'inactive': return 'ไม่ได้ทำงาน';
-        default: return status;
+        case "active":
+          return "ทำงานอยู่";
+        case "inactive":
+          return "ไม่ได้ทำงาน";
+        default:
+          return status;
       }
     },
 
@@ -285,30 +300,30 @@ export default {
       try {
         this.loading = true;
 
-        const res = await api.get('/employees');
+        const res = await api.get("/employees");
         const data = res.data;
 
-        this.employees = (data.employees || []).map(emp => ({
+        this.employees = (data.employees || []).map((emp) => ({
           employeeCode: emp.employeeCode,
           name: emp.name,
           email: emp.email,
-          division: emp.division?.name || 'ไม่ระบุ',
-          position: emp.position?.name || 'ไม่ระบุ',
-          status: emp.status || 'active',
+          division: emp.division?.name || "ไม่ระบุ",
+          position: emp.position?.name || "ไม่ระบุ",
+          status: emp.status || "active",
           avatar: emp.avatar
-            ? `http://localhost:5000${emp.avatar}`
-            : 'https://i.pravatar.cc/80?u=' + emp.email,
+            ? `${BASE_URL}${emp.avatar.replace(/\\/g, "/")}`
+            : "https://i.pravatar.cc/80?u=" + emp.email,
           startDate: emp.startDate
-            ? new Date(emp.startDate).toLocaleDateString('th-TH')
-            : '-',
+            ? new Date(emp.startDate).toLocaleDateString("th-TH")
+            : "-",
         }));
 
         this.page = 1;
       } catch (err) {
         Swal.fire({
-          icon: 'error',
-          title: 'โหลดข้อมูลไม่สำเร็จ',
-          text: err.response?.data?.message || 'ไม่สามารถโหลดข้อมูลพนักงานได้'
+          icon: "error",
+          title: "โหลดข้อมูลไม่สำเร็จ",
+          text: err.response?.data?.message || "ไม่สามารถโหลดข้อมูลพนักงานได้",
         });
       } finally {
         this.loading = false;
@@ -318,14 +333,14 @@ export default {
     // ================= TOGGLE STATUS =================
     async toggleStatus(emp) {
       const result = await Swal.fire({
-        title: 'ยืนยันการเปลี่ยนสถานะ',
+        title: "ยืนยันการเปลี่ยนสถานะ",
         text: `ต้องการเปลี่ยนสถานะของ ${emp.name} ใช่หรือไม่?`,
-        icon: 'question',
+        icon: "question",
         showCancelButton: true,
-        confirmButtonText: 'ยืนยัน',
-        cancelButtonText: 'ยกเลิก',
-        confirmButtonColor: '#2563eb',
-        cancelButtonColor: '#6b7280'
+        confirmButtonText: "ยืนยัน",
+        cancelButtonText: "ยกเลิก",
+        confirmButtonColor: "#2563eb",
+        cancelButtonColor: "#6b7280",
       });
 
       if (!result.isConfirmed) return;
@@ -333,63 +348,65 @@ export default {
       try {
         await api.patch(`/employees/${emp.employeeCode}/status`);
 
-        emp.status = emp.status === 'active' ? 'inactive' : 'active';
+        emp.status = emp.status === "active" ? "inactive" : "active";
 
         Swal.fire({
-          icon: 'success',
-          title: 'สำเร็จ',
-          text: 'เปลี่ยนสถานะเรียบร้อยแล้ว',
+          icon: "success",
+          title: "สำเร็จ",
+          text: "เปลี่ยนสถานะเรียบร้อยแล้ว",
           timer: 1200,
-          showConfirmButton: false
+          showConfirmButton: false,
         });
       } catch (err) {
         Swal.fire({
-          icon: 'error',
-          title: 'เกิดข้อผิดพลาด',
-          text: err.response?.data?.message || 'เปลี่ยนสถานะไม่สำเร็จ'
+          icon: "error",
+          title: "เกิดข้อผิดพลาด",
+          text: err.response?.data?.message || "เปลี่ยนสถานะไม่สำเร็จ",
         });
       }
     },
     exportCSV() {
       if (!this.filteredEmployees.length) {
         Swal.fire({
-          icon: 'info',
-          title: 'ไม่มีข้อมูล',
-          text: 'ไม่มีข้อมูลสำหรับส่งออก'
+          icon: "info",
+          title: "ไม่มีข้อมูล",
+          text: "ไม่มีข้อมูลสำหรับส่งออก",
         });
         return;
       }
 
       const headers = [
-        'รหัสพนักงาน',
-        'ชื่อ',
-        'อีเมล',
-        'แผนก',
-        'ตำแหน่ง',
-        'สถานะ',
-        'วันเริ่มงาน'
+        "รหัสพนักงาน",
+        "ชื่อ",
+        "อีเมล",
+        "แผนก",
+        "ตำแหน่ง",
+        "สถานะ",
+        "วันเริ่มงาน",
       ];
 
-      const rows = this.filteredEmployees.map(emp => [
+      const rows = this.filteredEmployees.map((emp) => [
         emp.employeeCode,
         emp.name,
         emp.email,
         emp.division,
         emp.position,
         emp.status,
-        emp.startDate
+        emp.startDate,
       ]);
 
       const csvContent = [headers, ...rows]
-        .map(e => e.map(v => `"${v ?? ''}"`).join(','))
-        .join('\n');
+        .map((e) => e.map((v) => `"${v ?? ""}"`).join(","))
+        .join("\n");
 
       // ✅ ใส่ BOM ตรงนี้สำคัญมาก
-      const BOM = '\uFEFF';
-      const blob = new Blob([BOM + csvContent], { type: 'text/csv;charset=utf-8;' });
+      const BOM = "\uFEFF";
+      const blob = new Blob([BOM + csvContent], {
+        type: "text/csv;charset=utf-8;",
+      });
 
       const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
+      const link = document.createElement("a");
       link.href = url;
       link.download = `employees_${Date.now()}.csv`;
       link.click();
@@ -397,25 +414,26 @@ export default {
       URL.revokeObjectURL(url);
     },
     toggleSelectAll() {
-      const currentPageCodes = this.paginatedEmployees.map(e => e.employeeCode);
+      const currentPageCodes = this.paginatedEmployees.map(
+        (e) => e.employeeCode
+      );
 
       if (this.isAllSelected) {
         // ยกเลิกเลือกเฉพาะหน้าปัจจุบัน
         this.selectedEmployees = this.selectedEmployees.filter(
-          code => !currentPageCodes.includes(code)
+          (code) => !currentPageCodes.includes(code)
         );
       } else {
         // เลือกทั้งหมดในหน้าปัจจุบัน
-        this.selectedEmployees = Array.from(new Set([
-          ...this.selectedEmployees,
-          ...currentPageCodes
-        ]));
+        this.selectedEmployees = Array.from(
+          new Set([...this.selectedEmployees, ...currentPageCodes])
+        );
       }
     },
   },
   mounted() {
     this.fetchEmployees();
-  }
+  },
 };
 </script>
 
@@ -470,7 +488,8 @@ export default {
   background: rgba(15, 19, 38, 0.8);
   color: #e5e7f5;
   border: 1px solid rgba(148, 163, 184, 0.25);
-  transition: background 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
+  transition: background 0.15s ease, border-color 0.15s ease,
+    transform 0.08s ease;
 }
 
 .btn-outline {
@@ -674,7 +693,8 @@ export default {
 
 /* mono font for id / date */
 .mono {
-  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco,
+    Consolas, "Liberation Mono", "Courier New", monospace;
   font-size: 12px;
 }
 
@@ -763,7 +783,7 @@ export default {
   border-radius: 14px;
   background: #0b1020;
   border: 1px solid rgba(148, 163, 184, 0.25);
-  box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
   animation: fadeSlide 0.2s ease;
 }
 
@@ -797,7 +817,7 @@ export default {
 
 .filter-select:focus {
   border-color: #3b82f6;
-  box-shadow: 0 0 0 2px rgba(59,130,246,0.15);
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.15);
 }
 
 /* animation เวลาปรากฏ */
@@ -811,5 +831,4 @@ export default {
     transform: translateY(0);
   }
 }
-
 </style>

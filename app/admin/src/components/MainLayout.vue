@@ -4,7 +4,7 @@
     <header class="topbar">
       <button class="burger" @click="toggleSidebar">
         <span></span><span></span><span></span>
-      </button>
+      </button>fullAvatarUrl(
 
       <div class="topbar-title">คลังอะไหล่</div>
 
@@ -230,6 +230,8 @@
 </template>
 
 <script>
+import { BASE_URL } from '@/api/axios';
+
 console.log("Current User Data:", localStorage.getItem("user"));
 export default {
   name: "MainLayout",
@@ -359,10 +361,10 @@ beforeUnmount() {
       return this.$route.meta.breadcrumb || [];
     },
     fullAvatarUrl() {
-      return this.userAvatar
-        ? `http://localhost:5000${this.userAvatar}`
-        : '';
-    },
+    return this.userAvatar
+      ? `${BASE_URL}${this.userAvatar}`
+      : '';
+  },
   },
   methods: {
     toggleSidebar() {

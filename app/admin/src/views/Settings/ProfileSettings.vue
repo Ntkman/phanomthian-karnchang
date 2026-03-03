@@ -73,7 +73,7 @@
 </template>
 
 <script>
-import api from "@/services/api";
+import api, { BASE_URL } from "@/services/api";
 import Swal from "sweetalert2";
 
 export default {
@@ -110,8 +110,8 @@ export default {
         };
 
         if (res.data.avatar) {
-          this.previewAvatar = `http://localhost:5000${res.data.avatar}`;
-        }
+  this.previewAvatar = `${BASE_URL}${res.data.avatar.replace(/\\/g, "/")}`;
+}
       } catch {
         this.error = "โหลดข้อมูลไม่สำเร็จ";
       } finally {

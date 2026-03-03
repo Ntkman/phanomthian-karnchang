@@ -1,9 +1,8 @@
 <script setup>
 import { ref, onMounted, watch } from "vue";
-import axios from "axios";
+import api from "@/services/api";
 import Swal from "sweetalert2";
 
-const SERVER_BASE_URL = "http://localhost:5000";
 const URL = window.URL || window.webkitURL;
 
 /* ========================
@@ -173,16 +172,14 @@ function resetForm() {
 ======================== */
 
 async function fetchCategories() {
-  const res = await axios.get(`${SERVER_BASE_URL}/api/categories`);
+  const res = await api.get("/categories");
   categories.value = res.data.map(c => c.name || c);
 }
 
 async function fetchBrandsByCategory(category) {
   if (!category) return;
 
-  const res = await axios.get(
-    `${SERVER_BASE_URL}/api/brands?category=${category}`
-  );
+  const res = await api.get(`/brands?category=${category}`);
 
   productBrands.value = [...new Set(res.data.map(b => b.name))];
 }
@@ -214,7 +211,7 @@ async function saveProduct() {
   }
 
   try {
-    await axios.post(`${SERVER_BASE_URL}/api/products`, formData);
+    await api.post("/products", formData);
 
     Swal.fire({
       icon: "success",
