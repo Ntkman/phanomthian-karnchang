@@ -3,7 +3,7 @@ import router from '../router';
 
 // สร้าง axios instance
 const api = axios.create({
-  baseURL: 'https://final-project-hhy8.onrender.com',
+  baseURL: 'https://final-project-hhy8.onrender.com/api',
   timeout: 10000,
 });
 
