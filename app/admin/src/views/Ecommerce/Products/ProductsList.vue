@@ -121,35 +121,12 @@ export default {
     // *** ดึงรายการหมวดหมู่ (Category List) ***
     async addNewCategory() {
       // สร้างรายการ Icon ให้เลือก (อ้างอิงจากตัวแปร icons ที่คุณมี)
-      const iconOptions = {
-        battery: "🔋 แบตเตอรี่",
-        tire: "⭕ ยางรถยนต์",
-        oil: "🛢️ น้ำมันเครื่อง",
-        brake: "🛡️ ระบบเบรก",
-        search: "🔍 อื่นๆ",
-      };
 
       const { value: formValues } = await Swal.fire({
         title: "เพิ่มหมวดหมู่ใหม่",
         html: `<div style="text-align: left; font-family: sans-serif;">
         <label style="display:block; margin-bottom:5px;">ชื่อหมวดหมู่</label>
         <input id="swal-input-name" class="swal2-input" placeholder="เช่น ช่วงล่าง, น้ำมันเครื่อง" style="margin-top:0; width:80%">
-        
-        <label style="display:block; margin-top:20px; margin-bottom:10px;">เลือกไอคอน</label>
-        <div id="icon-selector" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;">
-          ${Object.entries(iconOptions)
-            .map(
-              ([key, label]) => `
-            <label style="cursor:pointer; border:1px solid #ddd; padding:10px; border-radius:8px; text-align:center;">
-              <input type="radio" name="swal-icon" value="${key}" ${
-                key === "search" ? "checked" : ""
-              } style="margin-bottom:5px;">
-              <div style="font-size:12px;">${label}</div>
-            </label>
-          `
-            )
-            .join("")}
-        </div>
       </div>`,
         focusConfirm: false,
         showCancelButton: true,
@@ -1505,7 +1482,7 @@ export default {
 
 /* *** Category Grid Styles (คงเดิม) *** */
 .category-section {
-  background: #000;
+  background: #f8f9fa;
   padding: 20px;
   border-radius: 8px;
 }
