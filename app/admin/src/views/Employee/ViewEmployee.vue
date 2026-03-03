@@ -101,7 +101,6 @@
 </template>
 
 <script>
-import api from '@/services/api';
 import api, { BASE_URL } from '@/services/api';
 export default {
   name: 'ViewEmployee',
