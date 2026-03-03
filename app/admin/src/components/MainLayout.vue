@@ -230,7 +230,7 @@
 </template>
 
 <script>
-import { BASE_URL } from '@/api/axios';
+import { BASE_URL } from '@/services/api';
 
 console.log("Current User Data:", localStorage.getItem("user"));
 export default {
