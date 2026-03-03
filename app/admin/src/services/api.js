@@ -1,9 +1,8 @@
 import axios from 'axios';
 import router from '../router';
-export const BASE_URL = 'https://final-project-hhy8.onrender.com';
 // สร้าง axios instance
 const api = axios.create({
-  baseURL: '${BASE_URL}/api',
+  baseURL: 'https://final-project-hhy8.onrender.com/api',
   timeout: 10000,
 });
 
