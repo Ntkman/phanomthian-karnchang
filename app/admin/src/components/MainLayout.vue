@@ -4,8 +4,7 @@
     <header class="topbar">
       <button class="burger" @click="toggleSidebar">
         <span></span><span></span><span></span>
-      </button>fullAvatarUrl(
-
+      </button>
       <div class="topbar-title">คลังอะไหล่</div>
 
       <div class="topbar-right">
@@ -241,7 +240,7 @@ export default {
       userNameState: "",
       userRole: '',
       userName: '',
-      userAvatar: '', // เช่น "/uploads/1768332207639-811682588.png"
+      userAvatar: '',
       showProfileMenu: false,
       openEmployee: false,
       openEcommerce: false,
