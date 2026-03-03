@@ -1,5 +1,6 @@
 <script>
-import axios from "axios"; // นำเข้า axios
+import api from "@/services/api";
+import { BASE_URL } from "@/services/api";
 import Swal from "sweetalert2";
 console.log("Current User Data:", localStorage.getItem("user"));
 const icons = {
@@ -12,9 +13,6 @@ const icons = {
   search:
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>',
 };
-
-const SERVER_BASE_URL = "http://localhost:5000";
-const API_PRODUCTS_ENDPOINT = "/api/products";
 
 export default {
   name: "ProductPage",
@@ -173,7 +171,7 @@ export default {
         try {
           this.isLoading = true;
           // ส่งทั้ง name และ iconKey ไปที่ Backend (Backend ต้องรองรับฟิลด์ icon ด้วย)
-          await axios.post(`${SERVER_BASE_URL}/api/categories`, {
+          await api.post("/categories", {
             name: formValues.name,
             icon: formValues.iconKey,
           });
@@ -203,9 +201,7 @@ export default {
       if (result.isConfirmed) {
         try {
           this.isLoading = true;
-          await axios.delete(
-            `${SERVER_BASE_URL}/api/categories/${category.name}`
-          );
+          await api.delete(`/categories/${category.name}`);
           await this.fetchCategories();
           Swal.fire("ลบสำเร็จ!", "หมวดหมู่ถูกลบออกแล้ว", "success");
         } catch (error) {
@@ -225,7 +221,7 @@ export default {
         // 1. ดึงข้อมูลจาก Database มาก่อน
         let dynamicCategories = [];
         try {
-          const response = await axios.get(`${SERVER_BASE_URL}/api/categories`);
+          const response = await api.get("/categories");
           // ดึงมาเฉพาะชื่อ (รองรับทั้ง Array String หรือ Array Object)
           dynamicCategories = response.data.map((c) =>
             typeof c === "string" ? c : c.name
@@ -268,15 +264,11 @@ export default {
       this.isLoading = true;
       try {
         // ดึงสินค้า
-        const resProducts = await axios.get(
-          `${SERVER_BASE_URL}${API_PRODUCTS_ENDPOINT}?category=${categoryName}`
-        );
+        const resProducts = await api.get(`/products?category=${categoryName}`);
         this.currentCategoryProducts = resProducts.data;
 
         // ดึงยี่ห้อที่บันทึกไว้ใน DB ตามหมวดหมู่
-        const resBrands = await axios.get(
-          `${SERVER_BASE_URL}/api/brands?category=${categoryName}`
-        );
+        const resBrands = await api.get(`/brands?category=${categoryName}`);
 
         // รวมยี่ห้อจาก DB และยี่ห้อที่มีอยู่ในสินค้า (ป้องกันกรณียี่ห้อในสินค้าไม่มีในตาราง brands)
         const productBrands = new Set([
@@ -296,9 +288,7 @@ export default {
       this.isLoading = true;
       this.selectedProduct = null;
       try {
-        const response = await axios.get(
-          `${SERVER_BASE_URL}${API_PRODUCTS_ENDPOINT}/${productId}`
-        );
+        const response = await api.get(`/products/${productId}`);
         this.selectedProduct = response.data;
       } catch (error) {
         console.error(`Error fetching product ID ${productId}:`, error);
@@ -355,7 +345,7 @@ export default {
       while (normalized.startsWith("/")) {
         normalized = normalized.substring(1);
       }
-      return `${SERVER_BASE_URL}/${normalized}`;
+      return `${BASE_URL}/${normalized}`;
     },
 
     toggleBrandFilter(brand) {
@@ -389,9 +379,7 @@ export default {
       if (result.isConfirmed) {
         this.isLoading = true;
         try {
-          await axios.delete(
-            `${SERVER_BASE_URL}${API_PRODUCTS_ENDPOINT}/${productId}`
-          );
+          await api.delete(`/products/${productId}`);
           this.selectedProduct = null;
 
           // แจ้งเตือนสำเร็จแบบไฟล์ที่ 2
@@ -435,9 +423,7 @@ export default {
     },
     async fetchBrandsForEdit(categoryName) {
       try {
-        const res = await axios.get(
-          `${SERVER_BASE_URL}/api/brands?category=${categoryName}`
-        );
+        const res = await api.get(`/brands?category=${categoryName}`);
 
         const brandsFromDB = res.data.map((b) => b.name);
         this.brands = Array.from(new Set([...brandsFromDB, "Other"])).sort();
@@ -470,15 +456,11 @@ export default {
       this.isLoading = true;
       try {
         // 1. ดึงข้อมูลสินค้าทั้งหมดในหมวดหมู่นี้
-        const productRes = await axios.get(
-          `${SERVER_BASE_URL}${API_PRODUCTS_ENDPOINT}?category=${categoryName}`
-        );
+        const productRes = await api.get(`/products?category=${categoryName}`);
         this.currentCategoryProducts = productRes.data;
 
         // 2. ดึงรายชื่อยี่ห้อที่บันทึกไว้ใน Database (ตาราง brands)
-        const brandRes = await axios.get(
-          `${SERVER_BASE_URL}/api/brands?category=${categoryName}`
-        );
+        const brandRes = await api.get(`/brands?category=${categoryName}`);
 
         // ดึงชื่อยี่ห้อจาก Brand API (สมมติว่าเป็น Array ของ Object { name: '...' })
         const brandsFromDB = brandRes.data.map((b) => b.name);
@@ -531,7 +513,7 @@ export default {
       try {
         this.isLoading = true;
 
-        await axios.post(`${SERVER_BASE_URL}/api/brands`, {
+        await api.post("/brands", {
           name: formValues.name,
           abbreviation: formValues.abbreviation,
           category: this.selectedCategory.name,
@@ -565,12 +547,12 @@ export default {
       if (result.isConfirmed) {
         try {
           this.isLoading = true;
-          await axios.delete(`${SERVER_BASE_URL}/api/brands`, {
-            data: {
-              name: brandName,
-              category: this.selectedCategory.name,
-            },
-          });
+          await api.delete("/brands", {
+  data: {
+    name: brandName,
+    category: this.selectedCategory.name,
+  },
+});
           this.brands = this.brands.filter((b) => b !== brandName);
 
           Swal.fire({
@@ -623,16 +605,11 @@ export default {
             formData.append("productImages", img.file); // 👈 แก้ตรงนี้
           });
         // 4️⃣ ส่งไป Backend
-        const response = await axios.put(
-          `${SERVER_BASE_URL}${API_PRODUCTS_ENDPOINT}/${productId}`,
-          formData,
-          {
-            headers: {
-              "Content-Type": "multipart/form-data",
-            },
-          }
-        );
-
+        const response = await api.put(
+  `/products/${productId}`,
+  formData,
+  { headers: { "Content-Type": "multipart/form-data" } }
+);
         this.selectedProduct = response.data.product;
         this.isEditing = false;
 
@@ -726,17 +703,8 @@ export default {
         // 4. ส่งข้อมูลไปยัง API
         // หมายเหตุ: หาก Backend ของคุณมีการตรวจสอบ Token (Auth Middleware)
         // คุณต้องส่ง Token ไปใน Header ด้วย
-        const token = localStorage.getItem("token");
 
-        const response = await axios.post(
-          `${SERVER_BASE_URL}/api/orders`,
-          orderPayload,
-          {
-            headers: {
-              Authorization: `Bearer ${token}`, // ส่ง Token เพื่อยืนยันตัวตน
-            },
-          }
-        );
+        const response = await api.post("/orders", orderPayload);
 
         this.currentOrderId = response.data._id;
         this.orderStatus = "pending";
@@ -776,8 +744,8 @@ export default {
           const encodedOldName = encodeURIComponent(category.name);
 
           // 1. ส่งข้อมูลไปแก้ไข
-          const response = await axios.put(
-            `${SERVER_BASE_URL}/api/categories/${encodedOldName}`,
+          const response = await api.put(
+  `/categories/${encodedOldName}`,
             { name: newName.trim() }
           );
 
@@ -820,9 +788,7 @@ export default {
         }
 
         try {
-          const res = await axios.get(
-            `${SERVER_BASE_URL}/api/orders/${this.currentOrderId}`
-          );
+          const res = await api.get(`/orders/${this.currentOrderId}`);
           const latestStatus = res.data.status;
 
           if (latestStatus !== "pending") {
@@ -866,9 +832,7 @@ export default {
       if (!newCategory) return;
 
       try {
-        const res = await axios.get(
-          `${SERVER_BASE_URL}/api/brands?category=${newCategory}`
-        );
+        const res = await api.get(`/brands?category=${newCategory}`);
 
         const brandsFromDB = res.data.map((b) => b.name);
 

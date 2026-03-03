@@ -102,7 +102,7 @@
 
 <script>
 import api from '@/services/api';
-
+import api, { BASE_URL } from '@/services/api';
 export default {
   name: 'ViewEmployee',
   data() {
@@ -115,10 +115,11 @@ export default {
   },
   computed: {
     fullAvatarUrl() {
-    return this.employee?.avatar
-      ? `http://localhost:5000${this.employee.avatar}`
-      : '';
-  }
+  if (!this.employee?.avatar) return '';
+
+  const normalized = this.employee.avatar.replace(/\\/g, '/');
+  return `${BASE_URL}${normalized}`;
+}
   },
   methods: {
     async fetchEmployee() {
