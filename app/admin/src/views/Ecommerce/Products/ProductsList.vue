@@ -857,7 +857,14 @@ export default {
           <span v-if="isLoading" class="loading-text">(กำลังโหลด...)</span>
         </h3>
         <div v-if="categories.length > 0" class="category-grid">
-          <div
+          <button
+            v-for="category in categories"
+            :key="category.name"
+            class="category-card"
+            @click="selectCategory(category)"
+            style="position: relative"
+          >
+            <div
               v-if="category.name !== 'Other'"
               class="category-actions"
               @click.stop
@@ -876,6 +883,8 @@ export default {
                 <i class="fas fa-trash"></i>
               </button>
             </div>
+            <span class="category-name">{{ category.name }}</span>
+          </button>
           <button class="category-card add-btn-dashed" @click="addNewCategory">
             <div class="category-icon add-icon">
               <svg
