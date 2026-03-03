@@ -41,6 +41,7 @@ export default {
       currentOrderId: null,
       selectedQty: 1,
       editImages: [],
+      showCategoryActions: false,
     };
   },
 
@@ -106,6 +107,9 @@ export default {
   },
 
   methods: {
+    toggleCategoryMode() {
+    this.showCategoryActions = !this.showCategoryActions;
+  },
     increaseCartQty(index) {
       const item = this.cart[index];
       if (item.quantity < item.stock) {
@@ -837,7 +841,7 @@ export default {
       <div class="cart-floating-btn" @click="showCartModal = true">
         <div class="cart-icon">
           <span v-if="orderStatus === 'pending'">⏳</span>
-          <span v-else>รอกาการก🛒</span>
+          <span v-else>🛒</span>
 
           <span
             v-if="cartCount > 0 && orderStatus !== 'pending'"
@@ -856,6 +860,9 @@ export default {
         <h3 class="section-title">
           <span v-if="isLoading" class="loading-text">(กำลังโหลด...)</span>
         </h3>
+        <div class="settings-gear" @click="toggleCategoryMode">
+  <i class="fa-solid fa-gear"></i>
+</div>
         <div v-if="categories.length > 0" class="category-grid">
           <button
             v-for="category in categories"
@@ -865,7 +872,7 @@ export default {
             style="position: relative"
           >
             <div
-              v-if="category.name !== 'Other'"
+              v-if="showCategoryActions && category.name !== 'Other'"
               class="category-actions"
               @click.stop
             >
@@ -3002,5 +3009,32 @@ export default {
   color: var(--danger);
   border-color: rgba(239, 68, 68, 0.4);
   transform: translateY(-2px);
+}
+.settings-gear {
+  position: fixed;
+  top: 80px;
+  right: 25px;
+  width: 45px;
+  height: 45px;
+  background: white;
+  border-radius: 50%;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  z-index: 999;
+}
+
+.settings-gear i {
+  font-size: 18px;
+  color: #333;
+  transition: transform 0.3s ease;
+}
+
+.settings-gear:hover {
+  background: #f5f5f5;
+  transform: rotate(90deg);
 }
 </style>
