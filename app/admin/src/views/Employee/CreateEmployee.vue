@@ -130,8 +130,8 @@
           <div class="form-group">
             <label>สถานะ</label>
             <select v-model="form.role">
-              <option value="employee">Employee</option>
-              <option value="owner">Owner</option>
+              <option value="employee">พนักงาน</option>
+              <option value="owner">เจ้าของร้าน</option>
             </select>
           </div>
 
@@ -139,24 +139,46 @@
           <div class="form-group">
             <label>บทบาท</label>
             <select v-model="form.status">
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
+              <option value="active">ทำงานอยู่</option>
+              <option value="inactive">ไม่ได้ทำงาน</option>
             </select>
           </div>
 
           <!-- Avatar -->
-          <div class="form-group">
-            <label>รูปภาพ</label>
-            <input
-              type="file"
-              @change="handleFile"
-              accept="image/*"
-              :class="{ 'input-error': errors.avatar }"
-            />
-            <small v-if="errors.avatar" class="error-text">
-              {{ errors.avatar }}
-            </small>
-          </div>
+          <div class="form-group avatar-group">
+  <label>รูปพนักงาน</label>
+
+  <div class="avatar-upload">
+
+    <!-- Preview -->
+    <div class="avatar-preview">
+      <img
+        v-if="preview"
+        :src="preview"
+        alt="preview"
+      />
+      <span v-else>IMG</span>
+    </div>
+
+    <!-- Upload button -->
+    <label class="upload-btn">
+      เลือกรูป
+      <input
+        type="file"
+        @change="handleFile"
+        accept="image/*"
+        hidden
+      />
+    </label>
+
+  </div>
+
+  <small class="hint">รองรับ JPG PNG WEBP (ไม่เกิน 2MB)</small>
+
+  <small v-if="errors.avatar" class="error-text">
+    {{ errors.avatar }}
+  </small>
+</div>
         </div>
 
         <div class="actions">
@@ -182,14 +204,14 @@ export default {
       loading: false,
       error: '',
       avatarFile: null,
-
+      preview: null,
       // 🔧 NEW
       divisions: [],
       positions: [],
       loadingDivisions: false,
       loadingPositions: false,
       errors: {},
-
+      
       form: {
         employeeName: '',
         age: null,
@@ -212,8 +234,13 @@ export default {
 
   methods: {
     handleFile(e) {
-      this.avatarFile = e.target.files[0];
-    },
+  const file = e.target.files[0];
+  this.avatarFile = file;
+
+  if (file) {
+    this.preview = URL.createObjectURL(file);
+  }
+},
 
     // 🔧 NEW
     async fetchDivisions() {
@@ -530,5 +557,50 @@ select:focus {
 .hint {
   font-size: 12px;
   color: #94a3b8;
+}
+
+.avatar-group {
+  grid-column: span 2;
+}
+
+.avatar-upload {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.avatar-preview {
+  width: 60px;
+  height: 60px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  font-size: 11px;
+  color: #9ca3af;
+}
+
+.avatar-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.upload-btn {
+  padding: 8px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  background: linear-gradient(135deg, #1e88e5, #005bea);
+  color: white;
+  transition: 0.2s;
+}
+
+.upload-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px rgba(0, 91, 234, 0.35);
 }
 </style>

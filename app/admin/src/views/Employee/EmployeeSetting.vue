@@ -5,7 +5,7 @@
       <!-- Header -->
       <div class="table-header">
         <div class="table-title">
-          Employee Settings
+          จัดการ แผนก & ตำแหน่ง
           <span class="count-pill">
             {{ tab === 'division' ? divisions.length : positions.length }} items
           </span>
@@ -57,8 +57,8 @@
             </tr>
             <tr v-else>
               <th>#</th>
-              <th>POSITION</th>
-              <th>DIVISION</th>
+              <th>ชื่อตำแหน่ง</th>
+              <th>ชื่อแผนก</th>
               <th class="col-actions"></th>
             </tr>
           </thead>
@@ -76,12 +76,12 @@
 
                 <td class="col-actions">
                   <template v-if="editingDivisionIndex === i">
-                    <button class="link-btn" @click="saveDivision(d._id)">Save</button>
-                    <button class="link-btn danger" @click="cancelDivision">Cancel</button>
+                    <button class="link-btn" @click="saveDivision(d._id)">บันทึก</button>
+                    <button class="link-btn danger" @click="cancelDivision">ยกเลิก</button>
                   </template>
                   <template v-else>
-                    <button class="link-btn" @click="startEditDivision(i)">Edit</button>
-                    <button class="link-btn danger" @click="removeDivision(d._id)">Delete</button>
+                    <button class="link-btn" @click="startEditDivision(i)">แก้ไข</button>
+                    <button class="link-btn danger" @click="removeDivision(d._id)">ลบ</button>
                   </template>
                 </td>
               </tr>

@@ -1,21 +1,21 @@
 <script>
-import axios from "axios"; // นำเข้า axios
+import api from "@/services/api";
+import { BASE_URL } from "@/services/api";
 import Swal from "sweetalert2";
 console.log("Current User Data:", localStorage.getItem("user"));
 const icons = {
-  battery:
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="10" width="18" height="10" rx="2" ry="2"></rect><line x1="12" y1="21" x2="12" y2="24"></line><line x1="8" y1="7" x2="8" y2="10"></line><line x1="16" y1="7" x2="16" y2="10"></line></svg>',
-  tire: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 2v2M12 20v2M22 12h-2M4 12H2"></path></svg>',
-  oil: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 10.7a4 4 0 0 0-5.4-5.4l-.7.7a4 4 0 0 0 5.4 5.4z"></path><path d="M11 7L4 4 3 15 11 18z"></path><path d="M12 11l4 2-2 4-4-2z"></path></svg>',
-  brake:
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><line x1="8" y1="12" x2="16" y2="12"></line></svg>',
-  search:
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>',
+  battery: "fas fa-car-battery",   // แบตเตอรี่
+  tire: "fas fa-circle-notch",     // ยาง / ล้อ
+  oil: "fas fa-oil-can",           // น้ำมันเครื่อง
+  brake: "fas fa-stop-circle",     // เบรก
+  engine: "fas fa-cog",            // เครื่องยนต์
+  suspension: "fas fa-car-side",   // ช่วงล่าง
+  tools: "fas fa-tools",           // เครื่องมือช่าง
+  electrical: "fas fa-bolt",       // ระบบไฟฟ้า
+  filter: "fas fa-filter",         // ไส้กรอง
+  cooling: "fas fa-fan",           // ระบบระบายความร้อน
+  search: "fas fa-search"          // หมวดอื่นๆ
 };
-
-const SERVER_BASE_URL = "http://localhost:5000";
-const API_PRODUCTS_ENDPOINT = "/api/products";
-
 export default {
   name: "ProductPage",
   data() {
@@ -43,6 +43,7 @@ export default {
       currentOrderId: null,
       selectedQty: 1,
       editImages: [],
+      showCategoryActions: false,
     };
   },
 
@@ -108,6 +109,9 @@ export default {
   },
 
   methods: {
+    toggleCategoryMode() {
+      this.showCategoryActions = !this.showCategoryActions;
+    },
     increaseCartQty(index) {
       const item = this.cart[index];
       if (item.quantity < item.stock) {
@@ -122,35 +126,98 @@ export default {
     },
     // *** ดึงรายการหมวดหมู่ (Category List) ***
     async addNewCategory() {
-  const { value: formValues } = await Swal.fire({
-    title: "เพิ่มหมวดหมู่",
-    html: `
-      <input id="categoryName" class="swal2-input" placeholder="ชื่อหมวดหมู่">
-    `,
-    focusConfirm: false,
-    showCancelButton: true,
-    confirmButtonText: "บันทึก",
-    preConfirm: () => {
-      const name = Swal.getPopup().querySelector("#categoryName").value;
+      const iconGrid = Object.keys(this.icons)
+  .map(
+    (key) => `
+<label class="swal-icon-item">
+  <input type="radio" name="swal-icon" value="${key}" hidden>
 
-      if (!name) {
-        Swal.showValidationMessage("กรุณากรอกชื่อหมวดหมู่");
-        return false;
-      }
+  <div style="font-size:22px">
+    <i class="${this.icons[key]}"></i>
+  </div>
 
-      return { name };
-    }
-  });
+  <span class="swal-icon-label">${key}</span>
+</label>
+`
+  )
+  .join("");
+      const { value: formValues } = await Swal.fire({
+        title: "เพิ่มหมวดหมู่ใหม่",
+        width: 600,
+        html: `
+<div style="text-align:left">
 
-  if (formValues) {
-    // ยิง API ตรงนี้
-    await axios.post(`${SERVER_BASE_URL}/api/categories`, formValues);
+<label style="display:block;font-weight:600;">
+ชื่อหมวดหมู่
+</label>
 
-    Swal.fire("สำเร็จ", "เพิ่มหมวดหมู่เรียบร้อย", "success");
+<input 
+id="swal-input-name" 
+class="swal2-input" 
+placeholder="เช่น น้ำมันเครื่อง"
+style="width:100%;margin:0;box-sizing:border-box;"
+>
 
-    this.fetchCategories();
+<label style="display:block;margin-top:15px;font-weight:600;">
+เลือก Icon
+</label>
+
+<div class="swal-icon-grid">
+${iconGrid}
+</div>
+</div>
+`,
+        showCancelButton: true,
+        confirmButtonText: "บันทึก",
+
+        preConfirm: () => {
+  const name = document.getElementById("swal-input-name").value;
+
+  const iconSelected = document.querySelector(
+    'input[name="swal-icon"]:checked'
+  );
+
+  if (!name) {
+    Swal.showValidationMessage("กรุณากรอกชื่อหมวดหมู่");
+    return;
   }
+
+  let iconValue = this.icons.search; // default icon
+
+  if (iconSelected) {
+    iconValue = this.icons[iconSelected.value];
+  }
+
+  return {
+    name: name.trim(),
+    icon: iconValue,
+  };
 },
+      });
+
+      // ❗ ถ้ากด Cancel จะหยุดตรงนี้
+      if (!formValues) return;
+
+      try {
+        await api.post("/categories", {
+          name: formValues.name,
+          icon: formValues.icon,
+        });
+
+        Swal.fire("สำเร็จ", "เพิ่มหมวดหมู่เรียบร้อย", "success");
+
+        // โหลด category ใหม่
+        this.fetchCategories();
+      } catch (error) {
+        console.error(error);
+
+        Swal.fire(
+          "ผิดพลาด",
+          error.response?.data?.message || "เพิ่มหมวดหมู่ไม่สำเร็จ",
+          "error"
+        );
+      }
+    },
     async deleteCategory(category, event) {
       event.stopPropagation();
 
@@ -168,9 +235,7 @@ export default {
       if (result.isConfirmed) {
         try {
           this.isLoading = true;
-          await axios.delete(
-            `${SERVER_BASE_URL}/api/categories/${category.name}`
-          );
+          await api.delete(`/categories/${category.name}`);
           await this.fetchCategories();
           Swal.fire("ลบสำเร็จ!", "หมวดหมู่ถูกลบออกแล้ว", "success");
         } catch (error) {
@@ -186,41 +251,34 @@ export default {
     },
     async fetchCategories() {
       this.isLoading = true;
+
       try {
-        // 1. ดึงข้อมูลจาก Database มาก่อน
+        const response = await api.get("/categories");
+
         let dynamicCategories = [];
-        try {
-          const response = await axios.get(`${SERVER_BASE_URL}/api/categories`);
-          // ดึงมาเฉพาะชื่อ (รองรับทั้ง Array String หรือ Array Object)
-          dynamicCategories = response.data.map((c) =>
-            typeof c === "string" ? c : c.name
-          );
-        } catch (err) {
-          console.warn("ไม่สามารถดึงข้อมูลจาก DB ได้ หรือ DB ว่างเปล่า");
+
+        if (Array.isArray(response.data)) {
+          dynamicCategories = response.data.map((c) => ({
+            name: c.name,
+            icon: c.icon,
+          }));
         }
 
-        // 2. กรองเอาชื่อ "Other" ออกจากรายการที่ดึงมา (ถ้ามี) เพื่อป้องกันการซ้ำซ้อน
+        // ลบ other จาก DB
         const filteredDB = dynamicCategories.filter(
-          (name) => name.toLowerCase() !== "other"
+          (c) => c.name.toLowerCase() !== "other"
         );
 
-        // 3. รวมร่าง: [รายการจาก DB] + [Other (Hardcoded)]
-        // วิธีนี้จะทำให้ Other อยู่ท้ายสุดเสมอ และมีให้เห็นแน่นอน
-        const finalNames = [...filteredDB, "Other"];
+        // เพิ่ม other ไว้ท้าย
+        filteredDB.push({
+          name: "Other",
+          icon: this.icons.search,
+        });
 
-        // 4. กำหนด Icon (Mapping ชื่อกับ Icon)
-        const iconMap = {
-          "Engine Oil": this.icons.oil,
-          Tires: this.icons.tire,
-          "Brake Parts": this.icons.brake,
-          Other: this.icons.search,
-        };
-
-        // 5. นำข้อมูลใส่ตัวแปร categories เพื่อแสดงผล
-        this.categories = finalNames.map((name, index) => ({
-          name: name,
+        this.categories = filteredDB.map((c, index) => ({
           id: index + 1,
-          icon: iconMap[name] || this.icons.search, // ถ้าชื่อไม่ตรงใน Map ให้ใช้ Icon แว่นขยาย
+          name: c.name,
+          icon: c.icon || this.icons.search,
         }));
       } catch (error) {
         console.error("Fetch Categories Error:", error);
@@ -233,15 +291,11 @@ export default {
       this.isLoading = true;
       try {
         // ดึงสินค้า
-        const resProducts = await axios.get(
-          `${SERVER_BASE_URL}${API_PRODUCTS_ENDPOINT}?category=${categoryName}`
-        );
+        const resProducts = await api.get(`/products?category=${categoryName}`);
         this.currentCategoryProducts = resProducts.data;
 
         // ดึงยี่ห้อที่บันทึกไว้ใน DB ตามหมวดหมู่
-        const resBrands = await axios.get(
-          `${SERVER_BASE_URL}/api/brands?category=${categoryName}`
-        );
+        const resBrands = await api.get(`/brands?category=${categoryName}`);
 
         // รวมยี่ห้อจาก DB และยี่ห้อที่มีอยู่ในสินค้า (ป้องกันกรณียี่ห้อในสินค้าไม่มีในตาราง brands)
         const productBrands = new Set([
@@ -261,9 +315,7 @@ export default {
       this.isLoading = true;
       this.selectedProduct = null;
       try {
-        const response = await axios.get(
-          `${SERVER_BASE_URL}${API_PRODUCTS_ENDPOINT}/${productId}`
-        );
+        const response = await api.get(`/products/${productId}`);
         this.selectedProduct = response.data;
       } catch (error) {
         console.error(`Error fetching product ID ${productId}:`, error);
@@ -320,7 +372,7 @@ export default {
       while (normalized.startsWith("/")) {
         normalized = normalized.substring(1);
       }
-      return `${SERVER_BASE_URL}/${normalized}`;
+      return `${BASE_URL}/${normalized}`;
     },
 
     toggleBrandFilter(brand) {
@@ -354,9 +406,7 @@ export default {
       if (result.isConfirmed) {
         this.isLoading = true;
         try {
-          await axios.delete(
-            `${SERVER_BASE_URL}${API_PRODUCTS_ENDPOINT}/${productId}`
-          );
+          await api.delete(`/products/${productId}`);
           this.selectedProduct = null;
 
           // แจ้งเตือนสำเร็จแบบไฟล์ที่ 2
@@ -400,9 +450,7 @@ export default {
     },
     async fetchBrandsForEdit(categoryName) {
       try {
-        const res = await axios.get(
-          `${SERVER_BASE_URL}/api/brands?category=${categoryName}`
-        );
+        const res = await api.get(`/brands?category=${categoryName}`);
 
         const brandsFromDB = res.data.map((b) => b.name);
         this.brands = Array.from(new Set([...brandsFromDB, "Other"])).sort();
@@ -435,15 +483,11 @@ export default {
       this.isLoading = true;
       try {
         // 1. ดึงข้อมูลสินค้าทั้งหมดในหมวดหมู่นี้
-        const productRes = await axios.get(
-          `${SERVER_BASE_URL}${API_PRODUCTS_ENDPOINT}?category=${categoryName}`
-        );
+        const productRes = await api.get(`/products?category=${categoryName}`);
         this.currentCategoryProducts = productRes.data;
 
         // 2. ดึงรายชื่อยี่ห้อที่บันทึกไว้ใน Database (ตาราง brands)
-        const brandRes = await axios.get(
-          `${SERVER_BASE_URL}/api/brands?category=${categoryName}`
-        );
+        const brandRes = await api.get(`/brands?category=${categoryName}`);
 
         // ดึงชื่อยี่ห้อจาก Brand API (สมมติว่าเป็น Array ของ Object { name: '...' })
         const brandsFromDB = brandRes.data.map((b) => b.name);
@@ -496,7 +540,7 @@ export default {
       try {
         this.isLoading = true;
 
-        await axios.post(`${SERVER_BASE_URL}/api/brands`, {
+        await api.post("/brands", {
           name: formValues.name,
           abbreviation: formValues.abbreviation,
           category: this.selectedCategory.name,
@@ -530,7 +574,7 @@ export default {
       if (result.isConfirmed) {
         try {
           this.isLoading = true;
-          await axios.delete(`${SERVER_BASE_URL}/api/brands`, {
+          await api.delete("/brands", {
             data: {
               name: brandName,
               category: this.selectedCategory.name,
@@ -588,16 +632,9 @@ export default {
             formData.append("productImages", img.file); // 👈 แก้ตรงนี้
           });
         // 4️⃣ ส่งไป Backend
-        const response = await axios.put(
-          `${SERVER_BASE_URL}${API_PRODUCTS_ENDPOINT}/${productId}`,
-          formData,
-          {
-            headers: {
-              "Content-Type": "multipart/form-data",
-            },
-          }
-        );
-
+        const response = await api.put(`/products/${productId}`, formData, {
+          headers: { "Content-Type": "multipart/form-data" },
+        });
         this.selectedProduct = response.data.product;
         this.isEditing = false;
 
@@ -691,17 +728,8 @@ export default {
         // 4. ส่งข้อมูลไปยัง API
         // หมายเหตุ: หาก Backend ของคุณมีการตรวจสอบ Token (Auth Middleware)
         // คุณต้องส่ง Token ไปใน Header ด้วย
-        const token = localStorage.getItem("token");
 
-        const response = await axios.post(
-          `${SERVER_BASE_URL}/api/orders`,
-          orderPayload,
-          {
-            headers: {
-              Authorization: `Bearer ${token}`, // ส่ง Token เพื่อยืนยันตัวตน
-            },
-          }
-        );
+        const response = await api.post("/orders", orderPayload);
 
         this.currentOrderId = response.data._id;
         this.orderStatus = "pending";
@@ -741,10 +769,9 @@ export default {
           const encodedOldName = encodeURIComponent(category.name);
 
           // 1. ส่งข้อมูลไปแก้ไข
-          const response = await axios.put(
-            `${SERVER_BASE_URL}/api/categories/${encodedOldName}`,
-            { name: newName.trim() }
-          );
+          const response = await api.put(`/categories/${encodedOldName}`, {
+            name: newName.trim(),
+          });
 
           // 2. ตรวจสอบ Response (ถ้า Backend ตอบกลับมาสำเร็จ)
           if (response.status === 200 || response.status === 201) {
@@ -785,9 +812,7 @@ export default {
         }
 
         try {
-          const res = await axios.get(
-            `${SERVER_BASE_URL}/api/orders/${this.currentOrderId}`
-          );
+          const res = await api.get(`/orders/${this.currentOrderId}`);
           const latestStatus = res.data.status;
 
           if (latestStatus !== "pending") {
@@ -831,9 +856,7 @@ export default {
       if (!newCategory) return;
 
       try {
-        const res = await axios.get(
-          `${SERVER_BASE_URL}/api/brands?category=${newCategory}`
-        );
+        const res = await api.get(`/brands?category=${newCategory}`);
 
         const brandsFromDB = res.data.map((b) => b.name);
 
@@ -880,6 +903,11 @@ export default {
         <h3 class="section-title">
           <span v-if="isLoading" class="loading-text">(กำลังโหลด...)</span>
         </h3>
+
+        <div class="settings-gear" @click="toggleCategoryMode">
+          <i class="fa-solid fa-gear"></i>
+        </div>
+
         <div v-if="categories.length > 0" class="category-grid">
           <button
             v-for="category in categories"
@@ -888,8 +916,9 @@ export default {
             @click="selectCategory(category)"
             style="position: relative"
           >
+            <!-- ปุ่ม edit delete -->
             <div
-              v-if="category.name !== 'Other'"
+              v-if="showCategoryActions && category.name !== 'Other'"
               class="category-actions"
               @click.stop
             >
@@ -907,8 +936,17 @@ export default {
                 <i class="fas fa-trash"></i>
               </button>
             </div>
+
+            <!-- ICON -->
+            <div class="category-icon">
+  <i :class="category.icon"></i>
+</div>
+
+            <!-- NAME -->
             <span class="category-name">{{ category.name }}</span>
           </button>
+
+          <!-- ADD CATEGORY -->
           <button class="category-card add-btn-dashed" @click="addNewCategory">
             <div class="category-icon add-icon">
               <svg
@@ -924,6 +962,7 @@ export default {
             <span class="category-name">เพิ่มหมวดหมู่</span>
           </button>
         </div>
+
         <p v-else-if="!isLoading">ไม่พบหมวดหมู่สินค้าในระบบ</p>
       </section>
       <section
@@ -1026,7 +1065,7 @@ export default {
                   :src="normalizeImageUrl(product.images[0].url)"
                   :alt="product.productName"
                   :class="{ 'grayscale-img': product.quantity <= 0 }"
-                  style="width: 100%; height: 100%; object-fit: cover"
+                  style="width: 100%; height: 100%; object-fit: contain"
                 />
                 <span v-else>[รูปภาพ: {{ product.productName }}]</span>
                 <div v-if="product.quantity <= 0" class="out-of-stock-label">
@@ -1072,10 +1111,7 @@ export default {
       <section v-else-if="isEditing" class="edit-product-section">
         <div class="detail-container">
           <div class="detail-header-actions">
-            <h3
-              class="section-title"
-              style="color: var(--text-primary); margin: 0"
-            >
+            <h3 class="section-title" style="color: #333; margin: 0">
               แก้ไขข้อมูลสินค้า
             </h3>
           </div>
@@ -1135,6 +1171,13 @@ export default {
                     required
                     class="form-control"
                     style="flex: 2"
+                  />
+                  <input
+                    v-model="editFormData.currency"
+                    type="text"
+                    readonly
+                    class="form-control"
+                    style="flex: 1; background: #eee"
                   />
                 </div>
               </div>
@@ -1491,8 +1534,7 @@ export default {
     </div>
   </div>
 </template>
-
-<style scoped>
+<style>
 *,
 *::before,
 *::after {
@@ -1525,6 +1567,13 @@ export default {
   padding: 28px 16px;
   border: 1px solid var(--border);
   transition: 0.3s ease;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  gap: 12px; /* ⭐ เพิ่มบรรทัดนี้ */
 }
 
 .category-card:hover {
@@ -1537,6 +1586,7 @@ export default {
   font-size: 1rem;
   font-weight: 600;
   color: var(--text-primary);
+  order: 2; /* ชื่ออยู่ล่าง */
 }
 
 .category-icon {
@@ -1544,7 +1594,10 @@ export default {
   height: 32px;
   margin-bottom: 8px;
   color: var(--primary);
+  order: 1;
+  font-size: 28px;
 }
+
 .category-card:hover .category-icon {
   color: var(--primary-hover);
 }
@@ -3021,5 +3074,78 @@ export default {
   color: var(--danger);
   border-color: rgba(239, 68, 68, 0.4);
   transform: translateY(-2px);
+}
+.settings-gear {
+  position: fixed;
+  top: 80px;
+  right: 25px;
+  width: 45px;
+  height: 45px;
+  background: white;
+  border-radius: 50%;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  z-index: 999;
+}
+
+.settings-gear i {
+  font-size: 18px;
+  color: #333;
+  transition: transform 0.3s ease;
+}
+
+.settings-gear:hover {
+  background: #f5f5f5;
+  transform: rotate(90deg);
+}
+
+.swal-icon-grid{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:12px;
+  margin-top:10px;
+}
+
+.swal-icon-item{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:14px;
+  border:1px solid #e5e7eb;
+  border-radius:10px;
+  cursor:pointer;
+  transition:all .2s ease;
+  background:white;
+}
+
+.swal-icon-item:hover{
+  border-color:#6366f1;
+  background:#f5f7ff;
+  transform:translateY(-2px);
+}
+
+.swal-icon-item svg{
+  width:26px;
+  height:26px;
+}
+
+.swal-icon-label{
+  font-size:12px;
+  margin-top:4px;
+  color:#6b7280;
+}
+
+.swal-icon-item input:checked ~ *{
+  color:#6366f1;
+}
+
+.swal-icon-item:has(input:checked){
+  border-color:#6366f1;
+  background:#eef2ff;
 }
 </style>

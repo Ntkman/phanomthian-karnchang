@@ -64,7 +64,7 @@
 
     <!-- ================= TABLES ================= -->
     <div class="table-grid">
-      <div class="card clickable" >
+      <div class="card clickable">
         <div class="card-header">
           <span>สถานะคำร้อง</span>
           <div style="display: flex; gap: 10px; flex-wrap: wrap">
@@ -88,35 +88,28 @@
               @change="handleOrderFilterChange"
             />
             <button class="expand-btn" @click="openFullscreen('orderStatus')">
-      ⛶
-    </button>
+              ⛶
+            </button>
           </div>
         </div>
 
         <div class="chart-wrapper stacked-chart">
-  
-  <!-- Doughnut -->
-  <div class="main-chart">
-    <canvas ref="orderStatusChart"></canvas>
-  </div>
+          <div class="main-chart">
+            <canvas ref="orderStatusChart"></canvas>
+          </div>
 
-  <!-- หัวข้อเล็ก -->
-  <div class="sub-title">
-    หมายเหตุที่พบบ่อย (Top 4)
-  </div>
+          <div class="sub-title">หมายเหตุที่พบบ่อย</div>
 
-  <!-- Reject Reasons -->
-  <div class="sub-chart">
-    <canvas ref="rejectReasonChart"></canvas>
-  </div>
-
-</div>
+          <div class="sub-chart">
+            <canvas ref="rejectReasonChart"></canvas>
+          </div>
+        </div>
       </div>
 
       <!-- ================= TOP PRODUCTS TABLE ================= -->
       <div class="card">
         <div class="card-header">
-          <span>อะไหล่ขายดี</span>
+          <span>อะไหล่ใช้บ่อย</span>
 
           <div style="display: flex; gap: 8px">
             <!-- Category Filter -->
@@ -132,8 +125,12 @@
               <option :value="5">Top 5</option>
               <option :value="10">Top 10</option>
             </select>
-             <input type="date" v-model="topStartDate" @change="loadTopProducts" />
-  <input type="date" v-model="topEndDate" @change="loadTopProducts" />
+            <input
+              type="date"
+              v-model="topStartDate"
+              @change="loadTopProducts"
+            />
+            <input type="date" v-model="topEndDate" @change="loadTopProducts" />
           </div>
           <button class="expand-btn" @click="openFullscreen('topProducts')">
             ⛶
@@ -184,7 +181,7 @@ export default {
       loadingChart: false,
       chartReady: false, // ⭐ สำคัญมาก (fix crash)
       topStartDate: "",
-topEndDate: "",
+      topEndDate: "",
       // ===== Other Data =====
       loadingSummary: true,
       orderStatusChart: null,
@@ -278,32 +275,38 @@ topEndDate: "",
         options: {
           responsive: true,
           maintainAspectRatio: false,
-
-          animation: false, // 🔥 ปิด animation กัน crash
+          animation: false,
 
           scales: {
             x: {
               title: {
                 display: true,
                 text: this.getXAxisLabel(),
+                color: "#ffffff", // ✅ เพิ่มตรงนี้
               },
-              ticks: { color: "#e5e7eb" },
+              ticks: { color: "#ffffff" }, // เปลี่ยนจาก e5e7eb
               grid: { color: "rgba(255,255,255,0.05)" },
             },
             y: {
               title: {
                 display: true,
                 text: "รายได้ (บาท)",
+                color: "#ffffff", // ✅ เพิ่มตรงนี้
               },
               ticks: {
                 callback: (value) => `฿${value.toLocaleString()}`,
-                color: "#e5e7eb",
+                color: "#ffffff",
               },
               grid: { color: "rgba(255,255,255,0.05)" },
             },
           },
 
           plugins: {
+            legend: {
+              labels: {
+                color: "#ffffff", // ✅ ทำให้ legend เป็นสีขาว
+              },
+            },
             tooltip: {
               callbacks: {
                 label: (context) => {
@@ -337,9 +340,9 @@ topEndDate: "",
       this.loadingChart = false;
     },
     handleOrderFilterChange() {
-  this.loadOrderStatusChart();
-  this.loadTopRejectReasons();
-},
+      this.loadOrderStatusChart();
+      this.loadTopRejectReasons();
+    },
 
     /* ---------- Back Drilldown ---------- */
     goBack() {
@@ -380,7 +383,7 @@ topEndDate: "",
 
       const values = filteredData.map((d) => d.total);
       const backgroundColors = filteredData.map((d) =>
-        d._id === "confirmed" ? "#22c55e" : "#ef4444"
+        d._id === "confirmed" ? "#22c55e" : "#DF6A6A"
       );
       if (this.orderStatusChart) {
         this.orderStatusChart.destroy();
@@ -403,7 +406,13 @@ topEndDate: "",
           maintainAspectRatio: false,
           animation: false,
           plugins: {
-            legend: { position: "bottom" },
+            legend: {
+              position: "bottom",
+              labels: {
+                color: "#e5e7eb",
+                font: { size: 12 },
+              },
+            },
             tooltip: {
               callbacks: {
                 label: (ctx) => {
@@ -508,54 +517,79 @@ topEndDate: "",
     },
 
     async loadTopProducts() {
-  const params = new URLSearchParams();
+      const params = new URLSearchParams();
 
-  if (this.selectedCategory)
-    params.append("category", this.selectedCategory);
+      if (this.selectedCategory)
+        params.append("category", this.selectedCategory);
 
-  if (this.topStartDate)
-    params.append("startDate", this.topStartDate);
+      if (this.topStartDate) params.append("startDate", this.topStartDate);
 
-  if (this.topEndDate)
-    params.append("endDate", this.topEndDate);
+      if (this.topEndDate) params.append("endDate", this.topEndDate);
 
-  const res = await api.get(
-    `/dashboard/top-products-table?${params.toString()}`
-  );
+      const res = await api.get(
+        `/dashboard/top-products-table?${params.toString()}`
+      );
 
-  const data = res.data
-    .sort((a, b) => b.qty - a.qty)
-    .slice(0, this.topLimit);
+      const data = res.data
+        .sort((a, b) => b.qty - a.qty)
+        .slice(0, this.topLimit);
 
-  const labels = data.map((p) => p.name);
-  const values = data.map((p) => p.qty);
+      const labels = data.map((p) => p.name);
+      const values = data.map((p) => p.qty);
 
-  if (this.topProductsChart) {
-    this.topProductsChart.destroy();
-  }
+      if (this.topProductsChart) {
+        this.topProductsChart.destroy();
+      }
 
-  await this.$nextTick();
+      await this.$nextTick();
 
-  this.topProductsChart = new Chart(this.$refs.topProductsChart, {
-    type: "bar",
-    data: {
-      labels,
-      datasets: [
-        {
-          label: "จำนวนที่ขายได้",
-          data: values,
-          borderWidth: 1,
+      this.topProductsChart = new Chart(this.$refs.topProductsChart, {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [
+            {
+              label: "จำนวนที่ขายได้",
+              data: values,
+              borderWidth: 1,
+            },
+          ],
         },
-      ],
+        options: {
+          indexAxis: "y",
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false,
+
+          plugins: {
+            legend: {
+              labels: {
+                color: "#e5e7eb",
+              },
+            },
+          },
+
+          scales: {
+            x: {
+              ticks: {
+                color: "#e5e7eb",
+              },
+              grid: {
+                color: "rgba(255,255,255,0.05)",
+              },
+            },
+            y: {
+              ticks: {
+                color: "#e5e7eb",
+              },
+              grid: {
+                display: false,
+              },
+            },
+          },
+        },
+      });
     },
-    options: {
-      indexAxis: "y",
-      responsive: true,
-      maintainAspectRatio: false,
-      animation: false,
-    },
-  });
-},
 
     async loadCategories() {
       this.categories = (await api.get("/categories")).data.map((c) => c.name);
@@ -568,36 +602,33 @@ topEndDate: "",
       return "";
     },
     openFullscreen(type) {
-  this.fullscreenChart = type;
-  this.isFullscreen = true;
+      this.fullscreenChart = type;
+      this.isFullscreen = true;
 
-  this.$nextTick(() => {
-    let sourceChart = null;
+      this.$nextTick(() => {
+        let sourceChart = null;
 
-    if (type === "revenue") {
-      sourceChart = this.revenueChart;
-    } else if (type === "topProducts") {
-      sourceChart = this.topProductsChart;
-    } else if (type === "orderStatus") {
-      sourceChart = this.orderStatusChart;   // ✅ เพิ่มตรงนี้
-    }
+        if (type === "revenue") {
+          sourceChart = this.revenueChart;
+        } else if (type === "topProducts") {
+          sourceChart = this.topProductsChart;
+        } else if (type === "orderStatus") {
+          sourceChart = this.orderStatusChart;
+        }
 
-    if (!sourceChart) return;
+        if (!sourceChart) return;
 
-    if (this.fullscreenChartInstance) {
-      this.fullscreenChartInstance.destroy();
-    }
+        if (this.fullscreenChartInstance) {
+          this.fullscreenChartInstance.destroy();
+        }
 
-    this.fullscreenChartInstance = new Chart(
-      this.$refs.fullscreenCanvas,
-      {
-        type: sourceChart.config.type,
-        data: JSON.parse(JSON.stringify(sourceChart.data)),
-        options: JSON.parse(JSON.stringify(sourceChart.options)),
-      }
-    );
-  });
-},
+        this.fullscreenChartInstance = new Chart(this.$refs.fullscreenCanvas, {
+          type: sourceChart.config.type,
+          data: JSON.parse(JSON.stringify(sourceChart.data)),
+          options: JSON.parse(JSON.stringify(sourceChart.options)),
+        });
+      });
+    },
 
     closeFullscreen() {
       if (this.fullscreenChartInstance) {
@@ -607,55 +638,72 @@ topEndDate: "",
       this.isFullscreen = false;
     },
     async loadTopRejectReasons() {
-  const params = new URLSearchParams();
+      const params = new URLSearchParams();
+      if (this.orderFilters.startDate)
+        params.append("startDate", this.orderFilters.startDate);
 
-  // ❌ ไม่ต้องส่ง status
-  // if (this.orderFilters.status)
-  //   params.append("status", this.orderFilters.status);
+      if (this.orderFilters.endDate)
+        params.append("endDate", this.orderFilters.endDate);
 
-  if (this.orderFilters.startDate)
-    params.append("startDate", this.orderFilters.startDate);
+      const res = await api.get(
+        `/dashboard/top-reject-reasons?${params.toString()}`
+      );
 
-  if (this.orderFilters.endDate)
-    params.append("endDate", this.orderFilters.endDate);
+      const labels = res.data.map((r) => r._id || "ไม่ระบุ");
+      const values = res.data.map((r) => r.total);
 
-  const res = await api.get(
-    `/dashboard/top-reject-reasons?${params.toString()}`
-  );
-
-  const labels = res.data.map(r => r._id || "ไม่ระบุ");
-  const values = res.data.map(r => r.total);
-
-  if (this.rejectReasonChart) {
-    this.rejectReasonChart.destroy();
-  }
-
-  await this.$nextTick();
-
-  this.rejectReasonChart = new Chart(this.$refs.rejectReasonChart, {
-    type: "bar",
-    data: {
-      labels,
-      datasets: [
-        {
-          label: "จำนวนครั้ง",
-          data: values,
-          borderWidth: 1,
-        },
-      ],
-    },
-    options: {
-      indexAxis: "y",
-      responsive: true,
-      maintainAspectRatio: false,
-      animation: false,
-      plugins: { legend: { display: false } },
-      scales: {
-        x: { beginAtZero: true, ticks: { precision: 0 } }
+      if (this.rejectReasonChart) {
+        this.rejectReasonChart.destroy();
       }
-    }
-  });
-},
+
+      await this.$nextTick();
+
+      this.rejectReasonChart = new Chart(this.$refs.rejectReasonChart, {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [
+            {
+              label: "จำนวนครั้ง",
+              data: values,
+              borderWidth: 1,
+            },
+          ],
+        },
+        options: {
+          indexAxis: "y",
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false,
+
+          plugins: {
+            legend: { display: false },
+          },
+
+          scales: {
+            x: {
+              beginAtZero: true,
+              ticks: {
+                precision: 0,
+                color: "#ffffff", // ✅ ตัวเลขด้านล่าง
+              },
+              grid: {
+                color: "rgba(255,255,255,0.05)",
+              },
+            },
+
+            y: {
+              ticks: {
+                color: "#ffffff", // ✅ ตัวหนังสือเหตุผล (ฝั่งซ้าย)
+              },
+              grid: {
+                display: false,
+              },
+            },
+          },
+        },
+      });
+    },
   },
 
   /* ================= LIFECYCLE ================= */
@@ -695,8 +743,8 @@ topEndDate: "",
     }
 
     if (this.rejectReasonChart) {
-  this.rejectReasonChart.destroy();
-}
+      this.rejectReasonChart.destroy();
+    }
   },
 };
 </script>
@@ -985,7 +1033,6 @@ select:focus {
   color: white;
 }
 
-/* FULLSCREEN */
 .fullscreen-overlay {
   position: fixed;
   inset: 0;
@@ -1026,7 +1073,6 @@ select:focus {
   position: relative;
 }
 
-/* ===== Stacked Chart (Status + Reason) ===== */
 .stacked-chart {
   display: flex;
   flex-direction: column;
@@ -1049,4 +1095,25 @@ select:focus {
   position: relative;
   height: 120px;
 }
+
+input[type="date"] {
+  background: #1f2233;
+  color: #ffffff;
+  border: 1px solid #2f3149;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+input[type="date"]:focus {
+  outline: none;
+  border-color: #3b82f6;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+  opacity: 0.8;
+  cursor: pointer;
+}
+
 </style>
