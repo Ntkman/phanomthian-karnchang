@@ -384,8 +384,6 @@ beforeUnmount() {
       localStorage.removeItem("user");
       this.showProfileMenu = false;
       this.$router.push("/");
-      this.showProfileMenu = false;
-      this.$router.push("/");
     },
     toggleEmployee() {
       this.openEmployee = !this.openEmployee;
