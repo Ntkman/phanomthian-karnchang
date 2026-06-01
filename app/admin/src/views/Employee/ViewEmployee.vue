@@ -46,8 +46,8 @@
           <p class="code">#{{ employee.employeeCode }}</p>
 
           <span class="status" :class="employee.status">
-            {{ employee.status }}
-          </span>
+  {{ translateStatus(employee.status) }}
+</span>
         </div>
       </div>
 
@@ -108,8 +108,8 @@ export default {
     return {
       employee: null,
       employeeCode: this.$route.params.employeeCode,
-      loading: true,     // ✅ เพิ่ม
-      error: null        // ✅ เพิ่ม
+      loading: true,
+      error: null
     };
   },
   computed: {
@@ -121,7 +121,7 @@ export default {
 }
   },
   methods: {
-    async fetchEmployee() {
+  async fetchEmployee() {
     try {
       this.loading = true;
       this.error = null;
@@ -135,10 +135,19 @@ export default {
       this.loading = false;
     }
   },
-    formatDate(date) {
-      return new Date(date).toLocaleDateString('th-TH');
-    },
+
+  formatDate(date) {
+    return new Date(date).toLocaleDateString('th-TH');
   },
+
+  translateStatus(status) {
+    const map = {
+      active: "ทำงานอยู่",
+      inactive: "ไม่ได้ทำงาน"
+    }
+    return map[status] || status
+  }
+},
   mounted() {
     this.fetchEmployee();
   },

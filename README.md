@@ -1,93 +1,191 @@
-# Final project
+# ระบบจัดการสต๊อกอะไหล่ (Stock Management System)
 
+ระบบจัดการสต๊อกอะไหล่รถยนต์ สำหรับบริหารจัดการสินค้า พนักงาน และคำร้องขอเบิกอะไหล่ภายในองค์กร
 
+---
 
-## Getting started
+## Tech Stack
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+| ส่วน | เทคโนโลยี |
+|------|-----------|
+| Frontend | Vue.js 3, Vue Router 4, Axios, Chart.js, SweetAlert2 |
+| Backend | Node.js, Express.js 5 |
+| Database | MongoDB (Mongoose) |
+| Auth | JWT (JSON Web Token), bcryptjs |
+| File Upload | Multer |
+| Dev Tools | Vue CLI 5, Babel, ESLint, Nodemon |
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+---
 
-## Add your files
-
-* [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+## โครงสร้างโปรเจค
 
 ```
-cd existing_repo
-git remote add origin https://gitlab.com/Ntkman/final-project.git
-git branch -M main
-git push -uf origin main
+stock-finalproject/
+├── app/
+│   ├── admin/          # Vue.js Frontend
+│   │   ├── src/
+│   │   │   ├── components/     # Layout, Dashboard, Login
+│   │   │   ├── views/          # หน้าต่างๆ แยกตามหมวด
+│   │   │   │   ├── Employee/
+│   │   │   │   ├── Ecommerce/Products/
+│   │   │   │   ├── Stock/
+│   │   │   │   ├── Request/
+│   │   │   │   └── Settings/
+│   │   │   ├── services/       # api.js (Axios instance)
+│   │   │   └── router.js
+│   │   ├── .env.development
+│   │   └── .env.production
+│   └── api/            # Express.js Backend
+│       ├── src/
+│       │   ├── controllers/
+│       │   ├── models/
+│       │   ├── routes/
+│       │   ├── middleware/
+│       │   └── index.js
+│       ├── uploads/            # รูปภาพที่ upload
+│       ├── .env.development
+│       └── .env.production
+└── README.md
 ```
 
-## Integrate with your tools
+---
 
-* [Set up project integrations](https://gitlab.com/Ntkman/final-project/-/settings/integrations)
+## ฟีเจอร์หลัก
 
-## Collaborate with your team
+- **Authentication** — เข้าสู่ระบบด้วย username/password พร้อม role-based access
+- **Dashboard** — กราฟยอดขาย สินค้าขายดี และสรุปข้อมูลภาพรวม
+- **จัดการพนักงาน** — เพิ่ม แก้ไข ดูข้อมูลพนักงาน แผนก และตำแหน่ง
+- **จัดการอะไหล่** — เพิ่ม แก้ไข จัดการหมวดหมู่และยี่ห้อสินค้า
+- **คลังอะไหล่** — ภาพรวม รับเข้า เบิกออก ปรับดุล และประวัติการเคลื่อนไหว
+- **คำร้องขอ** — ยื่นคำร้องขอเบิกอะไหล่และติดตามสถานะ
+- **โปรไฟล์** — แก้ไขข้อมูลส่วนตัวและรูปโปรไฟล์
 
-* [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+### Role ผู้ใช้งาน
 
-## Test and Deploy
+| Role | สิทธิ์ |
+|------|--------|
+| `admin` | เข้าถึงได้ทุกหน้า รวมถึง Dashboard และจัดการพนักงาน |
+| `employee` | เข้าถึงเฉพาะหน้ารายการอะไหล่และคำร้องขอ |
 
-Use the built-in continuous integration in GitLab.
+---
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+## การติดตั้งและรันโปรเจค
 
-***
+### ข้อกำหนดเบื้องต้น
 
-# Editing this README
+- Node.js >= 16
+- MongoDB (local หรือ MongoDB Atlas)
+- npm
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+---
 
-## Suggestions for a good README
+### 1. Clone โปรเจค
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+```bash
+git clone https://gitlab.com/Ntkman/final-project.git
+cd final-project
+```
 
-## Name
-Choose a self-explaining name for your project.
+---
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+### 2. ตั้งค่า Backend (API)
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+```bash
+cd app/api
+npm install
+```
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+สร้างไฟล์ `.env.development` ในโฟลเดอร์ `app/api/`:
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+```env
+PORT=5000
+MONGO_URI=mongodb://localhost:27017/stockdb
+JWT_SECRET=your_secret_key_here
+```
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+รัน Backend:
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+```bash
+# Development (พร้อม hot-reload)
+npm run dev
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+# Production
+npm start
+```
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+API จะรันที่ `http://localhost:5000`
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+---
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+### 3. ตั้งค่า Frontend (Admin)
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+```bash
+cd app/admin
+npm install
+```
 
-## License
-For open source projects, say how it is licensed.
+ไฟล์ `.env.development` และ `.env.production` มีอยู่แล้วในโปรเจค:
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+```env
+# .env.development
+VUE_APP_API_URL=http://localhost:5000
+
+# .env.production
+VUE_APP_API_URL=https://final-project-hhy8.onrender.com
+```
+
+รัน Frontend:
+
+```bash
+# Development
+npm run serve
+
+# Build สำหรับ Production
+npm run build
+
+# Lint
+npm run lint
+```
+
+Frontend จะรันที่ `http://localhost:8080`
+
+---
+
+## Environment Variables
+
+### Frontend (`app/admin`)
+
+| ตัวแปร | คำอธิบาย |
+|--------|----------|
+| `VUE_APP_API_URL` | URL ของ Backend API |
+
+### Backend (`app/api`)
+
+| ตัวแปร | คำอธิบาย |
+|--------|----------|
+| `PORT` | Port ที่ Server รัน (default: 5000) |
+| `MONGO_URI` | MongoDB connection string |
+| `JWT_SECRET` | Secret key สำหรับ sign JWT token |
+
+---
+
+## API Endpoints หลัก
+
+| Method | Path | คำอธิบาย |
+|--------|------|----------|
+| POST | `/api/auth/login` | เข้าสู่ระบบ |
+| GET | `/api/employees` | ดึงรายการพนักงาน |
+| GET | `/api/products` | ดึงรายการอะไหล่ |
+| POST | `/api/products` | เพิ่มอะไหล่ใหม่ |
+| GET | `/api/stock` | ดึงข้อมูลคลังสินค้า |
+| POST | `/api/stock/in` | รับสินค้าเข้าคลัง |
+| POST | `/api/stock/out` | เบิกสินค้าออกคลัง |
+| GET | `/api/orders` | ดึงรายการคำร้องขอ |
+| GET | `/api/dashboard` | ข้อมูล Dashboard |
+
+---
+
+## Deployment
+
+- **Backend** deploy บน [Render](https://render.com) — `https://final-project-hhy8.onrender.com`
+- **Frontend** build ด้วย `npm run build` แล้ว deploy ไฟล์จาก `dist/`

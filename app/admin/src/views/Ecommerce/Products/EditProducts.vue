@@ -159,13 +159,12 @@ async function saveProduct() {
   const API_URL = "http://localhost:5000/api/products";
 
   try {
-    const response = await axios.post(API_URL, formData, {
+    await axios.post(API_URL, formData, {
       headers: {
         "Content-Type": "multipart/form-data",
       },
     });
 
-    console.log("Product saved successfully:", response.data);
     showSuccessMessage.value = true;
     setTimeout(() => {
       showSuccessMessage.value = false;

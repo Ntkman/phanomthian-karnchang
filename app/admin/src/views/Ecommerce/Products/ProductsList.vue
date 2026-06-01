@@ -2,18 +2,19 @@
 import api from "@/services/api";
 import { BASE_URL } from "@/services/api";
 import Swal from "sweetalert2";
-console.log("Current User Data:", localStorage.getItem("user"));
 const icons = {
-  battery:
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="10" width="18" height="10" rx="2" ry="2"></rect><line x1="12" y1="21" x2="12" y2="24"></line><line x1="8" y1="7" x2="8" y2="10"></line><line x1="16" y1="7" x2="16" y2="10"></line></svg>',
-  tire: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 2v2M12 20v2M22 12h-2M4 12H2"></path></svg>',
-  oil: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 10.7a4 4 0 0 0-5.4-5.4l-.7.7a4 4 0 0 0 5.4 5.4z"></path><path d="M11 7L4 4 3 15 11 18z"></path><path d="M12 11l4 2-2 4-4-2z"></path></svg>',
-  brake:
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><line x1="8" y1="12" x2="16" y2="12"></line></svg>',
-  search:
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>',
+  battery: "fas fa-car-battery",   // แบตเตอรี่
+  tire: "fas fa-circle-notch",     // ยาง / ล้อ
+  oil: "fas fa-oil-can",           // น้ำมันเครื่อง
+  brake: "fas fa-stop-circle",     // เบรก
+  engine: "fas fa-cog",            // เครื่องยนต์
+  suspension: "fas fa-car-side",   // ช่วงล่าง
+  tools: "fas fa-tools",           // เครื่องมือช่าง
+  electrical: "fas fa-bolt",       // ระบบไฟฟ้า
+  filter: "fas fa-filter",         // ไส้กรอง
+  cooling: "fas fa-fan",           // ระบบระบายความร้อน
+  search: "fas fa-search"          // หมวดอื่นๆ
 };
-
 export default {
   name: "ProductPage",
   data() {
@@ -108,8 +109,8 @@ export default {
 
   methods: {
     toggleCategoryMode() {
-    this.showCategoryActions = !this.showCategoryActions;
-  },
+      this.showCategoryActions = !this.showCategoryActions;
+    },
     increaseCartQty(index) {
       const item = this.cart[index];
       if (item.quantity < item.stock) {
@@ -124,45 +125,96 @@ export default {
     },
     // *** ดึงรายการหมวดหมู่ (Category List) ***
     async addNewCategory() {
-      // สร้างรายการ Icon ให้เลือก (อ้างอิงจากตัวแปร icons ที่คุณมี)
+      const iconGrid = Object.keys(this.icons)
+  .map(
+    (key) => `
+<label class="swal-icon-item">
+  <input type="radio" name="swal-icon" value="${key}" hidden>
 
+  <div style="font-size:22px">
+    <i class="${this.icons[key]}"></i>
+  </div>
+
+  <span class="swal-icon-label">${key}</span>
+</label>
+`
+  )
+  .join("");
       const { value: formValues } = await Swal.fire({
         title: "เพิ่มหมวดหมู่ใหม่",
-        html: `<div style="text-align: left; font-family: sans-serif;">
-        <label style="display:block; margin-bottom:5px;">ชื่อหมวดหมู่</label>
-        <input id="swal-input-name" class="swal2-input" placeholder="เช่น ช่วงล่าง, น้ำมันเครื่อง" style="margin-top:0; width:80%">
-      </div>`,
-        focusConfirm: false,
+        width: 600,
+        html: `
+<div style="text-align:left">
+
+<label style="display:block;font-weight:600;">
+ชื่อหมวดหมู่
+</label>
+
+<input 
+id="swal-input-name" 
+class="swal2-input" 
+placeholder="เช่น น้ำมันเครื่อง"
+style="width:100%;margin:0;box-sizing:border-box;"
+>
+
+<label style="display:block;margin-top:15px;font-weight:600;">
+เลือก Icon
+</label>
+
+<div class="swal-icon-grid">
+${iconGrid}
+</div>
+</div>
+`,
         showCancelButton: true,
         confirmButtonText: "บันทึก",
-        cancelButtonText: "ยกเลิก",
+
         preConfirm: () => {
-          const name = document.getElementById("swal-input-name").value;
-          const iconKey = document.querySelector(
-            'input[name="swal-icon"]:checked'
-          ).value;
-          if (!name) {
-            Swal.showValidationMessage("กรุณากรอกชื่อหมวดหมู่");
-          }
-          return { name: name.trim(), iconKey: iconKey };
-        },
+  const name = document.getElementById("swal-input-name").value;
+
+  const iconSelected = document.querySelector(
+    'input[name="swal-icon"]:checked'
+  );
+
+  if (!name) {
+    Swal.showValidationMessage("กรุณากรอกชื่อหมวดหมู่");
+    return;
+  }
+
+  let iconValue = this.icons.search; // default icon
+
+  if (iconSelected) {
+    iconValue = this.icons[iconSelected.value];
+  }
+
+  return {
+    name: name.trim(),
+    icon: iconValue,
+  };
+},
       });
 
-      if (formValues) {
-        try {
-          this.isLoading = true;
-          // ส่งทั้ง name และ iconKey ไปที่ Backend (Backend ต้องรองรับฟิลด์ icon ด้วย)
-          await api.post("/categories", {
-            name: formValues.name,
-            icon: formValues.iconKey,
-          });
-          await this.fetchCategories();
-          Swal.fire("สำเร็จ!", "เพิ่มหมวดหมู่เรียบร้อยแล้ว", "success");
-        } catch (error) {
-          Swal.fire("เกิดข้อผิดพลาด", "ไม่สามารถเพิ่มหมวดหมู่ได้", "error");
-        } finally {
-          this.isLoading = false;
-        }
+      // ❗ ถ้ากด Cancel จะหยุดตรงนี้
+      if (!formValues) return;
+
+      try {
+        await api.post("/categories", {
+          name: formValues.name,
+          icon: formValues.icon,
+        });
+
+        Swal.fire("สำเร็จ", "เพิ่มหมวดหมู่เรียบร้อย", "success");
+
+        // โหลด category ใหม่
+        this.fetchCategories();
+      } catch (error) {
+        console.error(error);
+
+        Swal.fire(
+          "ผิดพลาด",
+          error.response?.data?.message || "เพิ่มหมวดหมู่ไม่สำเร็จ",
+          "error"
+        );
       }
     },
     async deleteCategory(category, event) {
@@ -198,41 +250,34 @@ export default {
     },
     async fetchCategories() {
       this.isLoading = true;
+
       try {
-        // 1. ดึงข้อมูลจาก Database มาก่อน
+        const response = await api.get("/categories");
+
         let dynamicCategories = [];
-        try {
-          const response = await api.get("/categories");
-          // ดึงมาเฉพาะชื่อ (รองรับทั้ง Array String หรือ Array Object)
-          dynamicCategories = response.data.map((c) =>
-            typeof c === "string" ? c : c.name
-          );
-        } catch (err) {
-          console.warn("ไม่สามารถดึงข้อมูลจาก DB ได้ หรือ DB ว่างเปล่า");
+
+        if (Array.isArray(response.data)) {
+          dynamicCategories = response.data.map((c) => ({
+            name: c.name,
+            icon: c.icon,
+          }));
         }
 
-        // 2. กรองเอาชื่อ "Other" ออกจากรายการที่ดึงมา (ถ้ามี) เพื่อป้องกันการซ้ำซ้อน
+        // ลบ other จาก DB
         const filteredDB = dynamicCategories.filter(
-          (name) => name.toLowerCase() !== "other"
+          (c) => c.name.toLowerCase() !== "other"
         );
 
-        // 3. รวมร่าง: [รายการจาก DB] + [Other (Hardcoded)]
-        // วิธีนี้จะทำให้ Other อยู่ท้ายสุดเสมอ และมีให้เห็นแน่นอน
-        const finalNames = [...filteredDB, "Other"];
+        // เพิ่ม other ไว้ท้าย
+        filteredDB.push({
+          name: "Other",
+          icon: this.icons.search,
+        });
 
-        // 4. กำหนด Icon (Mapping ชื่อกับ Icon)
-        const iconMap = {
-          "Engine Oil": this.icons.oil,
-          Tires: this.icons.tire,
-          "Brake Parts": this.icons.brake,
-          Other: this.icons.search,
-        };
-
-        // 5. นำข้อมูลใส่ตัวแปร categories เพื่อแสดงผล
-        this.categories = finalNames.map((name, index) => ({
-          name: name,
+        this.categories = filteredDB.map((c, index) => ({
           id: index + 1,
-          icon: iconMap[name] || this.icons.search, // ถ้าชื่อไม่ตรงใน Map ให้ใช้ Icon แว่นขยาย
+          name: c.name,
+          icon: c.icon || this.icons.search,
         }));
       } catch (error) {
         console.error("Fetch Categories Error:", error);
@@ -529,11 +574,11 @@ export default {
         try {
           this.isLoading = true;
           await api.delete("/brands", {
-  data: {
-    name: brandName,
-    category: this.selectedCategory.name,
-  },
-});
+            data: {
+              name: brandName,
+              category: this.selectedCategory.name,
+            },
+          });
           this.brands = this.brands.filter((b) => b !== brandName);
 
           Swal.fire({
@@ -586,11 +631,9 @@ export default {
             formData.append("productImages", img.file); // 👈 แก้ตรงนี้
           });
         // 4️⃣ ส่งไป Backend
-        const response = await api.put(
-  `/products/${productId}`,
-  formData,
-  { headers: { "Content-Type": "multipart/form-data" } }
-);
+        const response = await api.put(`/products/${productId}`, formData, {
+          headers: { "Content-Type": "multipart/form-data" },
+        });
         this.selectedProduct = response.data.product;
         this.isEditing = false;
 
@@ -702,64 +745,119 @@ export default {
       }
     },
     async editCategory(category, event) {
-      event.stopPropagation();
+  event.stopPropagation();
 
-      const { value: newName } = await Swal.fire({
-        title: "แก้ไขชื่อหมวดหมู่",
-        input: "text",
-        inputValue: category.name,
-        inputLabel: `จากชื่อเดิม: ${category.name}`,
-        showCancelButton: true,
-        confirmButtonText: "บันทึก",
-        cancelButtonText: "ยกเลิก",
-        inputValidator: (value) => {
-          if (!value || !value.trim()) return "กรุณากรอกชื่อหมวดหมู่";
-        },
-      });
+  const iconGrid = Object.keys(this.icons)
+    .map(
+      (key) => `
+<label class="swal-icon-item">
+  <input 
+    type="radio" 
+    name="swal-icon" 
+    value="${key}" 
+    hidden
+    ${this.icons[key] === category.icon ? "checked" : ""}
+  >
 
-      // ตรวจสอบว่าชื่อใหม่ไม่ว่าง และไม่ซ้ำกับชื่อเดิม
-      if (newName && newName.trim() && newName.trim() !== category.name) {
-        try {
-          this.isLoading = true;
+  <div style="font-size:22px">
+    <i class="${this.icons[key]}"></i>
+  </div>
 
-          const encodedOldName = encodeURIComponent(category.name);
+  <span class="swal-icon-label">${key}</span>
+</label>
+`
+    )
+    .join("");
 
-          // 1. ส่งข้อมูลไปแก้ไข
-          const response = await api.put(
-  `/categories/${encodedOldName}`,
-            { name: newName.trim() }
-          );
+  const { value: formValues } = await Swal.fire({
+    title: "แก้ไขหมวดหมู่",
+    width: 600,
+    html: `
+<div style="text-align:left">
 
-          // 2. ตรวจสอบ Response (ถ้า Backend ตอบกลับมาสำเร็จ)
-          if (response.status === 200 || response.status === 201) {
-            // 3. 🚩 สำคัญ: อัปเดตข้อมูลในหน้าจอทันทีโดยไม่ต้อง Refresh
-            await this.fetchCategories();
+<label style="font-weight:600">ชื่อหมวดหมู่</label>
 
-            // ถ้ากำลังเลือกหมวดหมู่นั้นอยู่ ให้เปลี่ยนชื่อที่เลือกด้วย
-            if (
-              this.selectedCategory &&
-              this.selectedCategory.name === category.name
-            ) {
-              this.selectedCategory.name = newName.trim();
-            }
-          }
-        } catch (error) {
-          console.error("Error updating category:", error);
+<input 
+id="swal-input-name" 
+class="swal2-input"
+value="${category.name}"
+style="width:100%;margin:0"
+/>
 
-          // 🚩 ถ้าชื่อเปลี่ยนไปแล้วแต่ยัง Error ให้เช็คว่าเกิดจาก fetchCategories หรือไม่
-          if (error.response?.status === 404) {
-            // กรณีนี้อาจเกิดจากชื่อใน DB เปลี่ยนไปแล้วแต่ Frontend ยังจำชื่อเก่าอยู่
-            await this.fetchCategories();
-          } else {
-            alert(
-              error.response?.data?.message || "เกิดข้อผิดพลาดในการเชื่อมต่อ"
-            );
-          }
-        } finally {
-          this.isLoading = false;
-        }
+
+<label style="margin-top:15px;font-weight:600;display:block">
+เลือก Icon
+</label>
+
+<div class="swal-icon-grid">
+${iconGrid}
+</div>
+
+</div>
+`,
+    showCancelButton: true,
+    confirmButtonText: "บันทึก",
+    cancelButtonText: "ยกเลิก",
+
+    preConfirm: () => {
+      const name = document.getElementById("swal-input-name").value;
+
+      const iconSelected = document.querySelector(
+        'input[name="swal-icon"]:checked'
+      );
+
+      if (!name) {
+        Swal.showValidationMessage("กรุณากรอกชื่อหมวดหมู่");
+        return;
       }
+
+      let iconValue = category.icon;
+
+      if (iconSelected) {
+        iconValue = this.icons[iconSelected.value];
+      }
+
+      return {
+        name: name.trim(),
+        icon: iconValue,
+      };
     },
+  });
+
+  if (!formValues) return;
+
+  try {
+    this.isLoading = true;
+
+    const encodedOldName = encodeURIComponent(category.name);
+
+    await api.put(`/categories/${encodedOldName}`, {
+      name: formValues.name,
+      icon: formValues.icon,
+    });
+
+    await this.fetchCategories();
+
+    if (
+      this.selectedCategory &&
+      this.selectedCategory.name === category.name
+    ) {
+      this.selectedCategory.name = formValues.name;
+      this.selectedCategory.icon = formValues.icon;
+    }
+
+    Swal.fire("สำเร็จ", "แก้ไขหมวดหมู่เรียบร้อย", "success");
+  } catch (error) {
+    Swal.fire(
+      "ผิดพลาด",
+      error.response?.data?.message || "ไม่สามารถแก้ไขหมวดหมู่ได้",
+      "error"
+    );
+  } finally {
+    this.isLoading = false;
+  }
+  
+},
     // ฟังก์ชันตรวจสอบสถานะจาก Backend ทุกๆ 3 วินาที
     startPollingStatus() {
       const timer = setInterval(async () => {
@@ -836,7 +934,6 @@ export default {
 
 <template>
   <div class="product-page">
-    <div class="product-page"></div>
     <div class="page-content">
       <div class="cart-floating-btn" @click="showCartModal = true">
         <div class="cart-icon">
@@ -860,9 +957,11 @@ export default {
         <h3 class="section-title">
           <span v-if="isLoading" class="loading-text">(กำลังโหลด...)</span>
         </h3>
+
         <div class="settings-gear" @click="toggleCategoryMode">
-  <i class="fa-solid fa-gear"></i>
-</div>
+          <i class="fa-solid fa-gear"></i>
+        </div>
+
         <div v-if="categories.length > 0" class="category-grid">
           <button
             v-for="category in categories"
@@ -871,6 +970,7 @@ export default {
             @click="selectCategory(category)"
             style="position: relative"
           >
+            <!-- ปุ่ม edit delete -->
             <div
               v-if="showCategoryActions && category.name !== 'Other'"
               class="category-actions"
@@ -890,8 +990,17 @@ export default {
                 <i class="fas fa-trash"></i>
               </button>
             </div>
+
+            <!-- ICON -->
+            <div class="category-icon">
+  <i :class="category.icon"></i>
+</div>
+
+            <!-- NAME -->
             <span class="category-name">{{ category.name }}</span>
           </button>
+
+          <!-- ADD CATEGORY -->
           <button class="category-card add-btn-dashed" @click="addNewCategory">
             <div class="category-icon add-icon">
               <svg
@@ -907,6 +1016,7 @@ export default {
             <span class="category-name">เพิ่มหมวดหมู่</span>
           </button>
         </div>
+
         <p v-else-if="!isLoading">ไม่พบหมวดหมู่สินค้าในระบบ</p>
       </section>
       <section
@@ -922,7 +1032,7 @@ export default {
             <span v-if="isLoading" class="loading-text">(กำลังโหลด...)</span>
           </h3>
           <div class="sort-options">
-            <label for="sort-by">จัดเรียงโดย  </label>
+            <label for="sort-by">จัดเรียงโดย </label>
             <select id="sort-by" v-model="sortCriteria">
               <option value="price_asc">ราคา น้อยไปมาก</option>
               <option value="price_desc">ราคา มากไปน้อย</option>
@@ -1009,7 +1119,7 @@ export default {
                   :src="normalizeImageUrl(product.images[0].url)"
                   :alt="product.productName"
                   :class="{ 'grayscale-img': product.quantity <= 0 }"
-                  style="width: 100%; height: 100%; object-fit: cover"
+                  style="width: 100%; height: 100%; object-fit: contain"
                 />
                 <span v-else>[รูปภาพ: {{ product.productName }}]</span>
                 <div v-if="product.quantity <= 0" class="out-of-stock-label">
@@ -1055,7 +1165,7 @@ export default {
       <section v-else-if="isEditing" class="edit-product-section">
         <div class="detail-container">
           <div class="detail-header-actions">
-            <h3 class="section-title" style="color: #333; margin: 0">
+            <h3 class="section-title" style="color: #ffffff; margin: 0">
               แก้ไขข้อมูลสินค้า
             </h3>
           </div>
@@ -1121,7 +1231,7 @@ export default {
                     type="text"
                     readonly
                     class="form-control"
-                    style="flex: 1; background: #eee"
+                    style="flex: 1;"
                   />
                 </div>
               </div>
@@ -1255,9 +1365,7 @@ export default {
                 :disabled="selectedProduct.quantity <= 0"
               >
                 {{
-                  selectedProduct.quantity > 0
-                    ? "เพิ่มลงตะกร้า"
-                    : "สินค้าหมด"
+                  selectedProduct.quantity > 0 ? "เพิ่มลงตะกร้า" : "สินค้าหมด"
                 }}
               </button>
             </div>
@@ -1480,7 +1588,7 @@ export default {
     </div>
   </div>
 </template>
-<style scoped>
+<style>
 *,
 *::before,
 *::after {
@@ -1513,6 +1621,13 @@ export default {
   padding: 28px 16px;
   border: 1px solid var(--border);
   transition: 0.3s ease;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  gap: 12px; /* ⭐ เพิ่มบรรทัดนี้ */
 }
 
 .category-card:hover {
@@ -1525,6 +1640,7 @@ export default {
   font-size: 1rem;
   font-weight: 600;
   color: var(--text-primary);
+  order: 2; /* ชื่ออยู่ล่าง */
 }
 
 .category-icon {
@@ -1532,7 +1648,10 @@ export default {
   height: 32px;
   margin-bottom: 8px;
   color: var(--primary);
+  order: 1;
+  font-size: 28px;
 }
+
 .category-card:hover .category-icon {
   color: var(--primary-hover);
 }
@@ -1898,6 +2017,7 @@ export default {
   border-radius: 12px;
   line-height: 1.8;
   font-size: 1rem;
+  white-space: pre-line;
 }
 
 .specs-list {
@@ -2128,7 +2248,8 @@ export default {
   border: 1px solid rgba(148, 163, 184, 0.15);
   border-radius: 14px;
   padding: 12px 16px;
-  color: var(--text-primary);
+  color: #ffffff;
+  caret-color: #ffffff;
   transition: all 0.25s ease;
 }
 
@@ -2140,6 +2261,12 @@ export default {
 .form-control:focus {
   border-color: var(--primary);
   box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25);
+  color: #ffffff;
+}
+
+.form-control::selection {
+  background: rgba(99, 102, 241, 0.35);
+  color: #ffffff;
 }
 
 .form-row {
@@ -3018,7 +3145,7 @@ export default {
   height: 45px;
   background: white;
   border-radius: 50%;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -3036,5 +3163,51 @@ export default {
 .settings-gear:hover {
   background: #f5f5f5;
   transform: rotate(90deg);
+}
+
+.swal-icon-grid{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:12px;
+  margin-top:10px;
+}
+
+.swal-icon-item{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:14px;
+  border:1px solid #e5e7eb;
+  border-radius:10px;
+  cursor:pointer;
+  transition:all .2s ease;
+  background:white;
+}
+
+.swal-icon-item:hover{
+  border-color:#6366f1;
+  background:#f5f7ff;
+  transform:translateY(-2px);
+}
+
+.swal-icon-item svg{
+  width:26px;
+  height:26px;
+}
+
+.swal-icon-label{
+  font-size:12px;
+  margin-top:4px;
+  color:#6b7280;
+}
+
+.swal-icon-item input:checked ~ *{
+  color:#6366f1;
+}
+
+.swal-icon-item:has(input:checked){
+  border-color:#6366f1;
+  background:#eef2ff;
 }
 </style>

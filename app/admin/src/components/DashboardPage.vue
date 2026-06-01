@@ -22,10 +22,9 @@
         <div class="card-header">
           <span>รายได้ตามช่วงเวลา</span>
 
-          <div style="display: flex; gap: 8px; align-items: center">
+          <div style="display:flex;gap:8px;align-items:center">
             <button v-if="level !== 'quarter'" class="back-btn" @click="goBack">
-              <span class="arrow">←</span>
-              ย้อนกลับ
+              <span class="arrow">←</span> ย้อนกลับ
             </button>
 
             <select v-model="year">
@@ -33,10 +32,11 @@
                 {{ currentYear - (i - 1) }}
               </option>
             </select>
+
             <div class="compare-box">
               <span class="compare-label">เปรียบเทียบ:</span>
 
-              <label v-for="i in 5" :key="'cmp-' + i" class="compare-item">
+              <label v-for="i in 5" :key="'cmp-'+i" class="compare-item">
                 <input
                   type="checkbox"
                   :value="currentYear - (i - 1)"
@@ -46,6 +46,7 @@
                 {{ currentYear - (i - 1) }}
               </label>
             </div>
+
             <button class="expand-btn" @click="openFullscreen('revenue')">
               ⛶
             </button>
@@ -53,7 +54,10 @@
         </div>
 
         <div class="chart-wrapper">
-          <div v-if="loadingChart" class="chart-loading">กำลังโหลดกราฟ...</div>
+          <div v-if="loadingChart" class="chart-loading">
+            กำลังโหลดกราฟ...
+          </div>
+
           <canvas
             ref="revenueChart"
             :key="level + '-' + year + '-' + quarter + '-' + month"
@@ -64,18 +68,19 @@
 
     <!-- ================= TABLES ================= -->
     <div class="table-grid">
-      <div class="card clickable" >
+
+      <!-- ================= ORDER STATUS ================= -->
+      <div class="card clickable">
         <div class="card-header">
           <span>สถานะคำร้อง</span>
-          <div style="display: flex; gap: 10px; flex-wrap: wrap">
-            <select
-              v-model="orderFilters.status"
-              @change="handleOrderFilterChange"
-            >
+
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <select v-model="orderFilters.status" @change="handleOrderFilterChange">
               <option value="">สถานะทั้งหมด</option>
               <option value="confirmed">ยืนยันแล้ว</option>
               <option value="cancelled">ยกเลิกแล้ว</option>
             </select>
+
             <input
               type="date"
               v-model="orderFilters.startDate"
@@ -87,94 +92,104 @@
               v-model="orderFilters.endDate"
               @change="handleOrderFilterChange"
             />
+
             <button class="expand-btn" @click="openFullscreen('orderStatus')">
-      ⛶
-    </button>
+              ⛶
+            </button>
           </div>
         </div>
 
         <div class="chart-wrapper stacked-chart">
-  
-  <!-- Doughnut -->
-  <div class="main-chart">
-    <canvas ref="orderStatusChart"></canvas>
-  </div>
-
-  <!-- หัวข้อเล็ก -->
-  <div class="sub-title">
-    หมายเหตุที่พบบ่อย
-  </div>
-
-  <!-- Reject Reasons -->
-  <div class="sub-chart">
-    <canvas ref="rejectReasonChart"></canvas>
-  </div>
-
-</div>
-      </div>
-
-      <!-- ================= TOP PRODUCTS TABLE ================= -->
-      <div class="card">
-        <!-- ================= TOP PRODUCTS ================= -->
-        <div class="card top-products-card">
-
-          <!-- HEADER -->
-          <div class="card-header">
-            <span>อะไหล่ใช้บ่อย</span>
-
-            <div class="header-actions">
-              <button class="filter-btn" @click="showTopFilter = !showTopFilter">
-                ⚙ Filter
-              </button>
-
-              <button class="expand-btn" @click="openFullscreen('topProducts')">
-                ⛶
-              </button>
-            </div>
+          <div class="main-chart">
+            <canvas ref="orderStatusChart"></canvas>
           </div>
 
-          <!-- POPOVER -->
-          <div v-if="showTopFilter" class="filter-popover">
-            <label>หมวดหมู่</label>
-            <select v-model="selectedCategory">
-              <option value="">ทุกหมวดหมู่</option>
-              <option v-for="c in categories" :key="c" :value="c">
-                {{ c }}
-              </option>
-            </select>
-
-            <label>แสดงผล</label>
-            <select v-model="topLimit">
-              <option :value="5">Top 5</option>
-              <option :value="10">Top 10</option>
-            </select>
-
-            <label>ช่วงวันที่</label>
-            <input type="date" v-model="topStartDate" />
-            <input type="date" v-model="topEndDate" />
-
-            <button class="apply-btn" @click="applyTopFilter">
-              Apply
-            </button>
+          <div class="sub-title">
+            หมายเหตุที่พบบ่อย
           </div>
 
-          <!-- CHART -->
-          <div class="chart-wrapper">
-            <canvas ref="topProductsChart"></canvas>
+          <div class="sub-chart">
+            <canvas ref="rejectReasonChart"></canvas>
           </div>
         </div>
       </div>
+
+
+      <!-- ================= TOP PRODUCTS ================= -->
+      <div class="card top-products-card">
+
+        <!-- HEADER -->
+        <div class="card-header">
+          <span>อะไหล่ใช้บ่อย</span>
+
+          <div class="header-actions">
+            <button
+              class="filter-btn"
+              @click="showTopFilter = !showTopFilter"
+            >
+              ⚙ Filter
+            </button>
+
+            <button
+              class="expand-btn"
+              @click="openFullscreen('topProducts')"
+            >
+              ⛶
+            </button>
+          </div>
+        </div>
+
+        <!-- FILTER POPOVER -->
+        <div v-if="showTopFilter" class="filter-popover">
+
+          <label>หมวดหมู่</label>
+          <select v-model="selectedCategory">
+            <option value="">ทุกหมวดหมู่</option>
+            <option v-for="c in categories" :key="c" :value="c">
+              {{ c }}
+            </option>
+          </select>
+
+          <label>แสดงผล</label>
+          <select v-model="topLimit">
+            <option :value="5">Top 5</option>
+            <option :value="10">Top 10</option>
+          </select>
+
+          <label>ช่วงวันที่</label>
+          <input type="date" v-model="topStartDate" />
+          <input type="date" v-model="topEndDate" />
+
+          <button class="apply-btn" @click="applyTopFilter">
+            Apply
+          </button>
+
+        </div>
+
+        <!-- CHART -->
+        <div class="chart-wrapper">
+          <canvas ref="topProductsChart"></canvas>
+        </div>
+
+      </div>
+
     </div>
+
+
+    <!-- ================= FULLSCREEN ================= -->
     <div v-if="isFullscreen" class="fullscreen-overlay">
       <div class="fullscreen-card">
+
         <div class="fullscreen-header">
           <span>แสดงผลแบบเต็มหน้าจอ</span>
           <button @click="closeFullscreen">✕</button>
         </div>
 
         <canvas ref="fullscreenCanvas"></canvas>
+
       </div>
     </div>
+
   </div>
 </template>
 
@@ -187,7 +202,6 @@ export default {
 
   data() {
     return {
-      // ===== Drilldown State =====
       level: "quarter",
       year: new Date().getFullYear(),
       currentYear: new Date().getFullYear(),
@@ -195,31 +209,33 @@ export default {
       month: null,
       compareYears: [],
       requestId: 0,
-      // ===== Top Products =====
+
       topProductsChart: null,
       topLimit: 5,
       rejectReasonChart: null,
-      // ===== Chart Lifecycle Control =====
+
       revenueChart: null,
       loadingChart: false,
-      chartReady: false, // ⭐ สำคัญมาก (fix crash)
+      chartReady: false,
+
       topStartDate: "",
       topEndDate: "",
-      // ===== Other Data =====
+
       loadingSummary: true,
       orderStatusChart: null,
-      orderRange: "7d",
+
       kpis: [],
       pendingOrders: [],
-      lowStock: null,
       topProducts: [],
+
       selectedCategory: "",
       categories: [],
       showTopFilter: false,
 
       isFullscreen: false,
-      fullscreenChart: null, // 'revenue' | 'topProducts'
+      fullscreenChart: null,
       fullscreenChartInstance: null,
+
       orderFilters: {
         status: "",
         startDate: "",
@@ -228,7 +244,6 @@ export default {
     };
   },
 
-  /* ================= WATCHERS ================= */
   watch: {
     year() {
       this.resetDrilldown();
@@ -239,16 +254,13 @@ export default {
     },
   },
 
-  /* ================= METHODS ================= */
   methods: {
-    /* ---------- Reset Drilldown ---------- */
     resetDrilldown() {
       this.level = "quarter";
       this.quarter = null;
       this.month = null;
     },
 
-    /* ---------- Load Revenue Chart ---------- */
     async loadRevenue() {
       this.requestId++;
       const currentRequest = this.requestId;
@@ -269,7 +281,6 @@ export default {
 
       const res = await api.get(`/dashboard/revenue-drill?${params}`);
 
-      // 🔥 ถ้ามี request ใหม่เกิดขึ้น → ทิ้ง response เก่า
       if (currentRequest !== this.requestId) return;
 
       const datasets = res.data.datasets.map((d) => ({
@@ -279,17 +290,14 @@ export default {
         borderWidth: 2,
       }));
 
-      /* ---------- Destroy Old Chart ---------- */
       if (this.revenueChart) {
         this.revenueChart.destroy();
         this.revenueChart = null;
       }
 
       await this.$nextTick();
-
       if (!this.$refs.revenueChart) return;
 
-      /* ---------- Create New Chart ---------- */
       this.revenueChart = new Chart(this.$refs.revenueChart, {
         type: "line",
         data: {
@@ -299,32 +307,38 @@ export default {
         options: {
           responsive: true,
           maintainAspectRatio: false,
-
-          animation: false, // 🔥 ปิด animation กัน crash
+          animation: false,
 
           scales: {
             x: {
               title: {
                 display: true,
                 text: this.getXAxisLabel(),
+                color: "#ffffff",
               },
-              ticks: { color: "#e5e7eb" },
+              ticks: { color: "#ffffff" },
               grid: { color: "rgba(255,255,255,0.05)" },
             },
             y: {
               title: {
                 display: true,
                 text: "รายได้ (บาท)",
+                color: "#ffffff",
               },
               ticks: {
                 callback: (value) => `฿${value.toLocaleString()}`,
-                color: "#e5e7eb",
+                color: "#ffffff",
               },
               grid: { color: "rgba(255,255,255,0.05)" },
             },
           },
 
           plugins: {
+            legend: {
+              labels: {
+                color: "#ffffff",
+              },
+            },
             tooltip: {
               callbacks: {
                 label: (context) => {
@@ -336,7 +350,6 @@ export default {
           },
 
           onClick: (evt, elements) => {
-            if (this.loadingChart) return;
             if (!elements.length) return;
 
             const index = elements[0].index;
@@ -357,12 +370,12 @@ export default {
       this.chartReady = true;
       this.loadingChart = false;
     },
-    handleOrderFilterChange() {
-  this.loadOrderStatusChart();
-  this.loadTopRejectReasons();
-},
 
-    /* ---------- Back Drilldown ---------- */
+    handleOrderFilterChange() {
+      this.loadOrderStatusChart();
+      this.loadTopRejectReasons();
+    },
+
     goBack() {
       if (!this.chartReady) return;
 
@@ -389,7 +402,7 @@ export default {
       if (this.orderFilters.endDate)
         params.append("endDate", this.orderFilters.endDate);
 
-      const res = await api.get(`/dashboard/order-status?${params.toString()}`);
+      const res = await api.get(`/dashboard/order-status?${params}`);
 
       const filteredData = res.data.filter((d) =>
         ["confirmed", "cancelled"].includes(d._id)
@@ -400,9 +413,7 @@ export default {
       );
 
       const values = filteredData.map((d) => d.total);
-      const backgroundColors = filteredData.map((d) =>
-        d._id === "confirmed" ? "#22c55e" : "#ef4444"
-      );
+
       if (this.orderStatusChart) {
         this.orderStatusChart.destroy();
       }
@@ -414,7 +425,7 @@ export default {
           datasets: [
             {
               data: values,
-              backgroundColor: backgroundColors,
+              backgroundColor: ["#22c55e", "#DF6A6A"],
               borderWidth: 2,
             },
           ],
@@ -424,7 +435,13 @@ export default {
           maintainAspectRatio: false,
           animation: false,
           plugins: {
-            legend: { position: "bottom" },
+            legend: {
+              position: "bottom",
+              labels: {
+                color: "#e5e7eb",
+                font: { size: 12 },
+              },
+            },
             tooltip: {
               callbacks: {
                 label: (ctx) => {
@@ -442,6 +459,7 @@ export default {
         },
       });
     },
+
     async loadSummary() {
       const res = await api.get("/dashboard/summary");
 
@@ -454,10 +472,7 @@ export default {
         {
           label: "สินค้าใกล้หมด",
           value: res.data.lowStock,
-          route: {
-            path: "/main/stock/stock-overview",
-            query: { status: "warning" },
-          },
+          route: "/main/stock/stock-overview",
         },
         {
           label: "คำสั่งซื้อวันนี้",
@@ -484,172 +499,79 @@ export default {
       this.loadingSummary = false;
     },
 
-    async loadPendingOrders() {
-      this.pendingOrders = (await api.get("/dashboard/pending-orders")).data;
-    },
+    async loadTopProducts() {
+      const params = new URLSearchParams();
 
-    async loadLowStock() {
-      const res = await api.get("/dashboard/low-stock-chart");
+      if (this.selectedCategory)
+        params.append("category", this.selectedCategory);
 
-      const labels = res.data.map((p) => p.name);
-      const values = res.data.map((p) => p.qty);
+      if (this.topStartDate) params.append("startDate", this.topStartDate);
+      if (this.topEndDate) params.append("endDate", this.topEndDate);
 
-      this.$nextTick(() => {
-        if (!this.$refs.lowStock) return;
-        if (this.lowStock) this.lowStock.destroy();
+      const res = await api.get(
+        `/dashboard/top-products-table?${params.toString()}`
+      );
 
-        this.lowStock = new Chart(this.$refs.lowStock, {
-          type: "bar",
-          data: {
-            labels,
-            datasets: [
-              {
-                label: "จำนวนคงเหลือ",
-                data: values,
-                borderWidth: 2,
-              },
-            ],
-          },
-          options: {
-            responsive: true,
-            animation: false,
-            maintainAspectRatio: false,
-            scales: {
-              y: {
-                beginAtZero: true,
-                ticks: {
-                  precision: 0,
-                  stepSize: 1,
-                },
-              },
+      const data = res.data
+        .sort((a, b) => b.qty - a.qty)
+        .slice(0, this.topLimit);
+
+      const labels = data.map((p) => p.name);
+      const values = data.map((p) => p.qty);
+
+      if (this.topProductsChart) this.topProductsChart.destroy();
+
+      await this.$nextTick();
+
+      this.topProductsChart = new Chart(this.$refs.topProductsChart, {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [
+            {
+              label: "จำนวนที่ขายได้",
+              data: values,
             },
+          ],
+        },
+        options: {
+          indexAxis: "y",
+          responsive: true,
+          maintainAspectRatio: false,
+
+          scales: {
+            x: {
+              ticks: { color: "#ffffff" },
+              grid: { color: "rgba(255,255,255,0.05)" }
+            },
+            y: {
+              ticks: { color: "#ffffff" },
+              grid: { color: "rgba(255,255,255,0.05)" }
+            }
           },
-        });
+
+          plugins: {
+            legend: {
+              labels: {
+                color: "#ffffff"
+              }
+            }
+          }
+        },
       });
     },
-
-    async loadTopProducts() {
-  const params = new URLSearchParams();
-
-  if (this.selectedCategory)
-    params.append("category", this.selectedCategory);
-
-  if (this.topStartDate)
-    params.append("startDate", this.topStartDate);
-
-  if (this.topEndDate)
-    params.append("endDate", this.topEndDate);
-
-  const res = await api.get(
-    `/dashboard/top-products-table?${params.toString()}`
-  );
-
-  const data = res.data
-    .sort((a, b) => b.qty - a.qty)
-    .slice(0, this.topLimit);
-
-  const labels = data.map((p) => p.name);
-  const values = data.map((p) => p.qty);
-
-  if (this.topProductsChart) {
-    this.topProductsChart.destroy();
-  }
-
-  await this.$nextTick();
-
-  this.topProductsChart = new Chart(this.$refs.topProductsChart, {
-    type: "bar",
-    data: {
-      labels,
-      datasets: [
-        {
-          label: "จำนวนที่ขายได้",
-          data: values,
-          borderWidth: 1,
-        },
-      ],
-    },
-    options: {
-      indexAxis: "y",
-      responsive: true,
-      maintainAspectRatio: false,
-      animation: false,
-    },
-  });
-},
 
     async loadCategories() {
       this.categories = (await api.get("/categories")).data.map((c) => c.name);
     },
 
-    getXAxisLabel() {
-      if (this.level === "quarter") return "ไตรมาส";
-      if (this.level === "month") return "เดือน";
-      if (this.level === "day") return "วันที่";
-      return "";
-    },
-    openFullscreen(type) {
-  this.fullscreenChart = type;
-  this.isFullscreen = true;
-
-  this.$nextTick(() => {
-    let sourceChart = null;
-
-    if (type === "revenue") {
-      sourceChart = this.revenueChart;
-    } else if (type === "topProducts") {
-      sourceChart = this.topProductsChart;
-    } else if (type === "orderStatus") {
-      sourceChart = this.orderStatusChart;   // ✅ เพิ่มตรงนี้
-    }
-
-    if (!sourceChart) return;
-
-    if (this.fullscreenChartInstance) {
-      this.fullscreenChartInstance.destroy();
-    }
-
-    this.fullscreenChartInstance = new Chart(
-      this.$refs.fullscreenCanvas,
-      {
-        type: sourceChart.config.type,
-        data: JSON.parse(JSON.stringify(sourceChart.data)),
-        options: JSON.parse(JSON.stringify(sourceChart.options)),
-      }
-    );
-  });
-},
-
-    closeFullscreen() {
-      if (this.fullscreenChartInstance) {
-        this.fullscreenChartInstance.destroy();
-        this.fullscreenChartInstance = null;
-      }
-      this.isFullscreen = false;
-    },
     async loadTopRejectReasons() {
-      const params = new URLSearchParams();
+      const res = await api.get("/dashboard/top-reject-reasons");
 
-      // ❌ ไม่ต้องส่ง status
-      // if (this.orderFilters.status)
-      //   params.append("status", this.orderFilters.status);
+      const labels = res.data.map((r) => r._id || "ไม่ระบุ");
+      const values = res.data.map((r) => r.total);
 
-      if (this.orderFilters.startDate)
-        params.append("startDate", this.orderFilters.startDate);
-
-      if (this.orderFilters.endDate)
-        params.append("endDate", this.orderFilters.endDate);
-
-      const res = await api.get(
-        `/dashboard/top-reject-reasons?${params.toString()}`
-      );
-
-      const labels = res.data.map(r => r._id || "ไม่ระบุ");
-      const values = res.data.map(r => r.total);
-
-      if (this.rejectReasonChart) {
-        this.rejectReasonChart.destroy();
-      }
+      if (this.rejectReasonChart) this.rejectReasonChart.destroy();
 
       await this.$nextTick();
 
@@ -661,7 +583,6 @@ export default {
             {
               label: "จำนวนครั้ง",
               data: values,
-              borderWidth: 1,
             },
           ],
         },
@@ -670,22 +591,63 @@ export default {
           responsive: true,
           maintainAspectRatio: false,
           animation: false,
-          plugins: { legend: { display: false } },
+
+          plugins: {
+            legend: {
+              labels: {
+                color: "#e5e7eb",
+              },
+            },
+          },
+
           scales: {
-            x: { beginAtZero: true, ticks: { precision: 0 } }
-          }
-        }
+            x: {
+              ticks: {
+                color: "#e5e7eb",
+              },
+              grid: {
+                color: "rgba(255,255,255,0.05)",
+              },
+            },
+            y: {
+              ticks: {
+                color: "#e5e7eb",
+              },
+              grid: {
+                display: false,
+              },
+            },
+          },
+        },
       });
     },
+
     applyTopFilter() {
       this.loadTopProducts();
       this.showTopFilter = false;
     },
+
+    getXAxisLabel() {
+      if (this.level === "quarter") return "ไตรมาส";
+      if (this.level === "month") return "เดือน";
+      if (this.level === "day") return "วันที่";
+      return "";
+    },
+
     formatThaiLabels(labels) {
       const thaiMonths = [
-        "ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.",
-        "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.",
-        "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."
+        "ม.ค.",
+        "ก.พ.",
+        "มี.ค.",
+        "เม.ย.",
+        "พ.ค.",
+        "มิ.ย.",
+        "ก.ค.",
+        "ส.ค.",
+        "ก.ย.",
+        "ต.ค.",
+        "พ.ย.",
+        "ธ.ค.",
       ];
 
       if (this.level === "quarter") {
@@ -698,13 +660,44 @@ export default {
 
       return labels;
     },
+
+    openFullscreen(type) {
+      this.fullscreenChart = type;
+      this.isFullscreen = true;
+
+      this.$nextTick(() => {
+        let sourceChart = null;
+
+        if (type === "revenue") sourceChart = this.revenueChart;
+        if (type === "topProducts") sourceChart = this.topProductsChart;
+        if (type === "orderStatus") sourceChart = this.orderStatusChart;
+
+        if (!sourceChart) return;
+
+        if (this.fullscreenChartInstance)
+          this.fullscreenChartInstance.destroy();
+
+        this.fullscreenChartInstance = new Chart(
+          this.$refs.fullscreenCanvas,
+          {
+            type: sourceChart.config.type,
+            data: JSON.parse(JSON.stringify(sourceChart.data)),
+            options: JSON.parse(JSON.stringify(sourceChart.options)),
+          }
+        );
+      });
+    },
+
+    closeFullscreen() {
+      if (this.fullscreenChartInstance)
+        this.fullscreenChartInstance.destroy();
+
+      this.isFullscreen = false;
+    },
   },
 
-  /* ================= LIFECYCLE ================= */
   mounted() {
     this.loadSummary();
-    this.loadPendingOrders();
-    this.loadLowStock();
     this.loadCategories();
     this.loadTopProducts();
     this.loadRevenue();
@@ -713,32 +706,11 @@ export default {
   },
 
   beforeUnmount() {
-    if (this.revenueChart) {
-      this.revenueChart.stop();
-      this.revenueChart.destroy();
-      this.revenueChart = null;
-    }
-    if (this.topProductsChart) {
-      this.topProductsChart.destroy();
-    }
-    if (this.fullscreenChartInstance) {
-      this.fullscreenChartInstance.destroy();
-    }
-    if (this.orderStatusChart) {
-      this.orderStatusChart.stop();
-      this.orderStatusChart.destroy();
-      this.orderStatusChart = null;
-    }
-
-    if (this.lowStock) {
-      this.lowStock.stop();
-      this.lowStock.destroy();
-      this.lowStock = null;
-    }
-
-    if (this.rejectReasonChart) {
-  this.rejectReasonChart.destroy();
-}
+    if (this.revenueChart) this.revenueChart.destroy();
+    if (this.topProductsChart) this.topProductsChart.destroy();
+    if (this.orderStatusChart) this.orderStatusChart.destroy();
+    if (this.rejectReasonChart) this.rejectReasonChart.destroy();
+    if (this.fullscreenChartInstance) this.fullscreenChartInstance.destroy();
   },
 };
 </script>
@@ -1027,7 +999,6 @@ select:focus {
   color: white;
 }
 
-/* FULLSCREEN */
 .fullscreen-overlay {
   position: fixed;
   inset: 0;
@@ -1068,7 +1039,6 @@ select:focus {
   position: relative;
 }
 
-/* ===== Stacked Chart (Status + Reason) ===== */
 .stacked-chart {
   display: flex;
   flex-direction: column;
@@ -1093,12 +1063,12 @@ select:focus {
 }
 
 /* ===== Top Products Fix ===== */
-.top-products-card {
+/* .top-products-card {
   border: none !important;
   box-shadow: none !important;
   background: transparent !important;
   padding: 0 !important;
-}
+} */
 
 .header-actions {
   display: flex;

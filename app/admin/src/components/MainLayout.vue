@@ -231,7 +231,6 @@
 <script>
 import { BASE_URL } from '@/services/api';
 
-console.log("Current User Data:", localStorage.getItem("user"));
 export default {
   name: "MainLayout",
   data() {
@@ -280,16 +279,11 @@ export default {
     try {
       const userData = JSON.parse(localStorage.getItem("user"));
 
-      console.log("USER DATA:", userData);
-      console.log("AVATAR FROM USER:", userData?.avatar);
       if (userData) {
         this.userRole = userData.role;
-        // ดึงจากฟิลด์ employeeName ตาม Schema ของคุณ
         this.userName = userData.employeeName || userData.username || "Employee";
         this.userAvatar = userData.avatar || '';
       }
-      console.log("userAvatar in state:", this.userAvatar);
-      console.log("fullAvatarUrl:", this.fullAvatarUrl);
     } catch (error) {
       console.error("Error parsing user data:", error);
     }
@@ -382,8 +376,6 @@ beforeUnmount() {
     logout() {
       localStorage.removeItem("token");
       localStorage.removeItem("user");
-      this.showProfileMenu = false;
-      this.$router.push("/");
       this.showProfileMenu = false;
       this.$router.push("/");
     },

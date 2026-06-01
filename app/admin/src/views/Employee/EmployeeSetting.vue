@@ -5,7 +5,7 @@
       <!-- Header -->
       <div class="table-header">
         <div class="table-title">
-          ตั้งค่าพนักงาน
+          จัดการ แผนก & ตำแหน่ง
           <span class="count-pill">
             {{ tab === 'division' ? divisions.length : positions.length }} รายการ
           </span>
@@ -57,8 +57,8 @@
             </tr>
             <tr v-else>
               <th>#</th>
-              <th>ตำแหน่ง</th>
-              <th>แผนก</th>
+              <th>ชื่อตำแหน่ง</th>
+              <th>ชื่อแผนก</th>
               <th class="col-actions"></th>
             </tr>
           </thead>
