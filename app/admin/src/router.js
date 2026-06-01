@@ -4,7 +4,7 @@ import MainLayout from './components/MainLayout.vue'
 
 // Employee
 import CreateEmployeePage from './views/Employee/CreateEmployee.vue';
-import ManageEmplyeePage from './views/Employee/ManageEmployee.vue';
+import ManageEmployeePage from './views/Employee/ManageEmployee.vue';
 import EmployeeSettingPage from './views/Employee/EmployeeSetting.vue';
 // Products
 import NewProductsPage from './views/Ecommerce/Products/NewProducts.vue';
@@ -53,7 +53,7 @@ const routes = [
                     {
                         path: 'manage',
                         name: 'ManagelistEmployee',
-                        component: ManageEmplyeePage,
+                        component: ManageEmployeePage,
                         meta: {
                             title: 'จัดการพนักงาน',
                             breadcrumb: ['พนักงาน', 'จัดการพนักงาน']

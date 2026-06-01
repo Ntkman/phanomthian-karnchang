@@ -1,6 +1,6 @@
 import axios from 'axios';
 import router from '../router';
-export const BASE_URL = 'http://localhost:5000';
+export const BASE_URL = process.env.VUE_APP_API_URL || 'http://localhost:5000';
 
 const api = axios.create({
   baseURL: `${BASE_URL}/api`,

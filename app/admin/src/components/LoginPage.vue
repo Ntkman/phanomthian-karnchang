@@ -2,8 +2,8 @@
   <div class="login-page">
 
     <header class="login-header">
-      <span class="brand">STOCK SYSTEM</span>
-      <span class="page-title">Login</span>
+      <span class="brand">ระบบจัดการสต๊อก</span>
+      <span class="page-title">เข้าสู่ระบบ</span>
     </header>
 
     <main class="login-main">
@@ -85,16 +85,15 @@
     </main>
 
     <footer class="login-footer">
-      Stock Management System
+      ระบบจัดการสต๊อก
     </footer>
   </div>
 </template>
 
 <script>
-console.log("Current User Data:", localStorage.getItem("user"));
 import { useRouter } from "vue-router";
 import { ref } from "vue";
-import api from "@/services/api"; // ✅ ใช้ api.js แทน axios
+import api from "@/services/api";
 
 export default {
   setup() {
@@ -106,30 +105,27 @@ export default {
     const showPassword = ref(false);
 
     const login = async () => {
-  try {
-    errorMsg.value = "";
+      try {
+        errorMsg.value = "";
 
-    const res = await api.post("/auth/login", {
-      username: username.value,
-      password: password.value,
-    });
+        const res = await api.post("/auth/login", {
+          username: username.value,
+          password: password.value,
+        });
 
-    // เก็บ token และ user
-    localStorage.setItem("token", res.data.token);
-    localStorage.setItem("user", JSON.stringify(res.data.user));
+        localStorage.setItem("token", res.data.token);
+        localStorage.setItem("user", JSON.stringify(res.data.user));
 
-    // 🔍 เช็ค role แล้ว redirect
-    if (res.data.user.role === "employee") {
-      router.push("/main/product/productslist");
-    } else {
-      router.push("/main");
-    }
-
-  } catch (err) {
-    errorMsg.value =
-      err.response?.data?.message || "เข้าสู่ระบบไม่สำเร็จ";
-  }
-};
+        if (res.data.user.role === "employee") {
+          router.push("/main/product/productslist");
+        } else {
+          router.push("/main");
+        }
+      } catch (err) {
+        errorMsg.value =
+          err.response?.data?.message || "เข้าสู่ระบบไม่สำเร็จ";
+      }
+    };
 
 
     return {

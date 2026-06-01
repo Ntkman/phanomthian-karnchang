@@ -433,6 +433,29 @@ export default {
         options: {
           responsive: true,
           maintainAspectRatio: false,
+          animation: false,
+          plugins: {
+            legend: {
+              position: "bottom",
+              labels: {
+                color: "#e5e7eb",
+                font: { size: 12 },
+              },
+            },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const total = values.reduce((a, b) => a + b, 0);
+                  const value = ctx.parsed;
+                  const percent = total
+                    ? ((value / total) * 100).toFixed(1)
+                    : 0;
+
+                  return `${ctx.label} : ${value} รายการ (${percent}%)`;
+                },
+              },
+            },
+          },
         },
       });
     },
@@ -515,6 +538,25 @@ export default {
           indexAxis: "y",
           responsive: true,
           maintainAspectRatio: false,
+
+          scales: {
+            x: {
+              ticks: { color: "#ffffff" },
+              grid: { color: "rgba(255,255,255,0.05)" }
+            },
+            y: {
+              ticks: { color: "#ffffff" },
+              grid: { color: "rgba(255,255,255,0.05)" }
+            }
+          },
+
+          plugins: {
+            legend: {
+              labels: {
+                color: "#ffffff"
+              }
+            }
+          }
         },
       });
     },
@@ -548,6 +590,34 @@ export default {
           indexAxis: "y",
           responsive: true,
           maintainAspectRatio: false,
+          animation: false,
+
+          plugins: {
+            legend: {
+              labels: {
+                color: "#e5e7eb",
+              },
+            },
+          },
+
+          scales: {
+            x: {
+              ticks: {
+                color: "#e5e7eb",
+              },
+              grid: {
+                color: "rgba(255,255,255,0.05)",
+              },
+            },
+            y: {
+              ticks: {
+                color: "#e5e7eb",
+              },
+              grid: {
+                display: false,
+              },
+            },
+          },
         },
       });
     },
@@ -993,12 +1063,12 @@ select:focus {
 }
 
 /* ===== Top Products Fix ===== */
-.top-products-card {
+/* .top-products-card {
   border: none !important;
   box-shadow: none !important;
   background: transparent !important;
   padding: 0 !important;
-}
+} */
 
 .header-actions {
   display: flex;

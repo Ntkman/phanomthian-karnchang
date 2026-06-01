@@ -2,7 +2,6 @@
 import api from "@/services/api";
 import { BASE_URL } from "@/services/api";
 import Swal from "sweetalert2";
-console.log("Current User Data:", localStorage.getItem("user"));
 const icons = {
   battery: "fas fa-car-battery",   // แบตเตอรี่
   tire: "fas fa-circle-notch",     // ยาง / ล้อ
@@ -746,63 +745,119 @@ ${iconGrid}
       }
     },
     async editCategory(category, event) {
-      event.stopPropagation();
+  event.stopPropagation();
 
-      const { value: newName } = await Swal.fire({
-        title: "แก้ไขชื่อหมวดหมู่",
-        input: "text",
-        inputValue: category.name,
-        inputLabel: `จากชื่อเดิม: ${category.name}`,
-        showCancelButton: true,
-        confirmButtonText: "บันทึก",
-        cancelButtonText: "ยกเลิก",
-        inputValidator: (value) => {
-          if (!value || !value.trim()) return "กรุณากรอกชื่อหมวดหมู่";
-        },
-      });
+  const iconGrid = Object.keys(this.icons)
+    .map(
+      (key) => `
+<label class="swal-icon-item">
+  <input 
+    type="radio" 
+    name="swal-icon" 
+    value="${key}" 
+    hidden
+    ${this.icons[key] === category.icon ? "checked" : ""}
+  >
 
-      // ตรวจสอบว่าชื่อใหม่ไม่ว่าง และไม่ซ้ำกับชื่อเดิม
-      if (newName && newName.trim() && newName.trim() !== category.name) {
-        try {
-          this.isLoading = true;
+  <div style="font-size:22px">
+    <i class="${this.icons[key]}"></i>
+  </div>
 
-          const encodedOldName = encodeURIComponent(category.name);
+  <span class="swal-icon-label">${key}</span>
+</label>
+`
+    )
+    .join("");
 
-          // 1. ส่งข้อมูลไปแก้ไข
-          const response = await api.put(`/categories/${encodedOldName}`, {
-            name: newName.trim(),
-          });
+  const { value: formValues } = await Swal.fire({
+    title: "แก้ไขหมวดหมู่",
+    width: 600,
+    html: `
+<div style="text-align:left">
 
-          // 2. ตรวจสอบ Response (ถ้า Backend ตอบกลับมาสำเร็จ)
-          if (response.status === 200 || response.status === 201) {
-            // 3. 🚩 สำคัญ: อัปเดตข้อมูลในหน้าจอทันทีโดยไม่ต้อง Refresh
-            await this.fetchCategories();
+<label style="font-weight:600">ชื่อหมวดหมู่</label>
 
-            // ถ้ากำลังเลือกหมวดหมู่นั้นอยู่ ให้เปลี่ยนชื่อที่เลือกด้วย
-            if (
-              this.selectedCategory &&
-              this.selectedCategory.name === category.name
-            ) {
-              this.selectedCategory.name = newName.trim();
-            }
-          }
-        } catch (error) {
-          console.error("Error updating category:", error);
+<input 
+id="swal-input-name" 
+class="swal2-input"
+value="${category.name}"
+style="width:100%;margin:0"
+/>
 
-          // 🚩 ถ้าชื่อเปลี่ยนไปแล้วแต่ยัง Error ให้เช็คว่าเกิดจาก fetchCategories หรือไม่
-          if (error.response?.status === 404) {
-            // กรณีนี้อาจเกิดจากชื่อใน DB เปลี่ยนไปแล้วแต่ Frontend ยังจำชื่อเก่าอยู่
-            await this.fetchCategories();
-          } else {
-            alert(
-              error.response?.data?.message || "เกิดข้อผิดพลาดในการเชื่อมต่อ"
-            );
-          }
-        } finally {
-          this.isLoading = false;
-        }
+
+<label style="margin-top:15px;font-weight:600;display:block">
+เลือก Icon
+</label>
+
+<div class="swal-icon-grid">
+${iconGrid}
+</div>
+
+</div>
+`,
+    showCancelButton: true,
+    confirmButtonText: "บันทึก",
+    cancelButtonText: "ยกเลิก",
+
+    preConfirm: () => {
+      const name = document.getElementById("swal-input-name").value;
+
+      const iconSelected = document.querySelector(
+        'input[name="swal-icon"]:checked'
+      );
+
+      if (!name) {
+        Swal.showValidationMessage("กรุณากรอกชื่อหมวดหมู่");
+        return;
       }
+
+      let iconValue = category.icon;
+
+      if (iconSelected) {
+        iconValue = this.icons[iconSelected.value];
+      }
+
+      return {
+        name: name.trim(),
+        icon: iconValue,
+      };
     },
+  });
+
+  if (!formValues) return;
+
+  try {
+    this.isLoading = true;
+
+    const encodedOldName = encodeURIComponent(category.name);
+
+    await api.put(`/categories/${encodedOldName}`, {
+      name: formValues.name,
+      icon: formValues.icon,
+    });
+
+    await this.fetchCategories();
+
+    if (
+      this.selectedCategory &&
+      this.selectedCategory.name === category.name
+    ) {
+      this.selectedCategory.name = formValues.name;
+      this.selectedCategory.icon = formValues.icon;
+    }
+
+    Swal.fire("สำเร็จ", "แก้ไขหมวดหมู่เรียบร้อย", "success");
+  } catch (error) {
+    Swal.fire(
+      "ผิดพลาด",
+      error.response?.data?.message || "ไม่สามารถแก้ไขหมวดหมู่ได้",
+      "error"
+    );
+  } finally {
+    this.isLoading = false;
+  }
+  
+},
     // ฟังก์ชันตรวจสอบสถานะจาก Backend ทุกๆ 3 วินาที
     startPollingStatus() {
       const timer = setInterval(async () => {
@@ -879,7 +934,6 @@ ${iconGrid}
 
 <template>
   <div class="product-page">
-    <div class="product-page"></div>
     <div class="page-content">
       <div class="cart-floating-btn" @click="showCartModal = true">
         <div class="cart-icon">
@@ -1111,7 +1165,7 @@ ${iconGrid}
       <section v-else-if="isEditing" class="edit-product-section">
         <div class="detail-container">
           <div class="detail-header-actions">
-            <h3 class="section-title" style="color: #333; margin: 0">
+            <h3 class="section-title" style="color: #ffffff; margin: 0">
               แก้ไขข้อมูลสินค้า
             </h3>
           </div>
@@ -1177,7 +1231,7 @@ ${iconGrid}
                     type="text"
                     readonly
                     class="form-control"
-                    style="flex: 1; background: #eee"
+                    style="flex: 1;"
                   />
                 </div>
               </div>
@@ -1963,6 +2017,7 @@ ${iconGrid}
   border-radius: 12px;
   line-height: 1.8;
   font-size: 1rem;
+  white-space: pre-line;
 }
 
 .specs-list {
@@ -2193,7 +2248,8 @@ ${iconGrid}
   border: 1px solid rgba(148, 163, 184, 0.15);
   border-radius: 14px;
   padding: 12px 16px;
-  color: var(--text-primary);
+  color: #ffffff;
+  caret-color: #ffffff;
   transition: all 0.25s ease;
 }
 
@@ -2205,6 +2261,12 @@ ${iconGrid}
 .form-control:focus {
   border-color: var(--primary);
   box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25);
+  color: #ffffff;
+}
+
+.form-control::selection {
+  background: rgba(99, 102, 241, 0.35);
+  color: #ffffff;
 }
 
 .form-row {
